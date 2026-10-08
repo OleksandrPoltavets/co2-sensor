@@ -1,0 +1,80 @@
+// Pure logic shared by office.yaml and bedroom.yaml. No ESPHome types, so the host
+// test (test/co2_logic_test.cpp) can compile it with plain clang++.
+#pragma once
+
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+
+namespace co2 {
+
+// CO2 levels from the spec: < 800 GOOD, 800-1200 FAIR, > 1200 BAD.
+enum class Level { GOOD, FAIR, BAD };
+
+inline Level level_for(float ppm) {
+  if (ppm < 800.0f) return Level::GOOD;
+  if (ppm <= 1200.0f) return Level::FAIR;
+  return Level::BAD;
+}
+
+inline const char *level_word(Level level) {
+  switch (level) {
+    case Level::GOOD: return "GOOD";
+    case Level::FAIR: return "FAIR";
+    default: return "BAD";
+  }
+}
+
+// Okabe-Ito colours, 0xRRGGBB. Always drawn next to level_word(), never alone.
+inline uint32_t level_rgb(Level level) {
+  switch (level) {
+    case Level::GOOD: return 0x009E73;  // bluish green
+    case Level::FAIR: return 0xE69F00;  // orange
+    default: return 0xD55E00;           // vermillion
+  }
+}
+
+// Linear 3.3 V = 0 % to 4.2 V = 100 %, clamped. Rough by design: alerts use volts.
+inline float battery_percent(float volts) {
+  if (std::isnan(volts)) return NAN;
+  float pct = (volts - 3.3f) / (4.2f - 3.3f) * 100.0f;
+  if (pct < 0.0f) return 0.0f;
+  if (pct > 100.0f) return 100.0f;
+  return pct;
+}
+
+// What the office node must do after a new "USB power" reading.
+enum class UsbAction { NONE, SCREEN_OFF, RESTART };
+
+// Turns USB readings into actions. The first reading never restarts, so a node
+// that boots on USB cannot loop; a node that boots on the cell turns the screen off.
+class UsbWatch {
+ public:
+  UsbAction update(bool usb_on) {
+    UsbAction action = UsbAction::NONE;
+    if (!usb_on && (!known_ || last_)) action = UsbAction::SCREEN_OFF;
+    if (usb_on && known_ && !last_) action = UsbAction::RESTART;
+    known_ = true;
+    last_ = usb_on;
+    return action;
+  }
+
+ private:
+  bool known_ = false;
+  bool last_ = false;
+};
+
+// Home Assistant weather states as short screen words. Unknown states pass through.
+inline const char *condition_text(const char *state) {
+  static const char *const MAP[][2] = {
+      {"clear-night", "clear"},     {"partlycloudy", "partly cloudy"},
+      {"lightning", "storm"},       {"lightning-rainy", "storm"},
+      {"snowy-rainy", "sleet"},     {"windy-variant", "windy"},
+      {"exceptional", "warning"},
+  };
+  for (const auto &row : MAP)
+    if (std::strcmp(state, row[0]) == 0) return row[1];
+  return state;
+}
+
+}  // namespace co2
