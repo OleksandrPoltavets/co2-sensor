@@ -202,9 +202,10 @@ const fill=new THREE.DirectionalLight(0xffffff,.5); fill.position.set(-300,200,-
 
 // ---------- helpers
 const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...o});
-const staged=[];   // {obj, from, to}
+const staged=[];   // {obj, from, to, area}
+let AREA='bench';  // which camera tab a new part belongs to
 const labels=[];   // {o, el, from, to, kind}
-function reg(obj,from,to=99){staged.push({obj,from,to}); return obj;}
+function reg(obj,from,to=99){staged.push({obj,from,to,area:AREA}); return obj;}
 function box(w,h,d,m,x,y,z,parent=scene){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); b.position.set(x,y,z); parent.add(b); return b;}
 function cyl(r,h,m,x,y,z,parent=scene,seg=20){const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),m); c.position.set(x,y,z); parent.add(c); return c;}
 // A box or cylinder of length `len` that starts at p and runs along dir.
@@ -503,7 +504,7 @@ const cases=[];   // {obj, from, to, solidOnly}
 function caseMesh(geo,m,from,to=99,parent=scene){
   const mesh=new THREE.Mesh(geo,m); mesh.renderOrder=2; parent.add(mesh);
   const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,25),edgeMat); e.renderOrder=3; parent.add(e);
-  cases.push({obj:mesh,from,to},{obj:e,from,to}); return mesh;
+  cases.push({obj:mesh,from,to,area:AREA},{obj:e,from,to,area:AREA}); return mesh;
 }
 const M4=(a)=>new THREE.Matrix4().set(...a);
 function slotPath(cx,cy,half,r){const p=new THREE.Path(); p.moveTo(cx-half,cy-r); p.lineTo(cx+half,cy-r); p.absarc(cx+half,cy,r,-Math.PI/2,Math.PI/2,false); p.lineTo(cx-half,cy+r); p.absarc(cx-half,cy,r,Math.PI/2,Math.PI*1.5,false); return p;}
@@ -575,6 +576,7 @@ const hdrTop=(n,X,Y,z)=>end(S(n,X,Y,z+HDR),UP,'f');
 // ======================================================================
 // BEDROOM (stage 4): SCD41 #2, XIAO, OLED
 // ======================================================================
+AREA='bedroom';
 {
   const n=BED, f=4, Z=TOPZ(n);
   topCarrier(n,f);
@@ -620,6 +622,7 @@ const hdrTop=(n,X,Y,z)=>end(S(n,X,Y,z+HDR),UP,'f');
 // ======================================================================
 // OFFICE (stage 5): XIAO, SCD41 #1, BME280, TFT, cell, sense and switch parts
 // ======================================================================
+AREA='office';
 const officeTftG=tftModel(officeTft.t);
 {
   const n=OFF, f=5, Z=TOPZ(n);
@@ -726,7 +729,7 @@ function setStage(n){
   for(const {obj,from,to} of staged) obj.visible=inStage(from,to);
   if(state.sel && !inStage(state.sel.from,state.sel.to)) select(null);
   applyCase(); renderWires(); refreshLabels(); fitTable();
-  if(state.view==='overview') setView('overview');
+  if(state.view) setView(areaBox(state.view).isEmpty()?'overview':state.view,false);
 }
 // The table and the overview follow what the stage shows, plus a 25 mm margin.
 const shown=new THREE.Box3();
@@ -803,22 +806,28 @@ $('optPins').addEventListener('change',refreshLabels);
 $('legend').innerHTML=LEGEND.map(([k,t])=>`<li><span class="sw" style="background:${hex(PAL[k])}"></span>${t}</li>`).join('');
 
 // ---------- views
-const views={
-  overview:null,   // fitted to the stage's parts, see setView
-  bench:{p:[-150,150,170],t:[-160,8,15]},
-  office:{p:[70,120,170],t:[3,45,-3]},
-  officeCarrier:{p:[5,130,60],t:[3,38,-8]},
-  bedroom:{p:[150,100,130],t:[90,35,0]},
-};
-function setView(k){
+// Every tab looks from the same front angle (except the office carrier) and fits its own parts on the screen.
+// A tab whose parts are not shown yet jumps to the stage where they first appear.
+const HOME={bench:2,office:5,officeCarrier:5,bedroom:4};
+// setFromPoints, because S() turns Y into -z and the corners would come out reversed.
+const carrierBox=new THREE.Box3().setFromPoints([S(OFF,OFF.W/2-OFF.carrier[0]/2,OFF.D-OFF.lip-OFF.clear-OFF.carrier[1],TOPZ(OFF)-2),S(OFF,OFF.W/2+OFF.carrier[0]/2,OFF.D-OFF.lip-OFF.clear,XIAOZ(OFF)+4)]);
+function areaBox(k){
+  if(k==='overview') return shown.clone();
+  if(k==='officeCarrier') return state.stage>=HOME.officeCarrier?carrierBox.clone():new THREE.Box3();
+  const b=new THREE.Box3();
+  for(const {obj,area} of staged) if(area===k&&obj.visible) b.expandByObject(obj);
+  for(const {obj,from,to,area} of cases) if(area===k&&inStage(from,to)) b.expandByObject(obj);
+  return b;
+}
+// The office carrier sits behind the screen and the cell, so its tab looks almost straight down.
+const LOOK=V(0,.62,.78).normalize(), LOOK_DOWN=V(0,1,.12).normalize();
+function setView(k,jump=true){
+  if(jump&&k!=='overview'&&areaBox(k).isEmpty()) setStage(HOME[k]);
   state.view=k;
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===k)));
-  if(k==='overview'){
-    const c=shown.getCenter(V()), r=Math.max(60,shown.getSize(V()).length()/2+25);
-    const dist=r/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))/Math.min(1,camera.aspect)*.9;
-    camera.position.copy(c).add(V(0,.62,.78).multiplyScalar(dist)); controls.target.copy(c);
-  }else{const v=views[k]; camera.position.set(...v.p); controls.target.set(...v.t);}
-  controls.update();
+  const box=areaBox(k), c=box.getCenter(V()), r=Math.max(k==='officeCarrier'?20:50,box.getSize(V()).length()/2+(k==='officeCarrier'?6:20));
+  const dist=r/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))/Math.min(1,camera.aspect)*.9;
+  camera.position.copy(c).addScaledVector(k==='officeCarrier'?LOOK_DOWN:LOOK,dist); controls.target.copy(c); controls.update();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 function applyTheme(){scene.background=new THREE.Color(css('--scene')); matMesh.material.color.set(css('--mat')); edgeMat.color.set(css('--edge'));}
