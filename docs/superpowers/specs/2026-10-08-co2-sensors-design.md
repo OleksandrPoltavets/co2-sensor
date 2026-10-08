@@ -72,11 +72,39 @@ XIAO ESP32-C6 + SCD41 + white 0.96" SSD1306 OLED (`GME12864`, I²C `0x3C`). USB-
 
 The yellow/blue OLED stays spare.
 
-### Parts to buy
+### Assembly: plug-in boards
+
+Decided 2026-10-08 with the user: no wires soldered to the modules, so any board can be pulled out
+and swapped.
+
+- Every module gets male pins: the XIAO (2×7), the SCD41 (4), the BME280 (all 6; only VCC, GND,
+  SCL and SDA are used), the TFT (7) and the OLED (4).
+- **Top carrier** (one per node), cut from the proto PCB set: two 7-pin female sockets take the
+  XIAO, its USB-C at the carrier's back edge. The shared lines (3V3, GND, SDA, SCL) run on the back
+  of the carrier. Each cable leaves from a male header on the carrier. The office's resistors,
+  capacitor and MOSFET sit on this carrier too.
+- **Bottom carrier** (one per node): female sockets for the sensors (office: SCD41 and BME280;
+  bedroom: SCD41) and a 4-pin male header for 3V3, GND, SDA, SCL.
+- **Cables**: female-to-female at both ends (Dupont, or wires soldered to short female strips).
+  One 4-wire cable goes through the shelf slot from the top carrier to the bottom carrier. One
+  cable goes from the top carrier to the screen.
+- Still soldered, office only: the cell's red and black wires go to the carrier, and two short
+  wires go from the carrier to the XIAO's `BAT+`/`BAT−` pads (flat pads, no pin). The battery
+  divider takes the cell voltage from the carrier. Swapping the office XIAO means unsoldering
+  those two wires.
+- Bench tests (bring-up steps 2–4) use the 830-point breadboard and Dupont wires: no soldering
+  beyond the male pins.
+
+### Parts to buy (or harvest)
 
 - 2× BME280 (3.3 V): one for the bedroom sensor later, one to replace Rovary's.
 - AO3401 (or similar P-MOSFET), only if the TFT has no usable backlight pad.
-- Resistors 2× 220 kΩ, 2× 100 kΩ, one 100 nF capacitor, unless already in stock.
+- Resistors 2× 220 kΩ, 3× 100 kΩ (two for the USB divider, one gate pull-down), one 100 nF
+  capacitor. None are in stock (wiki, 2026-10-08).
+- Each of these may come off a donor board instead. Check every harvested part on the `LCR-T10H`.
+  The values can change: each divider needs two **equal** resistors between 100 kΩ and 470 kΩ (the
+  firmware multiplies by 2), the pull-down can be 10–100 kΩ, the capacitor 10–100 nF, and the
+  MOSFET any P-channel part that the tester shows as `P-E-MOS` with a threshold below 2 V.
 
 ## Firmware (ESPHome)
 
@@ -193,7 +221,7 @@ Each box has two chambers:
    │  XIAO        │
    │  screen      │   top chamber: heat sources
    │  (cell)      │
-   ├──────────────┤   ← solid wall, one small wire hole, sealed with tape
+   ├──────────────┤   ← solid wall, one plug slot, sealed with tape
    │  BME280      │
    │  SCD41       │   bottom chamber: sensors only
    └─┬┬┬┬┬┬┬┬┬┬┬┬─┘   ← side + bottom vents on feet: fresh air in
@@ -204,6 +232,8 @@ Each box has two chambers:
 - Bedroom: small cube, OLED on the front, USB-C hole at the back.
 - Two parts per box (body + removable back lid), printable without supports, PLA or PETG, light
   colour.
+- The top carrier sits on two rails at the back of the shelf, so the XIAO's USB-C meets the lid.
+  The bottom carrier lies on the floor of the sensor chamber.
 - Board sizes come from caliper measurements in bring-up step 9, not from listings. Known so far:
   XIAO 21 × 17.8 mm, cell about 31 × 23 × 6 mm, OLED about 27 × 27 mm.
 - Ideas borrowed from, no files copied:
