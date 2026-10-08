@@ -232,8 +232,9 @@ const glassMat=mat(0x0b0d10,{roughness:.2}), blueMat=mat(0x1f4e8c,{roughness:.5}
 const xiaoMat=mat(0x1e2a36,{roughness:.5}), darkBoard=mat(0x24313a,{roughness:.5});
 
 // ---------- table
-const matMesh=new THREE.Mesh(new THREE.PlaneGeometry(520,300),mat(0x6f8c99,{roughness:.95}));
-matMesh.rotation.x=-Math.PI/2; matMesh.position.set(-60,-.1,10); scene.add(matMesh);
+// A unit plane, sized by fitTable() to the parts shown in the current stage.
+const matMesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat(0x6f8c99,{roughness:.95}));
+matMesh.rotation.x=-Math.PI/2; scene.add(matMesh);
 
 // ---------- proto PCB: tinned pads on a 2.54 mm grid
 const protoTex=(()=>{
@@ -724,7 +725,17 @@ function setStage(n){
   $('stageText').innerHTML=`<h3>${n}. ${s.t}</h3><p>${s.d}</p><p class="tools">Tools: ${s.tools}</p>`;
   for(const {obj,from,to} of staged) obj.visible=inStage(from,to);
   if(state.sel && !inStage(state.sel.from,state.sel.to)) select(null);
-  applyCase(); renderWires(); refreshLabels();
+  applyCase(); renderWires(); refreshLabels(); fitTable();
+  if(state.view==='overview') setView('overview');
+}
+// The table and the overview follow what the stage shows, plus a 25 mm margin.
+const shown=new THREE.Box3();
+function fitTable(){
+  shown.makeEmpty();
+  for(const {obj} of staged) if(obj.visible) shown.expandByObject(obj);
+  for(const {obj,from,to} of cases) if(inStage(from,to)) shown.expandByObject(obj);
+  const c=shown.getCenter(V()), sz=shown.getSize(V());
+  matMesh.scale.set(sz.x+50,sz.z+50,1); matMesh.position.set(c.x,-.1,c.z);
 }
 function applyCase(){
   const clear=state.caseMode==='clear';
@@ -793,13 +804,22 @@ $('legend').innerHTML=LEGEND.map(([k,t])=>`<li><span class="sw" style="backgroun
 
 // ---------- views
 const views={
-  overview:{p:[-40,260,330],t:[-50,20,0]},
+  overview:null,   // fitted to the stage's parts, see setView
   bench:{p:[-150,150,170],t:[-160,8,15]},
   office:{p:[70,120,170],t:[3,45,-3]},
   officeCarrier:{p:[5,130,60],t:[3,38,-8]},
   bedroom:{p:[150,100,130],t:[90,35,0]},
 };
-function setView(k){const v=views[k]; camera.position.set(...v.p); controls.target.set(...v.t); controls.update();}
+function setView(k){
+  state.view=k;
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===k)));
+  if(k==='overview'){
+    const c=shown.getCenter(V()), r=Math.max(60,shown.getSize(V()).length()/2+25);
+    const dist=r/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))/Math.min(1,camera.aspect)*.9;
+    camera.position.copy(c).add(V(0,.62,.78).multiplyScalar(dist)); controls.target.copy(c);
+  }else{const v=views[k]; camera.position.set(...v.p); controls.target.set(...v.t);}
+  controls.update();
+}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 function applyTheme(){scene.background=new THREE.Color(css('--scene')); matMesh.material.color.set(css('--mat')); edgeMat.color.set(css('--edge'));}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
