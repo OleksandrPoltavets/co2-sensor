@@ -102,14 +102,18 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
 
 - Entities: SCD41 CO2 / temperature / humidity; BME280 temperature / humidity / pressure; battery
   voltage and %; `USB power` binary sensor; Wi-Fi signal.
-- Battery % is linear between 3.3 V (0 %) and 4.2 V (100 %).
-- **USB unplugged** (5 V pin divider reads low): D9 goes HIGH, the screen loses power, and the
-  display lambda stops drawing. Sensors and the API keep running on the cell.
+- Battery % is linear between 3.3 V (0 %) and 4.2 V (100 %). It is rough: a Li-ion cell holds
+  near 3.7 V for most of its charge, then drops fast. Alerts use the voltage, not the %.
+- **USB unplugged** (5 V pin divider reads low): `component.suspend` stops the display updates,
+  the five TFT pins (D8, D10, D3, D6, D7) are set to inputs, and then D9 goes HIGH and the screen
+  loses power. Pins left driven HIGH would feed the unpowered TFT through its input protection
+  diodes and keep it half-alive. Sensors and the API keep running on the cell.
 - **USB back:** the node restarts (about 5 s) so the TFT is initialised from clean. The restart
   fires only on a low→high transition after boot, never on the first reading, so a node booting on
   USB does not loop.
 - TFT driver: `mipi_spi`, ST7789V, 240×320, landscape. Controller is unconfirmed (bring-up step 4).
-  Start with 16-bit colour; drop to 8-bit if free heap falls below 40 KB.
+  A full 16-bit frame is 150 KB. Start with 16-bit colour and a partial buffer (`buffer_size:
+  25%`); drop to 8-bit colour if free heap still falls below 40 KB.
 - Screen layout:
 
   ```
@@ -167,9 +171,12 @@ One package in the parent repo: `../configs/packages/co2_sensors.yaml`, live as
     latch on. Bedroom between 23:00 and 07:00 uses `interruption-level: passive` (no sound).
   - `CO2: <room> OK` — CO2 below 800 ppm for 5 minutes while the latch is on → "Office CO2 OK
     again", same tag, latch off.
-  - Triggers use `not_from`/`not_to: [unknown, unavailable]`, so a reconnect is not an alert.
-- `CO2: office battery low` — battery below 20 % while `USB power` is off → "Office CO2 sensor:
-  plug in USB".
+  - Triggers are `numeric_state`, which has no `not_from`/`not_to`. A reconnect cannot make a
+    false alert: the value must really stay past the limit for the full `for:` time, and the latch
+    stops a repeat.
+- `CO2: office battery low` — battery voltage below 3.6 V for 2 minutes while `USB power` is off →
+  "Office CO2 sensor: plug in USB". (20 % on the linear scale is 3.48 V, which is minutes from
+  empty.)
 - `CO2: bedroom screen night` — `Screen` off at 22:00, on at 07:00.
 - No new dashboard in this scope.
 
@@ -216,7 +223,7 @@ Each step must pass before the next starts.
 | 3 | BME280 genuine | Humidity is reported (a BMP280 fails at setup) |
 | 4 | TFT | Test pattern with correct colours and orientation; backlight pad found or not |
 | 5 | Office firmware | All entities in HA; free heap above 40 KB after 1 h |
-| 6 | USB unplug | The `5V` pin reads below 1 V on cell power; screen off within 2 s; values keep arriving; screen back after USB returns; battery % plausible |
+| 6 | USB unplug | The `5V` pin reads below 1 V on cell power; screen off within 2 s; the TFT's 3.3 V pin reads below 0.5 V when off (no back-feed); values keep arriving; screen back after USB returns; battery voltage plausible |
 | 7 | Bedroom firmware | All entities in HA; `Screen` switch works |
 | 8 | HA package | `check_config` clean; breathing into a closed box with the sensor gives the alert; airing gives "OK again" |
 | 9 | Measure and print | Every part fits; lid closes |
@@ -236,7 +243,7 @@ ESP32-C6 move from stock to in use).
 
 - **TFT controller unknown.** Mitigation: step 4 before any screen work.
 - **TFT has no backlight pin.** Screen-off needs the MOSFET unless a pad exists.
-- **RAM for a 240×320 frame buffer.** Mitigation: 8-bit colour fallback.
+- **RAM for a 240×320 frame buffer.** Mitigation: partial buffer, then 8-bit colour.
 - **`5V` pin may not drop to 0 V on cell power** on this board revision. Mitigation: step 6
   measures it before the firmware relies on it.
 - **Six-year-old cell.** Mitigation: step 1; it stays in the office only.
