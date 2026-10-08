@@ -1,0 +1,813 @@
+<title>CO2 Sensor Build</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: the 3D bench and the two boxes on the left, the build panel on the right, notes below. Same system as the robocar bench rig. */
+:root{
+  --bg:#E9EDEF; --panel:#F7F9FA; --ink:#1B2226; --muted:#56636B; --line:#C5CED3;
+  --scene:#D5DDE1; --mat:#6F8C99; --accent:#3F6E5A; --edge:#4A555C;
+  --good:#007A5A; --fair:#A86F00; --bad:#B34A00;
+  --f-disp:"Saira Condensed","Arial Narrow",sans-serif;
+  --f-body:"Source Sans 3",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#111619; --panel:#182024; --ink:#E2E8EB; --muted:#95A3AB; --line:#2B363C;
+    --scene:#1A2226; --mat:#34505C; --accent:#7CC4A4; --edge:#B9C4CA;
+    --good:#2FC79A; --fair:#E69F00; --bad:#F07A3A;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#111619; --panel:#182024; --ink:#E2E8EB; --muted:#95A3AB; --line:#2B363C;
+  --scene:#1A2226; --mat:#34505C; --accent:#7CC4A4; --edge:#B9C4CA;
+  --good:#2FC79A; --fair:#E69F00; --bad:#F07A3A;
+}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1800px;margin:0 auto;padding-inline:16px;padding-block:18px 40px;display:flex;flex-direction:column;gap:18px}
+header h1{font-family:var(--f-disp);font-weight:700;font-size:2.1rem;letter-spacing:.01em;margin:0;text-wrap:balance}
+header p{margin:.2rem 0 0;color:var(--muted);max-width:75ch}
+code{font-family:var(--f-mono);font-size:.88em}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:calc(100vh - 40px);min-height:420px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--scene)}
+.stage canvas{display:block;touch-action:none}
+.hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);pointer-events:none}
+.views{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+button{font:600 13px var(--f-body);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel h2{font-family:var(--f-disp);font-size:1.05rem;letter-spacing:.07em;text-transform:uppercase;margin:0 0 6px;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.steps button{padding:5px 0;font-family:var(--f-mono)}
+.stageText h3{font-family:var(--f-disp);font-size:1.25rem;margin:8px 0 2px}
+.stageText p{margin:0 0 4px;font-size:14px}
+.stageText .tools{color:var(--muted);font-size:13px}
+.switch{display:flex;gap:6px;flex-wrap:wrap}
+.switch label{flex:1;display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:5px 8px;font-size:14px;cursor:pointer;white-space:nowrap}
+.switch input,.checks input,input[type=range]{accent-color:var(--accent)}
+.ppm{display:flex;flex-direction:column;gap:6px}
+.ppm input[type=range]{width:100%}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:700;padding:4px 10px;border-radius:3px;border:1.5px solid currentColor;align-self:flex-start;font-variant-numeric:tabular-nums}
+.chip.GOOD{color:var(--good)} .chip.FAIR{color:var(--fair)} .chip.BAD{color:var(--bad)}
+.small{font-size:13px;color:var(--muted);margin:0}
+.checks{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+.wires{display:flex;flex-direction:column;gap:2px;max-height:300px;overflow:auto}
+.wires h4{margin:6px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.wires button{display:flex;gap:8px;align-items:center;text-align:left;border-color:transparent;background:transparent;padding:3px 6px;font-weight:400;font-size:13.5px}
+.wires button[aria-pressed="true"]{background:var(--bg);border-color:var(--accent);color:var(--ink);font-weight:700}
+.sw{width:22px;height:8px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.35)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.notes section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
+.notes h3{font-family:var(--f-disp);font-size:1.25rem;margin:0 0 6px}
+.notes ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+.legend{list-style:none;padding:0!important}
+.legend li{display:flex;gap:8px;align-items:center}
+.lbl{font:600 11px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:1px 5px;border-radius:3px;white-space:nowrap}
+.lbl.pin{font:600 9.5px var(--f-mono);padding:0 3px;color:var(--muted)}
+.lbl.end{font-family:var(--f-mono);border-color:var(--accent);color:var(--accent)}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>CO2 sensor build</h1>
+  <p>Both CO2 sensors from <code>docs/superpowers/plans/2026-10-08-co2-sensors.md</code>, step by step: the bench tests on the 830 breadboard, then the plug-in carriers, then the printed boxes. Every module has male pins and plugs into female sockets, so you can swap any board without soldering.</p>
+</header>
+
+<div class="main">
+  <div class="stage" id="stage">
+    <div class="views">
+      <button type="button" data-view="overview">Overview</button>
+      <button type="button" data-view="bench">Bench</button>
+      <button type="button" data-view="office">Office</button>
+      <button type="button" data-view="officeCarrier">Office carrier</button>
+      <button type="button" data-view="bedroom">Bedroom</button>
+    </div>
+    <div class="hint">Drag: turn · Scroll or pinch: zoom · Right-drag: move · Click a wire to trace it</div>
+  </div>
+
+  <div class="panel">
+    <div>
+      <h2>Stage</h2>
+      <div class="steps" id="steps"></div>
+      <div class="stageText" id="stageText"></div>
+    </div>
+
+    <div>
+      <h2>Box walls</h2>
+      <div class="switch">
+        <label><input type="radio" name="case" id="caseClear" value="clear" checked> See-through</label>
+        <label><input type="radio" name="case" id="caseSolid" value="solid"> Solid</label>
+        <label><input type="radio" name="case" id="caseHide" value="hide"> Hidden</label>
+      </div>
+      <p class="small" style="margin-top:6px">The boxes show from stage 6.</p>
+    </div>
+
+    <div class="ppm">
+      <h2>Screens</h2>
+      <label for="co2">CO2 in the room</label>
+      <input type="range" id="co2" min="400" max="2000" step="10" value="712">
+      <div id="level" class="chip GOOD" aria-live="polite">● 712 ppm · GOOD</div>
+      <div class="checks">
+        <label><input type="checkbox" id="usb" checked> Office on USB</label>
+        <label><input type="checkbox" id="bedScreen" checked> Bedroom screen on</label>
+      </div>
+      <p class="small" id="powerNote">Example values. Below 800 ppm GOOD, 800 to 1200 FAIR, above 1200 BAD.</p>
+    </div>
+
+    <div>
+      <h2>Wires</h2>
+      <div class="wires" id="wires"></div>
+    </div>
+
+    <div>
+      <h2>Show</h2>
+      <div class="checks">
+        <label><input type="checkbox" id="optLabels" checked> Part labels</label>
+        <label><input type="checkbox" id="optPins"> Pin names</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <section>
+    <h3>Wire colours</h3>
+    <ul class="legend" id="legend"></ul>
+    <p class="small" style="margin-top:8px">The colours come from a colour-blind-safe set. Every wire also has a name in the list, and a click shows both of its ends, so the colour is never the only clue.</p>
+  </section>
+  <section>
+    <h3>Drawn simpler than real</h3>
+    <ul>
+      <li>The links on the carriers are drawn as arches on top, so you can see them. Solder them on the back of the board. They are insulated, so they may cross.</li>
+      <li>The layout of the parts on each carrier is a suggestion. Only the connections must match.</li>
+      <li>Pin orders: SCD41 <code>GND VCC SCL SDA</code> (from the wiki), BME280 <code>VCC GND SCL SDA CSB SDO</code>, OLED <code>GND VCC SCL SDA</code>, TFT <code>GND VCC SCL SDA RES DC CS</code>. The BME280, OLED and TFT orders are the common layouts. Read your boards, not the picture.</li>
+      <li>The <code>BAT+</code> and <code>BAT−</code> pads under the XIAO are drawn at a guessed spot. Find them on your board.</li>
+      <li>Board sizes of the TFT, OLED and sensors are estimates until the caliper step (stage 6).</li>
+      <li>The boxes have no lid lip and plain vent stripes. The real shapes are in <code>enclosure/*.scad</code>.</li>
+    </ul>
+  </section>
+  <section>
+    <h3>Found while building this model</h3>
+    <ul>
+      <li>The OLED board is about 28 mm tall, and its screen sits low on the board. In the 60 mm bedroom box, the board hit the top. The box is now 64 mm, the window is 2 mm lower, and <code>bedroom.scad</code> stops with an error if the board does not fit.</li>
+      <li><code>office.scad</code> now checks the whole TFT board too, not only its visible area.</li>
+      <li>The cell sits 4 mm above the screen's centre, so it clears the cable plugs on the top carrier.</li>
+    </ul>
+  </section>
+</div>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+
+// Units: mm. World: x right, y up, z toward the viewer. The boxes use the OpenSCAD frame
+// (X right, Y back, Z up), converted by S(). BASE is the height of the feet.
+const P=2.54, BASE=4;
+const $=id=>document.getElementById(id);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const UP=V(0,1,0);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- renderer
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.prepend(renderer.domElement);
+const labelR=new CSS2DRenderer();
+labelR.domElement.style.cssText='position:absolute;inset:0;pointer-events:none';
+stage.appendChild(labelR.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(36,1,1,5000);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x445055,1.5));
+const sun=new THREE.DirectionalLight(0xffffff,1.7); sun.position.set(200,500,300); scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.5); fill.position.set(-300,200,-200); scene.add(fill);
+
+// ---------- helpers
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...o});
+const staged=[];   // {obj, from, to}
+const labels=[];   // {o, el, from, to, kind}
+function reg(obj,from,to=99){staged.push({obj,from,to}); return obj;}
+function box(w,h,d,m,x,y,z,parent=scene){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); b.position.set(x,y,z); parent.add(b); return b;}
+function cyl(r,h,m,x,y,z,parent=scene,seg=20){const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),m); c.position.set(x,y,z); parent.add(c); return c;}
+// A box or cylinder of length `len` that starts at p and runs along dir.
+function obox(len,t,p,dir,m,parent=scene){
+  const d=dir.clone().normalize(), b=new THREE.Mesh(new THREE.BoxGeometry(t,len,t),m);
+  b.position.copy(p).addScaledVector(d,len/2); b.quaternion.setFromUnitVectors(UP,d); parent.add(b); return b;
+}
+function ocyl(r,len,p,dir,m,parent=scene){
+  const d=dir.clone().normalize(), c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,16),m);
+  c.position.copy(p).addScaledVector(d,len/2); c.quaternion.setFromUnitVectors(UP,d); parent.add(c); return c;
+}
+function label(text,pos,kind='part',from=1,to=99){
+  const el=document.createElement('div'); el.className='lbl '+(kind==='part'?'':kind); el.textContent=text;
+  const o=new CSS2DObject(el); o.position.copy(pos); scene.add(o);
+  const rec={o,el,from,to,kind}; labels.push(rec); return rec;
+}
+function textTexture(lines,bg,fg,w=256,h=256){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d');
+  g.fillStyle=bg; g.fillRect(0,0,w,h); g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle';
+  lines.forEach((l,i)=>{g.font=`600 ${l.size}px monospace`; g.fillText(l.text,w/2,h/2+(i-(lines.length-1)/2)*l.size*1.3);});
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+const blackMat=mat(0x161616,{roughness:.7}), goldMat=mat(0xc9a646,{metalness:.7,roughness:.3}), silverMat=mat(0xb8bcc0,{metalness:.8,roughness:.35});
+const glassMat=mat(0x0b0d10,{roughness:.2}), blueMat=mat(0x1f4e8c,{roughness:.5}), purpleMat=mat(0x5b3f8c,{roughness:.5});
+const xiaoMat=mat(0x1e2a36,{roughness:.5}), darkBoard=mat(0x24313a,{roughness:.5});
+
+// ---------- table
+const matMesh=new THREE.Mesh(new THREE.PlaneGeometry(520,300),mat(0x6f8c99,{roughness:.95}));
+matMesh.rotation.x=-Math.PI/2; matMesh.position.set(-60,-.1,10); scene.add(matMesh);
+
+// ---------- proto PCB: tinned pads on a 2.54 mm grid
+const protoTex=(()=>{
+  const c=document.createElement('canvas'); c.width=c.height=32; const g=c.getContext('2d');
+  g.fillStyle='#2f7a4f'; g.fillRect(0,0,32,32);
+  g.fillStyle='#c9b27a'; g.beginPath(); g.arc(16,16,10,0,Math.PI*2); g.fill();
+  g.fillStyle='#1a1a1a'; g.beginPath(); g.arc(16,16,4,0,Math.PI*2); g.fill();
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; return t;
+})();
+const protoSide=mat(0x2f6b45);
+function protoBoard(w,d,center,parent=scene){
+  const t=protoTex.clone(); t.repeat.set(w/P,d/P); t.needsUpdate=true;
+  const top=mat(0xffffff,{map:t,roughness:.55});
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w,1.6,d),[protoSide,protoSide,top,protoSide,protoSide,protoSide]);
+  b.position.copy(center); parent.add(b); return b;
+}
+
+// ---------- module models (local frames)
+const XL=['D0','D1','D2','D3','D4','D5','D6'], XR=['5V','GND','3V3','D10','D9','D8','D7'];
+// XIAO: board bottom at y=0, USB-C toward local -z, D0..D6 on the -x side, pins hang down 8.5 mm.
+function xiaoModel(){
+  const g=new THREE.Group();
+  box(17.8,1,21,xiaoMat,0,.5,0,g);
+  box(9,3.2,7.4,silverMat,0,2.6,-7.55,g);
+  box(5.5,.9,5.5,blackMat,0,1.45,1.5,g);
+  box(2.2,.6,1.4,silverMat,-5.2,1.3,6.5,g); box(2.2,.6,1.4,silverMat,5.2,1.3,6.5,g);
+  for(const s of [-1,1]){
+    box(2.54,2.5,17.78,blackMat,s*7.62,-1.25,0,g);
+    for(let i=0;i<7;i++){box(.64,6,.64,goldMat,s*7.62,-5.5,(i-3)*P,g); box(1.4,1.02,1.6,goldMat,s*8.3,.5,(i-3)*P,g);}
+  }
+  return g;
+}
+function pinsDown(g,n){for(let j=0;j<n;j++){const x=(j-(n-1)/2)*P; box(2.54,2.5,2.54,blackMat,x,-1.25,0,g); box(.64,6,.64,goldMat,x,-5.5,0,g);}}
+// Sensor boards: pin row along x at z=0, board bottom at y=0, body toward local z*s.
+function scdModel(s){
+  const g=new THREE.Group();
+  box(22,1.6,17,darkBoard,0,.8,s*7,g);
+  box(10.1,6.5,10.1,mat(0xc9ccce,{metalness:.3}),0,4.85,s*9.5,g);
+  const lb=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.MeshBasicMaterial({map:textTexture([{text:'SCD41',size:46}],'#c9ccce','#3a3a3a')}));
+  lb.rotation.x=-Math.PI/2; lb.position.set(0,8.11,s*9.5); g.add(lb);
+  pinsDown(g,4); return g;
+}
+function bmeModel(s){
+  const g=new THREE.Group();
+  box(15.5,1.6,11.5,purpleMat,0,.8,s*4.48,g);
+  box(2.5,.9,2.5,silverMat,1.5,2.05,s*6.5,g);
+  pinsDown(g,6); return g;
+}
+// Screens: face toward local +z, glass front at z=0, pins out of the back along -z.
+const TFT_PINS=['GND','VCC','SCL','SDA','RES','DC','CS'], OLED_PINS=['GND','VCC','SCL','SDA'];
+function tftModel(tex){
+  const g=new THREE.Group();
+  box(59,35.5,1.6,blueMat,0,0,-3.1,g);
+  box(46,34.5,2.3,glassMat,2,0,-1.15,g);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(40.8,30.6),new THREE.MeshBasicMaterial({map:tex})); scr.position.set(2,0,.02); g.add(scr);
+  TFT_PINS.forEach((_,j)=>{const y=7.62-j*P; obox(2.5,2.54,V(-27,y,-3.9),V(0,0,-1),blackMat,g); obox(6,.64,V(-27,y,-6.4),V(0,0,-1),goldMat,g);});
+  return g;
+}
+const tftPinLocal=j=>V(-27,7.62-j*P,-6.4);
+function oledModel(tex){
+  const g=new THREE.Group();
+  box(27.3,27.8,1.6,blueMat,0,0,-2.3,g);
+  box(26.7,19.3,1.5,glassMat,0,-3.5,-.75,g);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(21.7,10.9),new THREE.MeshBasicMaterial({map:tex})); scr.position.set(0,-3.5,.02); g.add(scr);
+  OLED_PINS.forEach((_,j)=>{const x=(j-1.5)*P; obox(2.5,2.54,V(x,12.1,-3.1),V(0,0,-1),blackMat,g); obox(6,.64,V(x,12.1,-5.6),V(0,0,-1),goldMat,g);});
+  return g;
+}
+const oledPinLocal=j=>V((j-1.5)*P,12.1,-5.6);
+function cellModel(){
+  const g=new THREE.Group();
+  const face=mat(0xffffff,{map:textTexture([{text:'552331',size:40},{text:'3.8V 420mAh',size:30}],'#aeb4b8','#2a2a2a',256,190),roughness:.5});
+  const side=mat(0xaeb4b8,{roughness:.5,metalness:.2});
+  const b=new THREE.Mesh(new THREE.BoxGeometry(31,23,5.5),[side,side,side,side,face,face]); g.add(b);
+  box(4,12,1.2,mat(0xd9c27a),-17.5,0,0,g);   // protection board under the tape
+  return g;
+}
+
+// ---------- screen textures
+const LEVELS=[['GOOD','#009E73'],['FAIR','#E69F00'],['BAD','#D55E00']];
+const levelFor=ppm=>ppm<800?0:ppm<=1200?1:2;
+function canvasTex(w,h){const c=document.createElement('canvas'); c.width=w; c.height=h; const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return {c,g:c.getContext('2d'),t};}
+const benchTft=canvasTex(320,240), officeTft=canvasTex(320,240), bedOled=canvasTex(256,128);
+const state={stage:2,sel:null,co2:712,usb:true,bedScreen:true,caseMode:'clear'};
+function drawScreens(){
+  // Bench: the tft-check.yaml test pattern.
+  let g=benchTft.g; g.fillStyle='#000'; g.fillRect(0,0,320,240);
+  g.fillStyle='#f00'; g.fillRect(0,0,106,110); g.fillStyle='#0f0'; g.fillRect(106,0,107,110); g.fillStyle='#00f'; g.fillRect(213,0,107,110);
+  g.strokeStyle='#fff'; g.lineWidth=2; g.strokeRect(1,1,318,238);
+  g.fillStyle='#fff'; g.font='600 22px sans-serif'; g.textBaseline='top'; g.fillText('TOP LEFT  R G B',8,130); g.fillText('320 x 240',8,170);
+  benchTft.t.needsUpdate=true;
+  // Office: the spec's screen layout.
+  const [word,col]=LEVELS[levelFor(state.co2)];
+  g=officeTft.g; g.fillStyle='#000'; g.fillRect(0,0,320,240);
+  if(state.usb){
+    g.textBaseline='alphabetic'; g.fillStyle='#e6e6e6'; g.font='600 20px sans-serif'; g.fillText('14:32',10,26);
+    g.textAlign='right'; g.fillText('Wed 8 Oct',310,26); g.textAlign='left';
+    g.fillStyle='#9aa0a6'; g.font='600 20px sans-serif'; g.fillText('CO2',10,96);
+    const v=String(state.co2); g.fillStyle='#fff'; g.font='700 46px sans-serif'; g.fillText(v,58,100);
+    const vw=g.measureText(v).width; g.fillStyle='#9aa0a6'; g.font='600 16px sans-serif'; g.fillText('ppm',58+vw+6,100);
+    g.fillStyle=col; g.beginPath(); g.arc(226,88,9,0,Math.PI*2); g.fill(); g.font='700 24px sans-serif'; g.fillText(word,241,97);
+    g.fillStyle='#d0d0d0'; g.font='600 17px sans-serif';
+    g.fillText('Inside   22.4°C  48%  1013 hPa',10,160); g.fillText('Outside  11°C  cloudy',10,190); g.fillText('Today    6° / 13°  rain 14:00',10,220);
+  }
+  officeTft.t.needsUpdate=true;
+  // Bedroom OLED: white on black, the word only.
+  g=bedOled.g; g.fillStyle='#000'; g.fillRect(0,0,256,128);
+  if(state.bedScreen){
+    g.fillStyle='#f4f4f4'; g.textBaseline='alphabetic'; g.font='700 56px sans-serif'; g.fillText(String(state.co2),8,62);
+    g.font='700 30px sans-serif'; g.textAlign='right'; g.fillText(word,248,62); g.textAlign='left';
+    g.font='600 22px sans-serif'; g.fillText('ppm   21.8°C   46%',8,112);
+  }
+  bedOled.t.needsUpdate=true;
+}
+
+// ---------- wires
+const PAL={v33:0xe69f00,gnd:0x3a3a3a,SDA:0x882255,SCL:0x332288,SCK:0x0072b2,MOSI:0x56b4e9,CS:0x009e73,DC:0xcc79a7,RST:0xf0e442,VSW:0xd55e00,GATE:0x44aa99,BAT:0xc0392b,V5:0xaa4499,SENSE:0x999933,white:0xeeeeee};
+const LEGEND=[['v33','3.3 V'],['gnd','Ground'],['SDA','I²C data (SDA)'],['SCL','I²C clock (SCL)'],['SCK','SPI clock (TFT SCL)'],['MOSI','SPI data (TFT SDA)'],['CS','TFT CS'],['DC','TFT DC'],['RST','TFT reset'],['VSW','Switched screen power'],['GATE','MOSFET gate'],['BAT','Cell plus'],['V5','USB 5 V'],['SENSE','Divider middle (to D0 or D1)']];
+const wires=[];
+const hex=c=>'#'+c.toString(16).padStart(6,'0');
+// An end: p is where the wire meets the part, dir points away from it.
+// Kinds: 'f' Dupont female housing over a pin, 'm' Dupont male pin in a breadboard hole, 's' soldered.
+const end=(p,dir=UP,kind='s')=>({p,dir:dir.clone().normalize(),kind});
+function wire(o){
+  const g=new THREE.Group(); scene.add(g);
+  const wm=mat(o.color,{roughness:.45,transparent:true}), hm=mat(0x1a1a1a,{transparent:true});
+  const starts=[];
+  for(const e of [o.a,o.b]){
+    if(e.kind==='f') obox(14,2.6,e.p,e.dir,hm,g);
+    if(e.kind==='m'){obox(11,2.6,e.p.clone().addScaledVector(e.dir,1),e.dir,hm,g); obox(2,.6,e.p.clone().addScaledVector(e.dir,-1),e.dir,goldMat,g);}
+    starts.push(e.p.clone().addScaledVector(e.dir,e.kind==='f'?14:e.kind==='m'?12:.5));
+  }
+  const [pa,pb]=starts;
+  const a1=pa.clone().addScaledVector(o.a.dir,o.a.kind==='s'?1.5:3), b1=pb.clone().addScaledVector(o.b.dir,o.b.kind==='s'?1.5:3);
+  let pts;
+  if(o.via) pts=[pa,a1,...o.via,b1,pb];
+  else{const mid=a1.clone().lerp(b1,.5).add(V(0,o.lift??6,0)); pts=[pa,a1,mid,b1,pb];}
+  const r=o.r??(o.a.kind==='s'&&o.b.kind==='s'?.32:.6);
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'centripetal'),64,r,8),wm);
+  g.add(tube);
+  const rec={...o,to:o.to??99,g,tube,mats:[wm,hm]};
+  tube.userData.wire=rec;
+  rec.ends=[label(o.ea,pa.clone().add(V(0,3,0)),'end',o.from,rec.to),label(o.eb,pb.clone().add(V(0,3,0)),'end',o.from,rec.to)];
+  reg(g,o.from,rec.to); wires.push(rec); return rec;
+}
+function pinLabels(names,points,from,to=99,lift=2){names.forEach((n,i)=>label(n,points[i].clone().add(V(0,lift,0)),'pin',from,to));}
+
+// ======================================================================
+// BENCH: the 830 breadboard, the office XIAO, both sensors, the TFT (stages 1-4)
+// ======================================================================
+const BB={x:-150,z:0,w:165,d:55,h:9};
+const ROW={a:-13.97,b:-11.43,c:-8.89,d:-6.35,e:-3.81,f:3.81,g:6.35,h:8.89,i:11.43,j:13.97};
+const TOP={p:-20.66,m:-23.2}, NEAR={p:23.2,m:20.66};
+const colX=c=>BB.x+(c-32)*P;
+const hole=(c,r)=>V(colX(c),BB.h,ROW[r]);
+const topRail=(c,r)=>V(colX(c),BB.h,TOP[r]);
+const bbTex=(()=>{
+  const k=8, c=document.createElement('canvas'); c.width=BB.w*k; c.height=BB.d*k; const g=c.getContext('2d');
+  g.fillStyle='#f2f2ee'; g.fillRect(0,0,c.width,c.height);
+  const X=x=>(x+BB.w/2)*k, Z=z=>(z+BB.d/2)*k;
+  g.fillStyle='#d9d9d2'; g.fillRect(0,Z(-1.6),c.width,3.2*k);
+  g.fillStyle='#333';
+  for(let col=1;col<=63;col++){
+    const x=(col-32)*P;
+    for(const r of Object.values(ROW)) g.fillRect(X(x)-5,Z(r)-5,10,10);
+    if(col%6) for(const r of [...Object.values(TOP),...Object.values(NEAR)]) g.fillRect(X(x)-5,Z(r)-5,10,10);
+  }
+  g.fillStyle='#c0392b'; g.fillRect(X(-80),Z(-19.3)-2,X(80)-X(-80),4); g.fillRect(X(-80),Z(24.6)-2,X(80)-X(-80),4);
+  g.fillStyle='#2f5fa0'; g.fillRect(X(-80),Z(-24.6)-2,X(80)-X(-80),4); g.fillRect(X(-80),Z(19.3)-2,X(80)-X(-80),4);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t;
+})();
+{
+  const side=mat(0xe9e9e3), top=mat(0xffffff,{map:bbTex,roughness:.8});
+  const b=new THREE.Mesh(new THREE.BoxGeometry(BB.w,BB.h,BB.d),[side,side,top,side,side,side]);
+  b.position.set(BB.x,BB.h/2,BB.z); scene.add(b); reg(b,2,4);
+  label('Breadboard 830',V(BB.x+60,BB.h+2,BB.z+32),'part',2,4);
+}
+// Stage 1: the cell on the table.
+{
+  const c=cellModel(); c.rotation.x=-Math.PI/2; c.position.set(-100,2.75,62); scene.add(c); reg(c,1,4);
+  for(const [col,dz] of [[0xc0392b,-3],[0x222222,0],[0xeeeeee,3]]){const w=box(14,1,1,mat(col),-122,1,62+dz); reg(w,1,4);}
+  label('Cell 552331, 420 mAh',V(-100,8,62),'part',1,4);
+}
+// The office XIAO, USB-C to the left, across the middle channel in rows d and h, columns 4-10.
+{
+  const x=xiaoModel(); x.rotation.y=Math.PI/2; x.position.set(colX(7),BB.h+2.5,(ROW.d+ROW.h)/2); scene.add(x); reg(x,2,4);
+  label('XIAO ESP32-C6 (office)',V(colX(7),BB.h+12,1.27),'part',2,4);
+  pinLabels(XL,XL.map((_,i)=>hole(4+i,'h').add(V(0,0,2.2))),2,4,1.5);
+  pinLabels(XR,XR.map((_,i)=>hole(4+i,'d').add(V(0,0,-2.2))),2,4,1.5);
+}
+// SCD41 #1 and the BME280 with their pins in row e; the boards lie over the channel.
+const SCD_PINS=['GND','VCC','SCL','SDA'], BME_PINS=['VCC','GND','SCL','SDA','CSB','SDO'];
+{
+  const s=scdModel(1); s.position.set(colX(21.5),BB.h+2.5,ROW.e); scene.add(s); reg(s,2,4);
+  label('SCD41 #1',V(colX(21.5),BB.h+14,ROW.e+9),'part',2,4);
+  pinLabels(SCD_PINS,SCD_PINS.map((_,j)=>hole(20+j,'d')),2,4,1);
+  const b=bmeModel(1); b.position.set(colX(30.5),BB.h+2.5,ROW.e); scene.add(b); reg(b,2,4);
+  label('BME280',V(colX(30.5),BB.h+9,ROW.e+6),'part',2,4);
+  pinLabels(BME_PINS,BME_PINS.map((_,j)=>hole(28+j,'d')),2,4,1);
+  const s2=scdModel(1); s2.position.set(-115,8.5,-52); scene.add(s2); reg(s2,2,3);
+  label('SCD41 #2: swap it in and run again',V(-115,22,-44),'part',2,3);
+}
+const bw=(id,name,group,color,a,b,ea,eb,lift,from=2)=>wire({id,name,group,from,to:4,color,a:end(a,UP,'m'),b:end(b,UP,'m'),ea,eb,lift});
+bw('b3','3V3 → + rail','Bench: power',PAL.v33,hole(6,'a'),topRail(8,'p'),'XIAO 3V3 (col 6)','+ rail',8);
+bw('bg','GND → − rail','Bench: power',PAL.gnd,hole(5,'a'),topRail(3,'m'),'XIAO GND (col 5)','− rail',10);
+bw('b3s','+ rail → SCD41 VCC','Bench: power',PAL.v33,topRail(22,'p'),hole(21,'a'),'+ rail','SCD41 VCC',8);
+bw('bgs','− rail → SCD41 GND','Bench: power',PAL.gnd,topRail(18,'m'),hole(20,'a'),'− rail','SCD41 GND',10);
+bw('b3b','+ rail → BME280 VCC','Bench: power',PAL.v33,topRail(27,'p'),hole(28,'a'),'+ rail','BME280 VCC',8);
+bw('bgb','− rail → BME280 GND','Bench: power',PAL.gnd,topRail(31,'m'),hole(29,'a'),'− rail','BME280 GND',10);
+bw('bsda','D4 → SCD41 SDA','Bench: I²C',PAL.SDA,hole(8,'i'),hole(23,'d'),'XIAO D4','SCD41 SDA',24);
+bw('bscl','D5 → SCD41 SCL','Bench: I²C',PAL.SCL,hole(9,'i'),hole(22,'d'),'XIAO D5','SCD41 SCL',28);
+bw('bsda2','SDA on to the BME280','Bench: I²C',PAL.SDA,hole(23,'c'),hole(31,'c'),'SCD41 SDA column','BME280 SDA',12);
+bw('bscl2','SCL on to the BME280','Bench: I²C',PAL.SCL,hole(22,'b'),hole(30,'b'),'SCD41 SCL column','BME280 SCL',16);
+// Stage 3: the TFT stands in front of the breadboard; seven female-male wires.
+const benchTftG=tftModel(benchTft.t); benchTftG.position.set(colX(16),18.3,64); scene.add(benchTftG); reg(benchTftG,3,4);
+benchTftG.updateMatrixWorld(true);
+label('TFT 2.0" (GMT020-02)',V(colX(16)+12,40,64),'part',3,4);
+{
+  const tp=j=>benchTftG.localToWorld(tftPinLocal(j));
+  pinLabels(TFT_PINS,TFT_PINS.map((_,j)=>tp(j).add(V(-5,0,4))),3,4,0);
+  const T=[['SCL',9,'b','D8',PAL.SCK],['SDA',7,'b','D10',PAL.MOSI],['RES',10,'b','D7',PAL.RST],['CS',7,'j','D3',PAL.CS],['DC',10,'j','D6',PAL.DC],['VCC',6,'b','3V3',PAL.v33],['GND',5,'b','GND',PAL.gnd]];
+  T.forEach(([pin,c,r,gp,color],i)=>wire({id:'bt'+pin,name:`TFT ${pin} → ${gp}`,group:'Bench: screen',from:3,to:4,color,
+    a:end(tp(TFT_PINS.indexOf(pin)),V(0,0,-1),'f'),b:end(hole(c,r),UP,'m'),ea:'TFT '+pin,eb:`XIAO ${gp} (col ${c})`,lift:14+i*3}));
+}
+
+// ======================================================================
+// THE TWO BOXES (OpenSCAD frame). Values follow enclosure/*.scad.
+// ======================================================================
+const OFF={key:'office',ox:-30,oz:20,W:66,D:46,H:82,lean:12,shelf_z:28,wall:2,lip:3,clear:.25,zc:60,carrier:[40,24],view:[41,31]};
+const BED={key:'bedroom',ox:70,oz:20,W:40,D:40,H:64,lean:0,shelf_z:28,wall:2,lip:3,clear:.25,zc:44,carrier:[26,24],view:[23,12]};
+const S=(n,X,Y,Z)=>V(n.ox+X,BASE+Z,n.oz-Y);
+const frontY=(n,z)=>n.wall+n.lean*z/n.H;
+const TOPZ=n=>n.shelf_z+n.wall+2+1.6;      // upper face of the top carrier: shelf, rail 2, board 1.6
+const XIAOZ=n=>TOPZ(n)+8.5+2.5;            // XIAO board bottom: socket 8.5, pin spacer 2.5
+const BOTZ=4.6;                             // upper face of the bottom carrier: floor 2, foam 1, board 1.6
+const HDR=2.5;                              // plastic of a male header
+const xpin=(n,name)=>{const cx=n.W/2, cy=n.D-n.lip-n.clear-10.5; let i=XL.indexOf(name), x=-7.62; if(i<0){i=XR.indexOf(name); x=7.62;} return [cx+x,cy+(3-i)*P];};
+
+function socketStrip(n,X,Y,count,alongY,z,from){const b=box(alongY?2.54:count*P,8.5,alongY?count*P:2.54,blackMat,0,0,0); b.position.copy(S(n,X,Y,z+4.25)); reg(b,from); return b;}
+function maleUp(n,pts,z,from){for(const [X,Y] of pts){reg(box(2.54,HDR,2.54,blackMat,...S(n,X,Y,z+HDR/2).toArray()),from); reg(box(.64,6,.64,goldMat,...S(n,X,Y,z+HDR+3).toArray()),from);}}
+function pad(n,X,Y,z,from){return reg(box(1.8,.2,1.8,goldMat,...S(n,X,Y,z+.1).toArray()),from);}
+// Two-lead parts lie or stand between two points on a board.
+function resistor(n,A,B,bands,from){
+  const z=A[2]??TOPZ(n), a=S(n,A[0],A[1],z), b=S(n,B[0],B[1],z), g=new THREE.Group(); scene.add(g);
+  const mid=a.clone().lerp(b,.5).add(V(0,1.6,0)), dir=b.clone().sub(a).normalize();
+  const body=ocyl(1.15,6.3,mid.clone().addScaledVector(dir,-3.15),dir,mat(0x5b8fc7,{roughness:.5}),g);
+  bands.forEach((c,i)=>ocyl(1.2,.6,mid.clone().addScaledVector(dir,-2.4+i*1.3),dir,mat(c),g));
+  for(const [p,s] of [[a,-1],[b,1]]){const e=mid.clone().addScaledVector(dir,s*3.15); ocyl(.25,p.distanceTo(e),p,e.clone().sub(p),silverMat,g);}
+  reg(g,from); return g;
+}
+const R220=[0xd02020,0xd02020,0xf0d000,0xc9a646], R100=[0x7a4a1a,0x111111,0xf0d000,0xc9a646];
+function ceramic(n,A,B,from){
+  const z=TOPZ(n), a=S(n,A[0],A[1],z), b=S(n,B[0],B[1],z), g=new THREE.Group(); scene.add(g);
+  const mid=a.clone().lerp(b,.5).add(V(0,4.5,0)), dir=b.clone().sub(a).normalize();
+  const d=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,1.2,20),mat(0xd99a2b)); d.position.copy(mid);
+  d.quaternion.setFromUnitVectors(UP,new THREE.Vector3().crossVectors(dir,UP).normalize()); g.add(d);
+  for(const p of [a,b]){const e=mid.clone().lerp(p,.3).setY(mid.y-1.5); ocyl(.25,p.distanceTo(e),p,e.clone().sub(p),silverMat,g);}
+  reg(g,from); return g;
+}
+
+// ---------- case parts, built as extrusions in the OpenSCAD frame
+const caseMat=mat(0xe9e5dc,{roughness:.8,transparent:true,side:THREE.DoubleSide});
+const shelfMat=mat(0xd8d2c4,{roughness:.8,transparent:true,side:THREE.DoubleSide});
+const ventMat=mat(0x3a3f44,{transparent:true});
+const edgeMat=new THREE.LineBasicMaterial({color:0x4a555c,transparent:true,opacity:.7});
+const cases=[];   // {obj, from, to, solidOnly}
+function caseMesh(geo,m,from,to=99,parent=scene){
+  const mesh=new THREE.Mesh(geo,m); mesh.renderOrder=2; parent.add(mesh);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,25),edgeMat); e.renderOrder=3; parent.add(e);
+  cases.push({obj:mesh,from,to},{obj:e,from,to}); return mesh;
+}
+const M4=(a)=>new THREE.Matrix4().set(...a);
+function slotPath(cx,cy,half,r){const p=new THREE.Path(); p.moveTo(cx-half,cy-r); p.lineTo(cx+half,cy-r); p.absarc(cx+half,cy,r,-Math.PI/2,Math.PI/2,false); p.lineTo(cx-half,cy+r); p.absarc(cx-half,cy,r,Math.PI/2,Math.PI*1.5,false); return p;}
+function buildCase(n){
+  const {W,D,H,lean,shelf_z,wall,lip,clear,ox,oz}=n, ex=d=>({depth:d,bevelEnabled:false});
+  // Side walls: the side profile, extruded along X.
+  const side=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(D,0),new THREE.Vector2(D,H),new THREE.Vector2(lean,H)]);
+  for(const X0 of [0,W-wall]){const g=new THREE.ExtrudeGeometry(side,ex(wall)); g.applyMatrix4(M4([0,0,1,ox+X0, 0,1,0,BASE, -1,0,0,oz, 0,0,0,1])); caseMesh(g,caseMat,6);}
+  // Floor and top.
+  const fl=new THREE.BoxGeometry(W,wall,D); fl.translate(...S(n,W/2,D/2,wall/2).toArray()); caseMesh(fl,caseMat,6);
+  const tp=new THREE.BoxGeometry(W,wall,D-lean); tp.translate(...S(n,W/2,(lean+D)/2,H-wall/2).toArray()); caseMesh(tp,caseMat,6);
+  for(const [X,Y] of [[wall+4,wall+4],[W-wall-4,wall+4],[wall+4,D-6],[W-wall-4,D-6]]){const f=new THREE.CylinderGeometry(3,3,BASE,20); f.translate(ox+X,BASE/2,oz-Y); caseMesh(f,caseMat,6);}
+  // Front: a plate along the slope, with the screen window.
+  const L=Math.hypot(H,lean), [ww,wh]=n.view;
+  const fr=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(W,0),new THREE.Vector2(W,L),new THREE.Vector2(0,L)]);
+  const zc=n.zc*L/H, wl=wh*L/H;
+  const win=new THREE.Path([new THREE.Vector2(W/2-ww/2,zc-wl/2),new THREE.Vector2(W/2+ww/2,zc-wl/2),new THREE.Vector2(W/2+ww/2,zc+wl/2),new THREE.Vector2(W/2-ww/2,zc+wl/2)]);
+  fr.holes.push(win);
+  const fg=new THREE.ExtrudeGeometry(fr,ex(wall)); fg.applyMatrix4(M4([1,0,0,ox, 0,H/L,-lean/L,BASE, 0,-lean/L,-H/L,oz, 0,0,0,1])); caseMesh(fg,caseMat,6);
+  // Shelf with the plug slot, and the two rails for the top carrier.
+  const y0=frontY(n,shelf_z+wall), y1=D-lip-clear, slotY=D-lip-clear-n.carrier[1]-7;
+  const sh=new THREE.Shape([new THREE.Vector2(wall,y0),new THREE.Vector2(W-wall,y0),new THREE.Vector2(W-wall,y1),new THREE.Vector2(wall,y1)]);
+  sh.holes.push(slotPath(W/2,slotY,4,2.5));
+  const sg=new THREE.ExtrudeGeometry(sh,ex(wall)); sg.applyMatrix4(M4([1,0,0,ox, 0,0,1,BASE+shelf_z, 0,-1,0,oz, 0,0,0,1])); caseMesh(sg,shelfMat,6);
+  const [cw,cd]=n.carrier;
+  for(const dx of [-cw/2,cw/2-1.5]){const r=new THREE.BoxGeometry(1.5,2,cd); r.translate(...S(n,W/2+dx+.75,y1-cd/2,shelf_z+wall+1).toArray()); caseMesh(r,shelfMat,6);}
+  // Vent stripes: both sides of the sensor chamber, the floor and the top.
+  for(let y=frontY(n,shelf_z)+4; y<=D-lip-6; y+=3.6) for(const X of [-.15,W+.15]){const v=new THREE.BoxGeometry(.3,shelf_z-wall-6,1.6); v.translate(...S(n,X,y+.8,wall+3+(shelf_z-wall-6)/2).toArray()); caseMesh(v,ventMat,6);}
+  for(let x=wall+4; x<=W-wall-4-1.6; x+=3.6){
+    const v=new THREE.BoxGeometry(1.6,.3,D-wall-14); v.translate(...S(n,x+.8,frontY(n,0)+4+(D-wall-14)/2,-.15).toArray()); caseMesh(v,ventMat,6);
+    const t=new THREE.BoxGeometry(1.6,.3,D-lean-lip-10); t.translate(...S(n,x+.8,lean+6+(D-lean-lip-10)/2,H+.15).toArray()); caseMesh(t,ventMat,6);
+  }
+  // Lid with the USB-C hole: beside the box at stage 6, pressed in at stage 7.
+  const usbZ=shelf_z+wall+2+1.6+8.5+2.5+1+1.6;
+  const ld=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(W,0),new THREE.Vector2(W,H),new THREE.Vector2(0,H)]);
+  ld.holes.push(slotPath(W/2,usbZ,3.5,2.25));
+  for(const [dz,from,to] of [[-30,6,6],[0,7,99]]){const lg=new THREE.ExtrudeGeometry(ld,ex(wall)); lg.applyMatrix4(M4([1,0,0,ox, 0,1,0,BASE, 0,0,-1,oz-D+dz, 0,0,0,1])); caseMesh(lg,caseMat,from,to);}
+  // Tape over the slot, after the cable is through (stage 7).
+  const tape=box(14,.3,8,mat(0xc8b98a,{transparent:true,opacity:.85}),...S(n,W/2,slotY,shelf_z+wall+.2).toArray()); reg(tape,7);
+  label(n.key==='office'?'Office box':'Bedroom box',S(n,W/2,0,H+6),'part',6);
+  label('Shelf slot',S(n,W/2+6,slotY,shelf_z+wall+1),'part',6);
+}
+
+// ---------- carrier links (soldered once)
+function link(n,group,from,color,name,A,B,ea,eb,lift=5){
+  const za=A[2]??TOPZ(n), zb=B[2]??TOPZ(n);
+  const da=A[3]??UP, db=B[3]??UP;
+  return wire({id:n.key+name,name,group,from,color,a:end(S(n,A[0],A[1],za),da,'s'),b:end(S(n,B[0],B[1],zb),db,'s'),ea,eb,lift});
+}
+function topCarrier(n,from){
+  const [cw,cd]=n.carrier, x0=n.W/2-cw/2, y0=n.D-n.lip-n.clear-cd;
+  reg(protoBoard(cw,cd,S(n,n.W/2,y0+cd/2,TOPZ(n)-.8)),from);
+  const cy=n.D-n.lip-n.clear-10.5;
+  socketStrip(n,n.W/2-7.62,cy,7,true,TOPZ(n),from); socketStrip(n,n.W/2+7.62,cy,7,true,TOPZ(n),from);
+  const x=xiaoModel(); x.position.copy(S(n,n.W/2,cy,XIAOZ(n))); scene.add(x); reg(x,from);
+  label(`XIAO ESP32-C6 (${n.key})`,S(n,n.W/2,cy+4,XIAOZ(n)+9),'part',from);
+  label('Top carrier',S(n,x0+3,y0+cd-2,TOPZ(n)+2),'part',from);
+  pinLabels(XL,XL.map(p=>S(n,...xpin(n,p),TOPZ(n)+8.5).add(V(-3,0,0))),from,99,0);
+  pinLabels(XR,XR.map(p=>S(n,...xpin(n,p),TOPZ(n)+8.5).add(V(3,0,0))),from,99,0);
+  return {x0,y0};
+}
+function bottomCarrier(n,X0,Y0,w,d,from){
+  reg(protoBoard(w,d,S(n,X0+w/2,Y0+d/2,BOTZ-.8)),from);
+  label('Bottom carrier',S(n,X0+2,Y0+1,BOTZ+2),'part',from);
+}
+// A Dupont cable: female at both ends, from a carrier header (pins up) to another one or to a screen.
+const hdrTop=(n,X,Y,z)=>end(S(n,X,Y,z+HDR),UP,'f');
+
+// ======================================================================
+// BEDROOM (stage 4): SCD41 #2, XIAO, OLED
+// ======================================================================
+{
+  const n=BED, f=4, Z=TOPZ(n);
+  topCarrier(n,f);
+  const SH=[23.5,26.04,28.58,31.12], OH=[8.5,11.04,13.58,16.12], HY=14.25;   // sensor header 3V3 GND SDA SCL; OLED header GND VCC SCL SDA
+  maleUp(n,SH.map(x=>[x,HY]),Z,f); maleUp(n,OH.map(x=>[x,HY]),Z,f);
+  pinLabels(['3V3','GND','SDA','SCL'],SH.map(x=>S(n,x,HY-2.5,Z+HDR)),f,99,0);
+  pinLabels(OLED_PINS,OH.map(x=>S(n,x,HY-2.5,Z+HDR)),f,99,0);
+  const G='Bedroom: top carrier';
+  link(n,G,f,PAL.v33,'3V3 → sensor header',[...xpin(n,'3V3')],[SH[0],HY],'XIAO 3V3','sensor header 3V3');
+  link(n,G,f,PAL.gnd,'GND → sensor header',[...xpin(n,'GND')],[SH[1],HY],'XIAO GND','sensor header GND',7);
+  link(n,G,f,PAL.SDA,'D4 → sensor header SDA',[...xpin(n,'D4')],[SH[2],HY],'XIAO D4','sensor header SDA',4);
+  link(n,G,f,PAL.SCL,'D5 → sensor header SCL',[...xpin(n,'D5')],[SH[3],HY],'XIAO D5','sensor header SCL',3);
+  link(n,G,f,PAL.gnd,'GND → OLED header',[...xpin(n,'GND')],[OH[0],HY],'XIAO GND','OLED header GND',9);
+  link(n,G,f,PAL.v33,'3V3 → OLED header',[...xpin(n,'3V3')],[OH[1],HY],'XIAO 3V3','OLED header VCC',8);
+  link(n,G,f,PAL.SCL,'D5 → OLED header SCL',[...xpin(n,'D5')],[OH[2],HY],'XIAO D5','OLED header SCL',3);
+  link(n,G,f,PAL.SDA,'D4 → OLED header SDA',[...xpin(n,'D4')],[OH[3],HY],'XIAO D4','OLED header SDA',4);
+  // Bottom carrier: a 4-pin header and the SCD41 socket.
+  bottomCarrier(n,10,8,20,20,f);
+  const BH=[16.19,18.73,21.27,23.81], BHY=9.5, SS=[16.19,18.73,21.27,23.81], SSY=18;
+  maleUp(n,BH.map(x=>[x,BHY]),BOTZ,f);
+  socketStrip(n,20,SSY,4,false,BOTZ,f);
+  pinLabels(['3V3','GND','SDA','SCL'],BH.map(x=>S(n,x,BHY-2.5,BOTZ+HDR)),f,99,0);
+  const s=scdModel(-1); s.position.copy(S(n,20,SSY,BOTZ+8.5+2.5)); scene.add(s); reg(s,f);
+  label('SCD41 #2',S(n,20,SSY+12,BOTZ+22),'part',f);
+  pinLabels(SCD_PINS,SCD_PINS.map((_,j)=>S(n,SS[j],SSY-2.5,BOTZ+8.5)),f,99,0);
+  const B='Bedroom: bottom carrier';
+  [['3V3','VCC',PAL.v33],['GND','GND',PAL.gnd],['SDA','SDA',PAL.SDA],['SCL','SCL',PAL.SCL]].forEach(([h,p,c],j)=>
+    link(n,B,f,c,`${h} → SCD41 ${p}`,[BH[j],BHY,BOTZ],[SS[SCD_PINS.indexOf(p)],SSY,BOTZ],'header '+h,'SCD41 socket '+p,3+j));
+  // Cables.
+  const slotY=n.D-n.lip-n.clear-n.carrier[1]-7;
+  ['3V3','GND','SDA','SCL'].forEach((h,j)=>wire({id:'bedc'+h,name:`Sensor cable ${h}`,group:'Bedroom: cables',from:f,color:[PAL.v33,PAL.gnd,PAL.SDA,PAL.SCL][j],
+    a:hdrTop(n,SH[j],HY,Z),b:hdrTop(n,BH[j],BHY,BOTZ),via:[S(n,22+(j-1.5)*1.2,9,44),S(n,20+(j-1.5)*1.6,slotY,29)],
+    ea:'top header '+h,eb:'bottom header '+h}));
+  const og=oledModel(bedOled.t); og.position.copy(S(n,20,frontY(n,n.zc)+.05,n.zc+3.5)); scene.add(og); reg(og,f);
+  og.updateMatrixWorld(true);
+  label('OLED 0.96"',S(n,20,0,n.zc+3.5+17),'part',f);
+  pinLabels(OLED_PINS,OLED_PINS.map((_,j)=>og.localToWorld(oledPinLocal(j))),f,99,3);
+  OLED_PINS.forEach((p,j)=>wire({id:'bedo'+p,name:`OLED cable ${p}`,group:'Bedroom: cables',from:f,color:[PAL.gnd,PAL.v33,PAL.SCL,PAL.SDA][j],
+    a:hdrTop(n,OH[j],HY,Z),b:end(og.localToWorld(oledPinLocal(j)),V(0,0,-1),'f'),lift:3,ea:'OLED header '+p,eb:'OLED '+p}));
+  buildCase(n);
+}
+
+// ======================================================================
+// OFFICE (stage 5): XIAO, SCD41 #1, BME280, TFT, cell, sense and switch parts
+// ======================================================================
+const officeTftG=tftModel(officeTft.t);
+{
+  const n=OFF, f=5, Z=TOPZ(n);
+  topCarrier(n,f);
+  const IH=[41.19,43.73,46.27,48.81], TH=[14.88,17.42,19.96,22.5,25.04,27.58,30.12], HY=20.5;  // I²C header 3V3 GND SDA SCL; TFT header in TFT pin order
+  maleUp(n,IH.map(x=>[x,HY]),Z,f); maleUp(n,TH.map(x=>[x,HY]),Z,f);
+  pinLabels(['3V3','GND','SDA','SCL'],IH.map(x=>S(n,x,HY-2.5,Z+HDR)),f,99,0);
+  pinLabels(TFT_PINS,TH.map(x=>S(n,x,HY-2.5,Z+HDR)),f,99,0);
+  // Parts on the top carrier (suggested places).
+  const R1=[[16,41.5],[16,35.5]], R2=[[19.5,41.5],[19.5,35.5]], R3=[[16,33.5],[16,27.5]], R4=[[19.5,33.5],[19.5,27.5]], C1=[[23.8,42],[21.2,42]];
+  const RP=[[50.5,32],[50.5,26]], Q={G:[45.55,29.05],S:[47.45,29.05],D:[46.5,30.95]}, CP=[15,23.2], CM=[18.5,23.2], GH=[22.5,25];
+  resistor(n,...R1,R220,f); resistor(n,...R2,R220,f); resistor(n,...R3,R100,f); resistor(n,...R4,R100,f); resistor(n,...RP,R100,f);
+  ceramic(n,...C1,f);
+  reg(box(2.9,1,1.3,blackMat,...S(n,46.5,30,Z+.5).toArray()),f);
+  for(const p of [CP,CM,GH,Q.G,Q.S,Q.D]) pad(n,...p,Z,f);
+  label('2× 220 kΩ',S(n,17.7,38.5,Z+5),'part',f); label('2× 100 kΩ',S(n,17.7,30.5,Z+5),'part',f);
+  label('100 nF',S(n,22.5,42,Z+9),'part',f); label('AO3401',S(n,46.5,30,Z+5),'part',f); label('100 kΩ pull-down',S(n,51,29,Z+5),'part',f);
+  label('cell +',S(n,...CP,Z+1.5),'pin',f); label('cell −',S(n,...CM,Z+1.5),'pin',f); label('GND pad',S(n,...GH,Z+1.5),'pin',f);
+  const L1='Office: top carrier, sensor bus', L2='Office: top carrier, screen', L3='Office: top carrier, battery and USB sense';
+  link(n,L1,f,PAL.v33,'3V3 → I²C header',[...xpin(n,'3V3')],[IH[0],HY],'XIAO 3V3','I²C header 3V3',5);
+  link(n,L1,f,PAL.gnd,'GND → I²C header',[...xpin(n,'GND')],[IH[1],HY],'XIAO GND','I²C header GND',7);
+  link(n,L1,f,PAL.SDA,'D4 → I²C header SDA',[...xpin(n,'D4')],[IH[2],HY],'XIAO D4','I²C header SDA',4);
+  link(n,L1,f,PAL.SCL,'D5 → I²C header SCL',[...xpin(n,'D5')],[IH[3],HY],'XIAO D5','I²C header SCL',3);
+  link(n,L2,f,PAL.SCK,'D8 → TFT header SCL',[...xpin(n,'D8')],[TH[2],HY],'XIAO D8','TFT header SCL',6);
+  link(n,L2,f,PAL.MOSI,'D10 → TFT header SDA',[...xpin(n,'D10')],[TH[3],HY],'XIAO D10','TFT header SDA',7);
+  link(n,L2,f,PAL.RST,'D7 → TFT header RES',[...xpin(n,'D7')],[TH[4],HY],'XIAO D7','TFT header RES',4);
+  link(n,L2,f,PAL.DC,'D6 → TFT header DC',[...xpin(n,'D6')],[TH[5],HY],'XIAO D6','TFT header DC',2);
+  link(n,L2,f,PAL.CS,'D3 → TFT header CS',[...xpin(n,'D3')],[TH[6],HY],'XIAO D3','TFT header CS',3);
+  link(n,L2,f,PAL.gnd,'GND pad → TFT header GND',GH,[TH[0],HY],'GND pad','TFT header GND',3);
+  link(n,L2,f,PAL.v33,'3V3 → MOSFET source',[...xpin(n,'3V3')],Q.S,'XIAO 3V3','AO3401 source',4);
+  link(n,L2,f,PAL.VSW,'MOSFET drain → TFT header VCC',Q.D,[TH[1],HY],'AO3401 drain','TFT header VCC',9);
+  link(n,L2,f,PAL.GATE,'D9 → MOSFET gate',[...xpin(n,'D9')],Q.G,'XIAO D9','AO3401 gate',3);
+  link(n,L2,f,PAL.GATE,'Gate → 100 kΩ pull-down',Q.G,RP[0],'AO3401 gate','pull-down top',3);
+  link(n,L2,f,PAL.gnd,'Pull-down → GND',RP[1],[...xpin(n,'GND')],'pull-down bottom','XIAO GND',8);
+  link(n,L3,f,PAL.BAT,'Cell + → 220 kΩ (top)',CP,R1[1],'cell + pad','220 kΩ top, lower lead',4);
+  link(n,L3,f,PAL.SENSE,'220 kΩ (top) → D0',R1[0],[...xpin(n,'D0')],'220 kΩ top, upper lead','XIAO D0',4);
+  link(n,L3,f,PAL.SENSE,'D0 → 220 kΩ (bottom)',[...xpin(n,'D0')],R2[0],'XIAO D0','220 kΩ bottom, upper lead',3);
+  link(n,L3,f,PAL.gnd,'220 kΩ (bottom) → GND pad',R2[1],GH,'220 kΩ bottom, lower lead','GND pad',3);
+  link(n,L3,f,PAL.SENSE,'D0 → 100 nF',[...xpin(n,'D0')],C1[0],'XIAO D0','100 nF lead 1',2);
+  link(n,L3,f,PAL.gnd,'100 nF → GND pad',C1[1],GH,'100 nF lead 2','GND pad',6);
+  link(n,L3,f,PAL.V5,'5V → 100 kΩ (top)',[...xpin(n,'5V')],R3[0],'XIAO 5V','100 kΩ top, upper lead',9);
+  link(n,L3,f,PAL.SENSE,'100 kΩ (top) → D1',R3[1],[...xpin(n,'D1')],'100 kΩ top, lower lead','XIAO D1',5);
+  link(n,L3,f,PAL.SENSE,'D1 → 100 kΩ (bottom)',[...xpin(n,'D1')],R4[0],'XIAO D1','100 kΩ bottom, upper lead',3);
+  link(n,L3,f,PAL.gnd,'100 kΩ (bottom) → GND pad',R4[1],GH,'100 kΩ bottom, lower lead','GND pad',3);
+  link(n,L3,f,PAL.gnd,'Cell − → GND pad',CM,GH,'cell − pad','GND pad',2);
+  link(n,L3,f,PAL.gnd,'GND pad → XIAO GND',GH,[...xpin(n,'GND')],'GND pad','XIAO GND',10);
+  link(n,L3,f,PAL.BAT,'Cell + pad → BAT+ under the XIAO',CP,[31,27,XIAOZ(n),V(0,-1,0)],'cell + pad','XIAO BAT+ pad (underside)',2);
+  link(n,L3,f,PAL.gnd,'Cell − pad → BAT− under the XIAO',CM,[35,27,XIAOZ(n),V(0,-1,0)],'cell − pad','XIAO BAT− pad (underside)',2);
+  // Bottom carrier: the I²C header, the SCD41 socket and the BME280 socket.
+  bottomCarrier(n,13,14,40,20,f);
+  const BH=[29.19,31.73,34.27,36.81], BHY=15.5, SS=[19.19,21.73,24.27,26.81], BS=[39.3,41.84,44.38,46.92,49.46,52.0], SY=24;
+  maleUp(n,BH.map(x=>[x,BHY]),BOTZ,f);
+  socketStrip(n,23,SY,4,false,BOTZ,f); socketStrip(n,45.65,SY,6,false,BOTZ,f);
+  pinLabels(['3V3','GND','SDA','SCL'],BH.map(x=>S(n,x,BHY-2.5,BOTZ+HDR)),f,99,0);
+  const s=scdModel(-1); s.position.copy(S(n,23,SY,BOTZ+11)); scene.add(s); reg(s,f);
+  const b=bmeModel(-1); b.position.copy(S(n,45.65,SY,BOTZ+11)); scene.add(b); reg(b,f);
+  label('SCD41 #1',S(n,23,SY+12,BOTZ+22),'part',f); label('BME280',S(n,45.65,SY+8,BOTZ+16),'part',f);
+  pinLabels(SCD_PINS,SS.map(x=>S(n,x,SY-2.5,BOTZ+8.5)),f,99,0);
+  pinLabels(BME_PINS,BS.map(x=>S(n,x,SY-2.5,BOTZ+8.5)),f,99,0);
+  const LB='Office: bottom carrier';
+  [['3V3','VCC',PAL.v33],['GND','GND',PAL.gnd],['SDA','SDA',PAL.SDA],['SCL','SCL',PAL.SCL]].forEach(([h,p,c],j)=>{
+    link(n,LB,f,c,`${h} → SCD41 ${p}`,[BH[j],BHY,BOTZ],[SS[SCD_PINS.indexOf(p)],SY,BOTZ],'header '+h,'SCD41 socket '+p,3+j);
+    link(n,LB,f,c,`${h} → BME280 ${p}`,[BH[j],BHY,BOTZ],[BS[BME_PINS.indexOf(p)],SY,BOTZ],'header '+h,'BME280 socket '+p,4+j);
+  });
+  // Cables.
+  const slotY=n.D-n.lip-n.clear-n.carrier[1]-7;
+  ['3V3','GND','SDA','SCL'].forEach((h,j)=>wire({id:'offc'+h,name:`Sensor cable ${h}`,group:'Office: cables',from:f,color:[PAL.v33,PAL.gnd,PAL.SDA,PAL.SCL][j],
+    a:hdrTop(n,IH[j],HY,Z),b:hdrTop(n,BH[j],BHY,BOTZ),via:[S(n,38+(j-1.5)*1.2,14,45),S(n,33+(j-1.5)*1.6,slotY,29)],
+    ea:'I²C header '+h,eb:'bottom header '+h}));
+  const g=officeTftG; g.rotation.x=-Math.atan(n.lean/n.H); g.position.copy(S(n,33,frontY(n,n.zc)+.05,n.zc)); scene.add(g); reg(g,f);
+  const cell=cellModel(); cell.position.set(6,4,-7.15); g.add(cell);
+  g.updateMatrixWorld(true);
+  label('TFT 2.0"',S(n,62,0,n.zc+19),'part',f); label('Cell, behind the screen',g.localToWorld(V(6,18,-8)),'part',f);
+  const tp=j=>g.localToWorld(tftPinLocal(j)), back=V(0,0,-1).applyQuaternion(g.quaternion);
+  pinLabels(TFT_PINS,TFT_PINS.map((_,j)=>tp(j).add(V(-4,0,0))),f,99,0);
+  const TC=[PAL.gnd,PAL.VSW,PAL.SCK,PAL.MOSI,PAL.RST,PAL.DC,PAL.CS];
+  TFT_PINS.forEach((p,j)=>wire({id:'offt'+p,name:`TFT cable ${p}`,group:'Office: cables',from:f,color:TC[j],
+    a:hdrTop(n,TH[j],HY,Z),b:end(tp(j),back,'f'),lift:4,ea:'TFT header '+p,eb:'TFT '+p}));
+  const ce=(y)=>g.localToWorld(V(-13.6,y,-7.15)), out=V(-1,0,0).applyQuaternion(g.quaternion);
+  wire({id:'cellR',name:'Cell red → cell + pad',group:'Office: cell',from:f,color:PAL.BAT,a:end(ce(6),out,'s'),b:end(S(n,...CP,Z)),ea:'cell red',eb:'cell + pad',lift:2,r:.5});
+  wire({id:'cellB',name:'Cell black → cell − pad',group:'Office: cell',from:f,color:PAL.gnd,a:end(ce(3),out,'s'),b:end(S(n,...CM,Z)),ea:'cell black',eb:'cell − pad',lift:2,r:.5});
+  wire({id:'cellW',name:'Cell white: not used, insulate it',group:'Office: cell',from:f,color:PAL.white,a:end(ce(0),out,'s'),b:end(ce(0).add(V(-6,-4,0)),V(0,-1,0),'s'),ea:'cell white',eb:'taped end',lift:1,r:.5});
+  buildCase(n);
+}
+
+// ---------- stages
+const STAGES=[
+  {t:'Check the cell',d:'The 420 mAh cell (552331) must lie flat on the table, with no bulge. The meter across the red and black wires must show more than 2.5 V. A small protection board must be under the tape at the wire end. If one check fails, stop. Do not use the cell.',tools:'Multimeter on DC V.'},
+  {t:'Sensors on the breadboard',d:'Solder male pins on the office XIAO, both SCD41s and the BME280 (all 6 pins). Push the XIAO across the middle channel, USB-C to the left. Wire as shown. Run esphome run bench/sensor-check.yaml. Pass: the scan shows 0x62 and 0x76, and a CO2 line and a humidity line come every 10 s. Then swap in SCD41 #2 and run it again.',tools:'Soldering iron, 830 breadboard, male–male Dupont wires, USB-C cable.'},
+  {t:'Screen on the breadboard',d:'Solder male pins on the TFT. Connect it with seven female–male wires. Run esphome run bench/tft-check.yaml. Pass: red, green and blue bars from left to right on black, a white frame on all four sides, and upright text. Then look at the back of the TFT for a pad marked BLK, LED or BL.',tools:'Female–male Dupont wires.'},
+  {t:'Bedroom carriers',d:'Cut a top carrier (about 26 × 24 mm) and a bottom carrier (about 20 × 20 mm) from the proto PCB set. Solder the sockets, the headers and the links shown. Beep-test every link, and make sure 3V3 and GND do not touch. Solder male pins on the bedroom XIAO and the OLED. Plug everything in, connect the two cables, and run esphome run bedroom.yaml. The parts float where they will sit in the box.',tools:'Proto PCB, female sockets, male pins, thin wire, multimeter.'},
+  {t:'Office carriers',d:'The XIAO, SCD41 #1 and the BME280 come off the breadboard. Cut a top carrier (about 40 × 24 mm) and a bottom carrier (about 40 × 20 mm). The resistors, the capacitor and the MOSFET go on the top carrier. The cell wires go to two pads on the carrier, and two short wires go from those pads to BAT+ and BAT− under the XIAO. Beep-test. On USB only, before the cell goes on: D1 about 2.5 V, D0 about 0 V. Then run esphome run office.yaml.',tools:'2× 220 kΩ, 3× 100 kΩ, 100 nF, P-MOSFET (bought, or from a donor board and checked on the LCR-T10H).'},
+  {t:'Print the boxes',d:'Measure the boards with calipers. Put the values in the .scad files, render, and print the bodies and lids in light PLA or PETG, without supports. The top carrier sits on the two rails, and the XIAO’s USB-C lines up with the hole in the lid.',tools:'Calipers, OpenSCAD, the A1 Mini.'},
+  {t:'Into the box',d:'Bottom carrier on foam tape, with the BME280 next to the side vents. Push the 4-wire cable up through the shelf slot, then put tape over the slot. Top carrier on its rails, USB-C to the back. Screen behind the window with two drops of hot glue. Office: the cell sits behind the screen on foam tape. Press the lid in.',tools:'Foam tape, hot glue, tape.'},
+];
+const stepsEl=$('steps');
+STAGES.forEach((s,i)=>{const b=document.createElement('button'); b.type='button'; b.textContent=i+1; b.title=s.t; b.addEventListener('click',()=>setStage(i+1)); stepsEl.appendChild(b);});
+const inStage=(from,to)=>state.stage>=from&&state.stage<=to;
+function setStage(n){
+  state.stage=n;
+  [...stepsEl.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i+1===n)));
+  const s=STAGES[n-1];
+  $('stageText').innerHTML=`<h3>${n}. ${s.t}</h3><p>${s.d}</p><p class="tools">Tools: ${s.tools}</p>`;
+  for(const {obj,from,to} of staged) obj.visible=inStage(from,to);
+  if(state.sel && !inStage(state.sel.from,state.sel.to)) select(null);
+  applyCase(); renderWires(); refreshLabels();
+}
+function applyCase(){
+  const clear=state.caseMode==='clear';
+  caseMat.opacity=clear?.16:1; caseMat.depthWrite=!clear;
+  shelfMat.opacity=clear?.45:1; shelfMat.depthWrite=!clear;
+  ventMat.opacity=clear?.35:1; edgeMat.opacity=clear?.7:.35;
+  for(const {obj,from,to} of cases) obj.visible=inStage(from,to)&&state.caseMode!=='hide';
+}
+function refreshLabels(){
+  const showParts=$('optLabels').checked, showPins=$('optPins').checked;
+  for(const l of labels){
+    let v=inStage(l.from,l.to);
+    if(l.kind==='part') v&&=showParts;
+    if(l.kind==='pin') v&&=showPins;
+    if(l.kind==='end') v&&=!!state.sel && state.sel.ends.includes(l);
+    l.o.visible=v;
+  }
+}
+
+// ---------- wire list and selection
+function renderWires(){
+  const list=$('wires'); list.innerHTML='';
+  let group='';
+  for(const w of wires){
+    if(!inStage(w.from,w.to)) continue;
+    if(w.group!==group){group=w.group; const h=document.createElement('h4'); h.textContent=group; list.appendChild(h);}
+    const b=document.createElement('button'); b.type='button';
+    b.setAttribute('aria-pressed',String(state.sel===w));
+    b.innerHTML=`<span class="sw" style="background:${hex(w.color)}"></span>${w.name}`;
+    b.addEventListener('click',()=>select(state.sel===w?null:w));
+    list.appendChild(b);
+  }
+}
+function select(w){
+  state.sel=w;
+  for(const x of wires){const o=!w||x===w?1:.12; for(const m of x.mats){m.opacity=o; m.depthWrite=o===1;} x.mats[0].emissive.set(x===w?0x333333:0);}
+  renderWires(); refreshLabels();
+}
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(); let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;
+  const r=renderer.domElement.getBoundingClientRect();
+  ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(wires.filter(w=>inStage(w.from,w.to)).map(w=>w.tube),false)[0];
+  select(hit?hit.object.userData.wire:null);
+});
+
+// ---------- screens panel
+function updateLevel(){
+  const [word]=LEVELS[levelFor(state.co2)], el=$('level');
+  el.className='chip '+word; el.textContent=`● ${state.co2} ppm · ${word}`;
+  $('powerNote').textContent=state.usb
+    ?'Example values. Below 800 ppm GOOD, 800 to 1200 FAIR, above 1200 BAD.'
+    :'Office on the cell: the screen is off. The sensors and Wi-Fi keep running. Plug USB back in and the node restarts (about 5 s).';
+  drawScreens();
+}
+$('co2').addEventListener('input',e=>{state.co2=+e.target.value; updateLevel();});
+$('usb').addEventListener('change',e=>{state.usb=e.target.checked; updateLevel();});
+$('bedScreen').addEventListener('change',e=>{state.bedScreen=e.target.checked; updateLevel();});
+document.querySelectorAll('input[name=case]').forEach(r=>r.addEventListener('change',e=>{state.caseMode=e.target.value; applyCase();}));
+$('optLabels').addEventListener('change',refreshLabels);
+$('optPins').addEventListener('change',refreshLabels);
+$('legend').innerHTML=LEGEND.map(([k,t])=>`<li><span class="sw" style="background:${hex(PAL[k])}"></span>${t}</li>`).join('');
+
+// ---------- views
+const views={
+  overview:{p:[-40,260,330],t:[-50,20,0]},
+  bench:{p:[-150,150,170],t:[-160,8,15]},
+  office:{p:[70,120,170],t:[3,45,-3]},
+  officeCarrier:{p:[5,130,60],t:[3,38,-8]},
+  bedroom:{p:[150,100,130],t:[90,35,0]},
+};
+function setView(k){const v=views[k]; camera.position.set(...v.p); controls.target.set(...v.t); controls.update();}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+function applyTheme(){scene.background=new THREE.Color(css('--scene')); matMesh.material.color.set(css('--mat')); edgeMat.color.set(css('--edge'));}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h); labelR.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage); resize();
+
+applyTheme(); updateLevel(); setStage(2); setView('overview');
+renderer.setAnimationLoop(()=>{controls.update(); renderer.render(scene,camera); labelR.render(scene,camera);});
+</script>

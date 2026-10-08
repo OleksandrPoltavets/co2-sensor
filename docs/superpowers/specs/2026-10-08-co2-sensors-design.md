@@ -148,7 +148,7 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
   ┌────────────────────────────────┐
   │ 14:32              Wed 8 Oct   │
   │                                │
-  │  CO2   812 ppm      ● GOOD     │
+  │  CO2   712 ppm      ● GOOD     │
   │                                │
   │ Inside   22.4°C   48%  1013 hPa│
   │ Outside  11°C  cloudy          │
