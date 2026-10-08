@@ -1,0 +1,44 @@
+# Bring-up step 4: TFT controller, colour order, inversion and orientation.
+# For this test the TFT's VCC goes straight to 3V3 (no MOSFET yet).
+# Flash: esphome run bench/tft-check.yaml
+# Pass: red, green, blue bars left to right on black; the white frame shows on all
+# four sides; the text reads upright.
+esphome:
+  name: co2-bench-tft
+
+esp32:
+  board: seeed_xiao_esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+
+spi:
+  clk_pin: GPIO19   # D8
+  mosi_pin: GPIO18  # D10
+
+font:
+  - file: "gfonts://Roboto"
+    id: f
+    size: 24
+
+display:
+  - platform: mipi_spi
+    model: ST7789V
+    cs_pin: GPIO21    # D3
+    dc_pin: GPIO16    # D6
+    reset_pin: GPIO17 # D7
+    data_rate: 20MHz
+    invert_colors: true  # wrong if the background shows white
+    color_order: rgb     # bgr if the left bar shows blue
+    rotation: 90         # 270 if the text is upside down
+    buffer_size: 25%
+    lambda: |-
+      it.fill(Color::BLACK);
+      it.filled_rectangle(0, 0, 106, 110, Color(255, 0, 0));
+      it.filled_rectangle(106, 0, 107, 110, Color(0, 255, 0));
+      it.filled_rectangle(213, 0, 107, 110, Color(0, 0, 255));
+      it.rectangle(0, 0, it.get_width(), it.get_height(), Color(255, 255, 255));
+      it.print(8, 130, id(f), Color(255, 255, 255), TextAlign::TOP_LEFT, "TOP LEFT  R G B");
+      it.printf(8, 170, id(f), Color(255, 255, 255), TextAlign::TOP_LEFT, "%d x %d",
+                it.get_width(), it.get_height());

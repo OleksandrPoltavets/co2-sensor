@@ -1,0 +1,70 @@
+# Shared by office.yaml and bedroom.yaml (pulled in with `packages:`).
+# Each device file sets the substitutions `name` and `friendly_name`, and its own
+# `api:` block: a `!secret` name cannot come from a substitution.
+# Pins: README.md. Spec: docs/superpowers/specs/2026-10-08-co2-sensors-design.md.
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  includes:
+    - co2/co2_logic.h
+
+esp32:
+  board: seeed_xiao_esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+
+ota:
+  - platform: esphome
+
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
+    - ssid: !secret digi_wifi_ssid
+      password: !secret digi_wifi_password
+  ap:
+    ssid: "${name} fallback"
+
+captive_portal:
+
+i2c:
+  sda: GPIO22  # D4
+  scl: GPIO23  # D5
+
+sensor:
+  # Automatic self-calibration stays on: the lowest value over about 7 days is taken
+  # as 400 ppm, so each room must get fresh air now and then.
+  - platform: scd4x
+    id: scd41
+    update_interval: 5s
+    automatic_self_calibration: true
+    co2:
+      id: co2_ppm
+      name: "CO2"
+    temperature:
+      id: scd_temperature
+      name: "SCD41 temperature"
+    humidity:
+      id: scd_humidity
+      name: "SCD41 humidity"
+
+  - platform: wifi_signal
+    name: "Wi-Fi signal"
+    update_interval: 60s
+
+  # Proof for the 24 h soak: a restart sets it back to 0.
+  - platform: uptime
+    name: "Uptime"
+
+button:
+  # Use after 5 minutes at an open window: forces the reading to 420 ppm.
+  - platform: template
+    name: "Calibrate CO2"
+    entity_category: config
+    on_press:
+      - scd4x.perform_forced_calibration:
+          id: scd41
+          value: 420

@@ -1,0 +1,41 @@
+# Bring-up steps 2 and 3: is each SCD41 a real SCD41, and the BME280 a real BME280?
+# USB only, no Wi-Fi. Flash: esphome run bench/sensor-check.yaml
+esphome:
+  name: co2-bench-sensors
+
+esp32:
+  board: seeed_xiao_esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+
+i2c:
+  sda: GPIO22  # D4
+  scl: GPIO23  # D5
+  scan: true
+
+sensor:
+  # An SCD40 rejects single-shot mode, so readings here prove an SCD41.
+  - platform: scd4x
+    measurement_mode: single_shot
+    update_interval: 10s
+    co2:
+      name: "CO2"
+      on_value:
+        - logger.log:
+            format: "SCD41 CO2 %.0f ppm"
+            args: [x]
+
+  # A BMP280 has no humidity: it fails setup with a wrong chip ID.
+  - platform: bme280_i2c
+    address: 0x76
+    update_interval: 10s
+    temperature:
+      name: "Temperature"
+    humidity:
+      name: "Humidity"
+      on_value:
+        - logger.log:
+            format: "BME280 humidity %.1f %%"
+            args: [x]
