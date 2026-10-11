@@ -1,0 +1,99 @@
+# Preview of the office screen on the bench: the real SCD41 and BME280, and fixed
+# example values where office.yaml reads Home Assistant (time, weather).
+# USB only, no Wi-Fi. Flash: esphome run bench/office-screen-preview.yaml
+esphome:
+  name: co2-bench-preview
+  includes:
+    - ../co2/co2_logic.h
+
+esp32:
+  board: seeed_xiao_esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+
+i2c:
+  sda: GPIO22  # D4
+  scl: GPIO23  # D5
+
+sensor:
+  - platform: scd4x
+    update_interval: 5s
+    co2:
+      id: co2_ppm
+
+  - platform: bme280_i2c
+    address: 0x76
+    update_interval: 30s
+    temperature:
+      id: bme_temperature
+    humidity:
+      id: bme_humidity
+    pressure:
+      id: bme_pressure
+
+spi:
+  clk_pin: GPIO19   # D8
+  mosi_pin: GPIO18  # D10
+
+font:
+  - file: "gfonts://Roboto@500"
+    id: f_big
+    size: 64
+  - file: "gfonts://Roboto@500"
+    id: f_mid
+    size: 26
+  - file: "gfonts://Roboto"
+    id: f_small
+    size: 20
+    # glyphs alone would replace the default set, so name both.
+    glyphsets: [GF_Latin_Kernel]
+    glyphs: ["°"]
+
+# Same layout as the display lambda in office.yaml (plan Task 4); only the HA values
+# are replaced by examples.
+display:
+  - platform: mipi_spi
+    model: ST7789V
+    cs_pin: GPIO21    # D3
+    dc_pin: GPIO16    # D6
+    reset_pin: GPIO17 # D7
+    data_rate: 20MHz
+    invert_colors: true
+    color_order: bgr
+    rotation: 90
+    buffer_size: 25%
+    update_interval: 5s
+    lambda: |-
+      const Color white(255, 255, 255);
+      const Color grey(150, 150, 150);
+      it.fill(Color::BLACK);
+
+      it.print(8, 4, id(f_small), white, TextAlign::TOP_LEFT, "19:30");
+      it.print(312, 4, id(f_small), grey, TextAlign::TOP_RIGHT, "Sat 11 Oct");
+
+      it.print(8, 34, id(f_small), grey, TextAlign::TOP_LEFT, "CO2");
+      float ppm = id(co2_ppm).state;
+      if (std::isnan(ppm)) {
+        it.print(8, 52, id(f_big), grey, TextAlign::TOP_LEFT, "---");
+      } else {
+        auto level = co2::level_for(ppm);
+        Color c(co2::level_rgb(level));
+        it.printf(8, 52, id(f_big), white, TextAlign::TOP_LEFT, "%.0f", ppm);
+        it.print(162, 90, id(f_small), grey, TextAlign::TOP_LEFT, "ppm");
+        it.filled_circle(232, 84, 9, c);
+        it.print(248, 70, id(f_mid), c, TextAlign::TOP_LEFT, co2::level_word(level));
+      }
+
+      it.print(8, 132, id(f_small), grey, TextAlign::TOP_LEFT, "Inside");
+      it.printf(90, 132, id(f_small), white, TextAlign::TOP_LEFT, "%.1f°C  %.0f%%  %.0f hPa",
+                id(bme_temperature).state, id(bme_humidity).state, id(bme_pressure).state);
+
+      it.print(8, 168, id(f_small), grey, TextAlign::TOP_LEFT, "Outside");
+      it.printf(90, 168, id(f_small), white, TextAlign::TOP_LEFT, "%.0f°C  %s",
+                11.0f, co2::condition_text("cloudy"));
+
+      it.print(8, 204, id(f_small), grey, TextAlign::TOP_LEFT, "Today");
+      it.printf(90, 204, id(f_small), white, TextAlign::TOP_LEFT, "%.0f° / %.0f°  %s",
+                7.0f, 14.0f, "no rain");
