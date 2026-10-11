@@ -1,0 +1,19 @@
+# AGENTS.md — co2-sensor
+
+Two ESPHome CO2 sensors (office, bedroom). Spec: `docs/superpowers/specs/2026-10-08-co2-sensors-design.md`. Plan: `docs/superpowers/plans/2026-10-08-co2-sensors.md`.
+
+## Rules
+- `secrets.yaml` is gitignored. Never commit it; never print a key.
+- Build output stays in `build/` or `.esphome/`, never `/tmp`.
+- The HA half is `../configs/packages/co2_sensors.yaml` in the parent repo. Logic (alerts, latches, weather) lives there, not in firmware.
+- The SCD41 id is `co2_ppm`: an id named `co2` hides the C++ namespace `co2::`.
+- Shared files stay in `co2/`: on `axp-server`, Device Builder shows every top-level `.yaml` as a device.
+- Remote writes to `axp-server` are operator-run commands.
+
+## Bring-up log
+| Step | Date | Result |
+|---|---|---|
+| 1 Cell | 2026-10-11 | Pass: 3.9 V, flat, protection board present |
+| 2 SCD41 #1 / #2 | 2026-10-11 | #1 pass: `0x62`, first CO2 712 ppm. #2: deferred to Task 3 (bedroom), not yet soldered |
+| 3 BME280 | 2026-10-11 | Pass at `0x76`, humidity 40 %. Needs CSB→3V3 and SDO→GND, or it is not on the bus |
+| 4 TFT | 2026-10-11 | Pass: ST7789V 320 × 240, `invert_colors: true`, `color_order: bgr`, `rotation: 90`; no backlight pad, so the MOSFET stays (`screen_pin_inverted: "true"`) |

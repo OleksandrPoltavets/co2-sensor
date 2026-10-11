@@ -30,7 +30,7 @@ display:
     reset_pin: GPIO17 # D7
     data_rate: 20MHz
     invert_colors: true  # wrong if the background shows white
-    color_order: rgb     # bgr if the left bar shows blue
+    color_order: bgr     # bench 2026-10-11: rgb showed blue on the left
     rotation: 90         # 270 if the text is upside down
     buffer_size: 25%
     lambda: |-
