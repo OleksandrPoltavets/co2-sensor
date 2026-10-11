@@ -446,6 +446,9 @@ bw('b3s','+ rail → SCD41 VCC','Bench: power',PAL.v33,topRail(21,'p'),hole(22,'
 bw('bgs','− rail → SCD41 GND','Bench: power',PAL.gnd,topRail(25,'m'),hole(23,'a'),'− rail','SCD41 GND',10);
 bw('b3b','+ rail → BME280 VCC','Bench: power',PAL.v33,topRail(35,'p'),hole(33,'a'),'+ rail','BME280 VCC',8);
 bw('bgb','− rail → BME280 GND','Bench: power',PAL.gnd,topRail(30,'m'),hole(32,'a'),'− rail','BME280 GND',10);
+// This BME280 board is not seen on I²C until CSB goes to 3V3 and SDO to GND (bench, 2026-10-11).
+bw('bcsb','+ rail → BME280 CSB','Bench: power',PAL.v33,topRail(29,'p'),hole(29,'a'),'+ rail','BME280 CSB',6);
+bw('bsdo','− rail → BME280 SDO','Bench: power',PAL.gnd,topRail(26,'m'),hole(28,'a'),'− rail','BME280 SDO',6);
 bw('bsda','D4 → SCD41 SDA','Bench: I²C',PAL.SDA,hole(8,'i'),hole(20,'d'),'XIAO D4','SCD41 SDA',24);
 bw('bscl','D5 → SCD41 SCL','Bench: I²C',PAL.SCL,hole(9,'i'),hole(21,'d'),'XIAO D5','SCD41 SCL',28);
 bw('bsda2','SDA on to the BME280','Bench: I²C',PAL.SDA,hole(20,'c'),hole(30,'c'),'SCD41 SDA column','BME280 SDA',12);
@@ -689,6 +692,8 @@ const officeTftG=tftModel(officeTft.t);
     link(n,LB,f,c,`${h} → SCD41 ${p}`,[BH[j],BHY,BOTZ],[SS[SCD_PINS.indexOf(p)],SY,BOTZ],'header '+h,'SCD41 socket '+p,3+j);
     link(n,LB,f,c,`${h} → BME280 ${p}`,[BH[j],BHY,BOTZ],[BS[BME_PINS.indexOf(p)],SY,BOTZ],'header '+h,'BME280 socket '+p,4+j);
   });
+  link(n,LB,f,PAL.v33,'3V3 → BME280 CSB',[BH[0],BHY,BOTZ],[BS[BME_PINS.indexOf('CSB')],SY,BOTZ],'header 3V3','BME280 socket CSB',8);
+  link(n,LB,f,PAL.gnd,'GND → BME280 SDO',[BH[1],BHY,BOTZ],[BS[BME_PINS.indexOf('SDO')],SY,BOTZ],'header GND','BME280 socket SDO',9);
   // Cables.
   const slotY=n.D-n.lip-n.clear-n.carrier[1]-7;
   ['3V3','GND','SDA','SCL'].forEach((h,j)=>wire({id:'offc'+h,name:`Sensor cable ${h}`,group:'Office: cables',from:f,color:[PAL.v33,PAL.gnd,PAL.SDA,PAL.SCL][j],
@@ -713,7 +718,7 @@ const officeTftG=tftModel(officeTft.t);
 // ---------- stages
 const STAGES=[
   {t:'Check the cell',d:'The 420 mAh cell (552331) must lie flat on the table, with no bulge. The meter across the red and black wires must show more than 2.5 V. A small protection board must be under the tape at the wire end. If one check fails, stop. Do not use the cell.',tools:'Multimeter on DC V.'},
-  {t:'Sensors on the breadboard',d:'Solder male pins on the office XIAO, both SCD41s and the BME280 (all 6 pins). Push the XIAO across the middle channel, USB-C to the left. Wire as shown. Run esphome run bench/sensor-check.yaml. Pass: the scan shows 0x62 and 0x76, and a CO2 line and a humidity line come every 10 s. Then swap in SCD41 #2 and run it again.',tools:'Soldering iron, 830 breadboard, male–male Dupont wires, USB-C cable.'},
+  {t:'Sensors on the breadboard',d:'Solder male pins on the office XIAO, both SCD41s and the BME280 (all 6 pins). The BME280 also needs CSB to 3V3 and SDO to GND. Push the XIAO across the middle channel, USB-C to the left. Wire as shown. Run esphome run bench/sensor-check.yaml. Pass: the scan shows 0x62 and 0x76, and a CO2 line and a humidity line come every 10 s. Then swap in SCD41 #2 and run it again.',tools:'Soldering iron, 830 breadboard, male–male Dupont wires, USB-C cable.'},
   {t:'Screen on the breadboard',d:'Solder male pins on the TFT. Connect it with seven female–male wires. Run esphome run bench/tft-check.yaml. Pass: red, green and blue bars from left to right on black, a white frame on all four sides, and upright text. Then look at the back of the TFT for a pad marked BLK, LED or BL.',tools:'Female–male Dupont wires.'},
   {t:'Bedroom carriers',d:'Cut a top carrier (about 26 × 24 mm) and a bottom carrier (about 20 × 20 mm) from the proto PCB set. Solder the sockets, the headers and the links shown. Beep-test every link, and make sure 3V3 and GND do not touch. Solder male pins on the bedroom XIAO and the OLED. Plug everything in, connect the two cables, and run esphome run bedroom.yaml. The parts float where they will sit in the box.',tools:'Proto PCB, female sockets, male pins, thin wire, multimeter.'},
   {t:'Office carriers',d:'The XIAO, SCD41 #1 and the BME280 come off the breadboard. Cut a top carrier (about 40 × 24 mm) and a bottom carrier (about 40 × 20 mm). The resistors, the capacitor and the MOSFET go on the top carrier. The cell wires go to two pads on the carrier, and two short wires go from those pads to BAT+ and BAT− under the XIAO. Beep-test. On USB only, before the cell goes on: D1 about 2.5 V, D0 about 0 V. Then run esphome run office.yaml.',tools:'2× 220 kΩ, 3× 100 kΩ, 100 nF, P-MOSFET (bought, or from a donor board and checked on the LCR-T10H).'},

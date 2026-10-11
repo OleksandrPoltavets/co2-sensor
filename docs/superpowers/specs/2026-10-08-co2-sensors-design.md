@@ -77,8 +77,8 @@ The yellow/blue OLED stays spare.
 Decided 2026-10-08 with the user: no wires soldered to the modules, so any board can be pulled out
 and swapped.
 
-- Every module gets male pins: the XIAO (2×7), the SCD41 (4), the BME280 (all 6; only VCC, GND,
-  SCL and SDA are used), the TFT (7) and the OLED (4).
+- Every module gets male pins: the XIAO (2×7), the SCD41 (4), the BME280 (all 6; CSB goes to 3V3
+  and SDO to GND, or the board is not seen on I²C), the TFT (7) and the OLED (4).
 - **Top carrier** (one per node), cut from the proto PCB set: two 7-pin female sockets take the
   XIAO, its USB-C at the carrier's back edge. The shared lines (3V3, GND, SDA, SCL) run on the back
   of the carrier. Each cable leaves from a male header on the carrier. The office's resistors,
