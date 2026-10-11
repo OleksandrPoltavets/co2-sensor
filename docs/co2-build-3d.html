@@ -286,16 +286,17 @@ function bmeModel(s){
   pinsDown(g,6); return g;
 }
 // Screens: face toward local +z, glass front at z=0, pins out of the back along -z.
+// TFT pins, bottom to top in landscape: GND first (checked on the real board).
 const TFT_PINS=['GND','VCC','SCL','SDA','RES','DC','CS'], OLED_PINS=['GND','VCC','SCL','SDA'];
 function tftModel(tex){
   const g=new THREE.Group();
   box(59,35.5,1.6,blueMat,0,0,-3.1,g);
   box(46,34.5,2.3,glassMat,2,0,-1.15,g);
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(40.8,30.6),new THREE.MeshBasicMaterial({map:tex})); scr.position.set(2,0,.02); g.add(scr);
-  TFT_PINS.forEach((_,j)=>{const y=7.62-j*P; obox(2.5,2.54,V(-27,y,-3.9),V(0,0,-1),blackMat,g); obox(6,.64,V(-27,y,-6.4),V(0,0,-1),goldMat,g);});
+  TFT_PINS.forEach((_,j)=>{const y=j*P-7.62; obox(2.5,2.54,V(-27,y,-3.9),V(0,0,-1),blackMat,g); obox(6,.64,V(-27,y,-6.4),V(0,0,-1),goldMat,g);});
   return g;
 }
-const tftPinLocal=j=>V(-27,7.62-j*P,-6.4);
+const tftPinLocal=j=>V(-27,j*P-7.62,-6.4);
 function oledModel(tex){
   const g=new THREE.Group();
   box(27.3,27.8,1.6,blueMat,0,0,-2.3,g);
