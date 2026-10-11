@@ -270,12 +270,13 @@ function xiaoModel(){
 }
 function pinsDown(g,n){for(let j=0;j<n;j++){const x=(j-(n-1)/2)*P; box(2.54,2.5,2.54,blackMat,x,-1.25,0,g); box(.64,6,.64,goldMat,x,-5.5,0,g);}}
 // Sensor boards: pin row along x at z=0, board bottom at y=0, body toward local z*s.
+// SCD41: pins on a short edge, the sensor at the far end (board size not yet measured).
 function scdModel(s){
   const g=new THREE.Group();
-  box(22,1.6,17,darkBoard,0,.8,s*7,g);
-  box(10.1,6.5,10.1,mat(0xc9ccce,{metalness:.3}),0,4.85,s*9.5,g);
+  box(17,1.6,22,darkBoard,0,.8,s*9.5,g);
+  box(10.1,6.5,10.1,mat(0xc9ccce,{metalness:.3}),0,4.85,s*14.5,g);
   const lb=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.MeshBasicMaterial({map:textTexture([{text:'SCD41',size:46}],'#c9ccce','#3a3a3a')}));
-  lb.rotation.x=-Math.PI/2; lb.position.set(0,8.11,s*9.5); g.add(lb);
+  lb.rotation.x=-Math.PI/2; lb.position.set(0,8.11,s*14.5); g.add(lb);
   pinsDown(g,4); return g;
 }
 function bmeModel(s){
@@ -429,7 +430,7 @@ const bbTex=(()=>{
 const SCD_PINS=['GND','VCC','SCL','SDA'], BME_PINS=['VCC','GND','SCL','SDA','CSB','SDO'];
 {
   const s=scdModel(1); s.position.set(colX(21.5),BB.h+2.5,ROW.e); scene.add(s); reg(s,2,4);
-  label('SCD41 #1',V(colX(21.5),BB.h+14,ROW.e+9),'part',2,4);
+  label('SCD41 #1',V(colX(21.5),BB.h+14,ROW.e+14),'part',2,4);
   pinLabels(SCD_PINS,SCD_PINS.map((_,j)=>hole(20+j,'d')),2,4,1);
   const b=bmeModel(1); b.position.set(colX(30.5),BB.h+2.5,ROW.e); scene.add(b); reg(b,2,4);
   label('BME280',V(colX(30.5),BB.h+9,ROW.e+6),'part',2,4);
@@ -595,12 +596,12 @@ AREA='bedroom';
   link(n,G,f,PAL.SDA,'D4 → OLED header SDA',[...xpin(n,'D4')],[OH[3],HY],'XIAO D4','OLED header SDA',4);
   // Bottom carrier: a 4-pin header and the SCD41 socket.
   bottomCarrier(n,10,8,20,20,f);
-  const BH=[16.19,18.73,21.27,23.81], BHY=9.5, SS=[16.19,18.73,21.27,23.81], SSY=18;
+  const BH=[16.19,18.73,21.27,23.81], BHY=9.5, SS=[16.19,18.73,21.27,23.81], SSY=14;
   maleUp(n,BH.map(x=>[x,BHY]),BOTZ,f);
   socketStrip(n,20,SSY,4,false,BOTZ,f);
   pinLabels(['3V3','GND','SDA','SCL'],BH.map(x=>S(n,x,BHY-2.5,BOTZ+HDR)),f,99,0);
   const s=scdModel(-1); s.position.copy(S(n,20,SSY,BOTZ+8.5+2.5)); scene.add(s); reg(s,f);
-  label('SCD41 #2',S(n,20,SSY+12,BOTZ+22),'part',f);
+  label('SCD41 #2',S(n,20,SSY+15,BOTZ+22),'part',f);
   pinLabels(SCD_PINS,SCD_PINS.map((_,j)=>S(n,SS[j],SSY-2.5,BOTZ+8.5)),f,99,0);
   const B='Bedroom: bottom carrier';
   [['3V3','VCC',PAL.v33],['GND','GND',PAL.gnd],['SDA','SDA',PAL.SDA],['SCL','SCL',PAL.SCL]].forEach(([h,p,c],j)=>
@@ -673,13 +674,13 @@ const officeTftG=tftModel(officeTft.t);
   link(n,L3,f,PAL.gnd,'Cell − pad → BAT− under the XIAO',CM,[35,27,XIAOZ(n),V(0,-1,0)],'cell − pad','XIAO BAT− pad (underside)',2);
   // Bottom carrier: the I²C header, the SCD41 socket and the BME280 socket.
   bottomCarrier(n,13,14,40,20,f);
-  const BH=[29.19,31.73,34.27,36.81], BHY=15.5, SS=[19.19,21.73,24.27,26.81], BS=[39.3,41.84,44.38,46.92,49.46,52.0], SY=24;
+  const BH=[29.19,31.73,34.27,36.81], BHY=15.5, SS=[19.19,21.73,24.27,26.81], BS=[39.3,41.84,44.38,46.92,49.46,52.0], SY=20;
   maleUp(n,BH.map(x=>[x,BHY]),BOTZ,f);
   socketStrip(n,23,SY,4,false,BOTZ,f); socketStrip(n,45.65,SY,6,false,BOTZ,f);
   pinLabels(['3V3','GND','SDA','SCL'],BH.map(x=>S(n,x,BHY-2.5,BOTZ+HDR)),f,99,0);
   const s=scdModel(-1); s.position.copy(S(n,23,SY,BOTZ+11)); scene.add(s); reg(s,f);
   const b=bmeModel(-1); b.position.copy(S(n,45.65,SY,BOTZ+11)); scene.add(b); reg(b,f);
-  label('SCD41 #1',S(n,23,SY+12,BOTZ+22),'part',f); label('BME280',S(n,45.65,SY+8,BOTZ+16),'part',f);
+  label('SCD41 #1',S(n,23,SY+15,BOTZ+22),'part',f); label('BME280',S(n,45.65,SY+8,BOTZ+16),'part',f);
   pinLabels(SCD_PINS,SS.map(x=>S(n,x,SY-2.5,BOTZ+8.5)),f,99,0);
   pinLabels(BME_PINS,BS.map(x=>S(n,x,SY-2.5,BOTZ+8.5)),f,99,0);
   const LB='Office: bottom carrier';
