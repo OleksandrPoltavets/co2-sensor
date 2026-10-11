@@ -148,7 +148,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
     <ul>
       <li>The links on the carriers are drawn as arches on top, so you can see them. Solder them on the back of the board. They are insulated, so they may cross.</li>
       <li>The layout of the parts on each carrier is a suggestion. Only the connections must match.</li>
-      <li>Pin orders: SCD41 <code>GND VCC SCL SDA</code> (from the wiki), BME280 <code>VCC GND SCL SDA CSB SDO</code>, OLED <code>GND VCC SCL SDA</code>, TFT <code>GND VCC SCL SDA RES DC CS</code>. The BME280, OLED and TFT orders are the common layouts. Read your boards, not the picture.</li>
+      <li>Pin orders, left to right with the sensor up and the pins toward you: SCD41 <code>SDA SCL VCC GND</code>, BME280 <code>SDO CSB SDA SCL GND VCC</code> (both checked on the real boards), OLED <code>GND VCC SCL SDA</code>, TFT <code>GND VCC SCL SDA RES DC CS</code>. The OLED and TFT orders are the common layouts. Read your boards, not the picture.</li>
       <li>The <code>BAT+</code> and <code>BAT−</code> pads under the XIAO are drawn at a guessed spot. Find them on your board.</li>
       <li>Board sizes of the TFT, OLED and sensors are estimates until the caliper step (stage 6).</li>
       <li>The boxes have no lid lip and plain vent stripes. The real shapes are in <code>enclosure/*.scad</code>.</li>
@@ -427,7 +427,8 @@ const bbTex=(()=>{
   pinLabels(XR,XR.map((_,i)=>hole(4+i,'d').add(V(0,0,-2.2))),2,4,1.5);
 }
 // SCD41 #1 and the BME280 with their pins in row e; the boards lie over the channel.
-const SCD_PINS=['GND','VCC','SCL','SDA'], BME_PINS=['VCC','GND','SCL','SDA','CSB','SDO'];
+// Left to right, sensor up, pins toward you: GND and VCC on the right (checked on the real boards).
+const SCD_PINS=['SDA','SCL','VCC','GND'], BME_PINS=['SDO','CSB','SDA','SCL','GND','VCC'];
 {
   const s=scdModel(1); s.position.set(colX(21.5),BB.h+2.5,ROW.e); scene.add(s); reg(s,2,4);
   label('SCD41 #1',V(colX(21.5),BB.h+14,ROW.e+14),'part',2,4);
@@ -441,14 +442,14 @@ const SCD_PINS=['GND','VCC','SCL','SDA'], BME_PINS=['VCC','GND','SCL','SDA','CSB
 const bw=(id,name,group,color,a,b,ea,eb,lift,from=2)=>wire({id,name,group,from,to:4,color,a:end(a,UP,'m'),b:end(b,UP,'m'),ea,eb,lift});
 bw('b3','3V3 → + rail','Bench: power',PAL.v33,hole(6,'a'),topRail(8,'p'),'XIAO 3V3 (col 6)','+ rail',8);
 bw('bg','GND → − rail','Bench: power',PAL.gnd,hole(5,'a'),topRail(3,'m'),'XIAO GND (col 5)','− rail',10);
-bw('b3s','+ rail → SCD41 VCC','Bench: power',PAL.v33,topRail(22,'p'),hole(21,'a'),'+ rail','SCD41 VCC',8);
-bw('bgs','− rail → SCD41 GND','Bench: power',PAL.gnd,topRail(18,'m'),hole(20,'a'),'− rail','SCD41 GND',10);
-bw('b3b','+ rail → BME280 VCC','Bench: power',PAL.v33,topRail(27,'p'),hole(28,'a'),'+ rail','BME280 VCC',8);
-bw('bgb','− rail → BME280 GND','Bench: power',PAL.gnd,topRail(31,'m'),hole(29,'a'),'− rail','BME280 GND',10);
-bw('bsda','D4 → SCD41 SDA','Bench: I²C',PAL.SDA,hole(8,'i'),hole(23,'d'),'XIAO D4','SCD41 SDA',24);
-bw('bscl','D5 → SCD41 SCL','Bench: I²C',PAL.SCL,hole(9,'i'),hole(22,'d'),'XIAO D5','SCD41 SCL',28);
-bw('bsda2','SDA on to the BME280','Bench: I²C',PAL.SDA,hole(23,'c'),hole(31,'c'),'SCD41 SDA column','BME280 SDA',12);
-bw('bscl2','SCL on to the BME280','Bench: I²C',PAL.SCL,hole(22,'b'),hole(30,'b'),'SCD41 SCL column','BME280 SCL',16);
+bw('b3s','+ rail → SCD41 VCC','Bench: power',PAL.v33,topRail(21,'p'),hole(22,'a'),'+ rail','SCD41 VCC',8);
+bw('bgs','− rail → SCD41 GND','Bench: power',PAL.gnd,topRail(25,'m'),hole(23,'a'),'− rail','SCD41 GND',10);
+bw('b3b','+ rail → BME280 VCC','Bench: power',PAL.v33,topRail(35,'p'),hole(33,'a'),'+ rail','BME280 VCC',8);
+bw('bgb','− rail → BME280 GND','Bench: power',PAL.gnd,topRail(30,'m'),hole(32,'a'),'− rail','BME280 GND',10);
+bw('bsda','D4 → SCD41 SDA','Bench: I²C',PAL.SDA,hole(8,'i'),hole(20,'d'),'XIAO D4','SCD41 SDA',24);
+bw('bscl','D5 → SCD41 SCL','Bench: I²C',PAL.SCL,hole(9,'i'),hole(21,'d'),'XIAO D5','SCD41 SCL',28);
+bw('bsda2','SDA on to the BME280','Bench: I²C',PAL.SDA,hole(20,'c'),hole(30,'c'),'SCD41 SDA column','BME280 SDA',12);
+bw('bscl2','SCL on to the BME280','Bench: I²C',PAL.SCL,hole(21,'b'),hole(31,'b'),'SCD41 SCL column','BME280 SCL',16);
 // Stage 3: the TFT stands in front of the breadboard; seven female-male wires.
 const benchTftG=tftModel(benchTft.t); benchTftG.position.set(colX(16),18.3,64); scene.add(benchTftG); reg(benchTftG,3,4);
 benchTftG.updateMatrixWorld(true);
