@@ -46,18 +46,23 @@ from old Xiaomi headphones (model `552331`, 3.8 V nominal, 4.35 V max charge, ma
 | D3 | 21 | TFT `CS` | SPI chip select |
 | D6 | 16 | TFT `DC` | data/command |
 | D7 | 17 | TFT `RST` | reset |
-| D9 | 20 | P-MOSFET gate | screen power: LOW = on, HIGH = off |
-| D0 | 0 | battery via 220k/220k divider, 100 nF to GND | battery voltage (ADC) |
-| D1 | 1 | XIAO `5V` pin via 100k/100k divider | USB present (ADC) |
+| D9 | 20 | PNP base through 2.7 kΩ | screen power: LOW = on, HIGH = off |
+| D0 | 0 | battery via 300k/300k divider, 100 nF to GND | battery voltage (ADC) |
+| D1 | 1 | XIAO `5V` pin via 300k (top) / 100k (bottom) divider | USB present (ADC) |
 | D2 | 2 | — | spare |
 | `BAT+`/`BAT−` pads | — | cell red (+) / black (−) | backup power, charged by the XIAO |
 | 3V3 / GND | — | all modules | power |
 
 - The cell's white (thermistor) wire is not used; insulate it.
 - The XIAO charges to 4.2 V, below this cell's 4.35 V limit: safe, slightly under-charged.
-- Screen power switch: a P-channel MOSFET (AO3401 or similar) high-side on the TFT's 3.3 V, gate
-  on D9 with a pull-down so the screen is on at boot. **If the TFT board has a backlight pad or
-  transistor, drive that from D9 instead and omit the MOSFET** — decided in bring-up step 4.
+- Screen power switch: a PNP transistor high-side on the TFT's 3.3 V — emitter to 3V3, collector
+  to the TFT's VCC, base to D9 through 2.7 kΩ. The TFT has no backlight pad (bring-up step 4,
+  2026-10-11), so this switch is needed. The part is `Y2` (S8550 class) from a donor board:
+  `LCR-T10H` `BJT-PNP`, hFE 301, pins 1 = B, 2 = E, 3 = C. About 1 mA of base current saturates it
+  at the screen's load, with about 0.1 V drop. The screen stays dark from reset until the firmware
+  drives D9 LOW, less than 1 s. It replaces the AO3401 + 100 kΩ pull-down of the first design
+  (2026-10-12): the PNP was already tested and needs only the one resistor, while the only
+  P-channel part found (an SC70-6 FDG6323L on a phone board) is tiny and untested.
 - The cell sits in the enclosure's top (electronics) chamber.
 
 ### Bedroom sensor (`co2-bedroom`)
@@ -82,7 +87,7 @@ and swapped.
 - **Top carrier** (one per node), cut from the proto PCB set: two 7-pin female sockets take the
   XIAO, its USB-C at the carrier's back edge. The shared lines (3V3, GND, SDA, SCL) run on the back
   of the carrier. Each cable leaves from a male header on the carrier. The office's resistors,
-  capacitor and MOSFET sit on this carrier too.
+  capacitor and screen-switch transistor sit on this carrier too.
 - **Bottom carrier** (one per node): female sockets for the sensors (office: SCD41 and BME280;
   bedroom: SCD41) and a 4-pin male header for 3V3, GND, SDA, SCL.
 - **Cables**: female-to-female at both ends (Dupont, or wires soldered to short female strips).
@@ -98,13 +103,17 @@ and swapped.
 ### Parts to buy (or harvest)
 
 - 2× BME280 (3.3 V): one for the bedroom sensor later, one to replace Rovary's.
-- AO3401 (or similar P-MOSFET), only if the TFT has no usable backlight pad.
-- Resistors 2× 220 kΩ, 3× 100 kΩ (two for the USB divider, one gate pull-down), one 100 nF
-  capacitor. None are in stock (wiki, 2026-10-08).
-- Each of these may come off a donor board instead. Check every harvested part on the `LCR-T10H`.
-  The values can change: each divider needs two **equal** resistors between 100 kΩ and 470 kΩ (the
-  firmware multiplies by 2), the pull-down can be 10–100 kΩ, the capacitor 10–100 nF, and the
-  MOSFET any P-channel part that the tester shows as `P-E-MOS` with a threshold below 2 V.
+- Screen switch and resistors, **harvested 2026-10-12** and checked on the `LCR-T10H`: the `Y2`
+  PNP (xenon ballast), 2.7 kΩ base resistor, and from the `T-21D` multimeter board 300 kΩ ×3
+  (299.9 / 300.2 / 300.5 kΩ) and 100 kΩ ×1 (102.4 kΩ). Battery divider: 299.9 + 300.2 kΩ, so the
+  firmware multiplies by 2. USB divider: 300.5 kΩ top, 102.4 kΩ bottom, so the firmware
+  multiplies by (300.5 + 102.4) / 102.4 = 3.934; 5 V reads 1.27 V on D1.
+- Still needed: one 100 nF capacitor (10–100 nF is fine). Measure the unmarked MLCCs from the
+  donor boards first.
+- If a part is replaced: a divider's resistors must stay between 100 kΩ and 470 kΩ, and the
+  firmware's `multiply` must be (top + bottom) / bottom from the measured values. A replacement
+  switch can be any PNP with hFE ≥ 100, or a P-channel MOSFET (`P-E-MOS`, threshold below 2 V)
+  with source to 3V3, drain to VCC, gate to D9 (no base resistor).
 
 ## Firmware (ESPHome)
 
@@ -272,7 +281,7 @@ ESP32-C6 move from stock to in use).
 ## Risks
 
 - **TFT controller unknown.** Mitigation: step 4 before any screen work.
-- **TFT has no backlight pin.** Screen-off needs the MOSFET unless a pad exists.
+- **TFT has no backlight pin.** Confirmed at bring-up; screen-off uses the PNP switch on VCC.
 - **RAM for a 240×320 frame buffer.** Mitigation: partial buffer, then 8-bit colour.
 - **`5V` pin may not drop to 0 V on cell power** on this board revision. Mitigation: step 6
   measures it before the firmware relies on it.

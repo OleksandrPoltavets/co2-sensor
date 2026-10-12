@@ -16,4 +16,4 @@ Two ESPHome CO2 sensors (office, bedroom). Spec: `docs/superpowers/specs/2026-10
 | 1 Cell | 2026-10-11 | Pass: 3.9 V, flat, protection board present |
 | 2 SCD41 #1 / #2 | 2026-10-11 | #1 pass: `0x62`, first CO2 712 ppm. #2: deferred to Task 3 (bedroom), not yet soldered |
 | 3 BME280 | 2026-10-11 | Pass at `0x76`, humidity 40 %. Needs CSB→3V3 and SDO→GND, or it is not on the bus |
-| 4 TFT | 2026-10-11 | Pass: ST7789V 320 × 240, `invert_colors: true`, `color_order: bgr`, `rotation: 90`; no backlight pad, so the MOSFET stays (`screen_pin_inverted: "true"`) |
+| 4 TFT | 2026-10-11 | Pass: ST7789V 320 × 240, `invert_colors: true`, `color_order: bgr`, `rotation: 90`; no backlight pad, so a high-side switch stays (`screen_pin_inverted: "true"`; 2026-10-12: `Y2` PNP + 2.7 kΩ, not the AO3401) |
