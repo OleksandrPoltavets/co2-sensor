@@ -67,8 +67,8 @@ from old Xiaomi headphones (model `552331`, 3.8 V nominal, 4.35 V max charge, ma
   drives D9 LOW, less than 1 s. It replaces the AO3401 + 100 kΩ pull-down of the first design
   (2026-10-12): the PNP was already tested and needs only the one resistor, while the only
   P-channel part found (an SC70-6 FDG6323L on a phone board) is tiny and untested.
-- The cell sits in a printed pocket in the enclosure's top (electronics) chamber, behind the
-  screen (see Enclosure). Never glued: a swelling cell must not press on the screen.
+- The cell sits in a printed pocket on the inside of the back lid, in the enclosure's top
+  (electronics) chamber (see Enclosure). Never glued: a swelling cell must not press on anything.
 - Buttons: two tactile switches on a small button board under the top of the box. One ADC pin
   reads both through a resistor ladder (`R_a` = `R_b`, any measured equal pair from 10 to
   100 kΩ): idle 3.3 V, left (page) 0 V, right (snooze) 1.65 V. Both pressed reads as left.
@@ -105,10 +105,14 @@ and swapped.
 - Office carriers, cut 2026-10-13 from one 40 × 60 mm board through row K: the 9-row piece is the
   top carrier, the 10-row piece the bottom carrier. Each piece kept the two corner holes of its
   uncut edge; nothing is soldered over them.
-- Every carrier is screwed down: M2 standoffs through the two corner holes, the other edge on a
-  printed ledge at the same height (see Enclosure).
-- **Button board** (office only): a strip cut from the leftover proto PCB with the two tactile
-  switches, `R_a`, `R_b` and a 3-pin male header. It screws under the top of the box.
+- Every office carrier is screwed down: two M2 screws through the two corner holes into printed
+  bosses, the side edges on printed rails at the same height (see Enclosure). The top carrier's
+  holes are at its back edge (USB-C side), the bottom carrier's at its front edge.
+- **Button board** (office only): an 11 × 4-hole piece of proto PCB with the two tactile
+  switches, `R_a`, `R_b` and a 3-pin male header (pins down, on the back row). Each switch uses two
+  diagonal legs: they are on opposite sides of the contact however the switch is turned. A
+  2.2 mm hole is drilled at each end of the middle row for the two screws. It screws under the top
+  of the box.
 - **Bottom carrier** (one per node): female sockets for the sensors (office: SCD41 and BME280;
   bedroom: SCD41) and a 4-pin male header for 3V3, GND, SDA, SCL.
 - **Cables**: female-to-female at both ends (Dupont, or wires soldered to short female strips).
@@ -137,8 +141,8 @@ and swapped.
 - Female pin headers: 25 single-row 40-pin strips, **arrived 2026-10-13**.
 - Two tactile switches (6 × 6 mm preferred) from the operator's spare boxes, and two equal
   resistors from 10 to 100 kΩ for the button ladder, measured on the `LCR-T10H`.
-- M2 standoff kit (brass, male–female, screws and nuts) for the carriers and button board; M2
-  screws for the TFT.
+- M2 screws, about 6 mm, from the M2 standoff kit: two per carrier, four for the TFT, two for the
+  button board. They cut their own thread in the printed bosses and posts.
 - If a part is replaced: a divider's resistors must stay between 100 kΩ and 470 kΩ, and the
   firmware's `multiply` must be (top + bottom) / bottom from the measured values. A replacement
   switch can be any PNP with hFE ≥ 100, or a P-channel MOSFET (`P-E-MOS`, threshold below 2 V)
@@ -292,23 +296,26 @@ Each box has two chambers:
 ```
 
 - The BME280 sits nearest the intake vents; the SCD41 also self-heats.
-- Office: desk box, **74 W × 46 D × 82 H mm**, TFT on the front tilted back 12 mm over the height,
-  cell behind the screen, two buttons on the top near the front, USB-C hole at the back.
+- Office: desk box, **74 W × 46 D × 84 H mm**, TFT on the front tilted back 12 mm over the height,
+  cell in a pocket on the lid, two buttons on the top near the front, USB-C hole at the back.
 - Bedroom: small cube, OLED on the front, USB-C hole at the back.
 - Two parts per box (body + removable back lid), printable without supports, PLA or PETG, light
   colour.
 - Every part is held, nothing lies loose (office, revised 2026-10-13):
   - **TFT:** four posts on the inside of the front face, square to it, M2 screws through the
     board's corner holes. The board sits so the glass is centred in the front window.
-  - **Top carrier:** two M2 standoffs through the shelf, an M2 nut under the shelf, an M2 screw
-    through each corner hole. A printed ledge as high as the standoffs carries the other edge.
-    The XIAO's USB-C meets the lid, and a cable pushed into it presses on the screws, not on
-    loose plastic.
-  - **Bottom carrier:** the same, on the floor of the sensor chamber, about 5 mm up, so air from
-    the floor vents passes under it. The nuts sit under the floor, inside the height of the feet.
-  - **Cell:** a printed pocket behind the TFT, on the ribbon (right) side, away from the TFT's
-    pin header and its cable. 1 mm of room on each side and a 2 mm gap behind it for swelling.
-  - **Button board:** two M2 screws into short posts under the top. Printed caps go through two
+  - **Top carrier:** two 3 mm printed bosses on the shelf under its back corner holes, and two
+    3 mm rails under its side edges. Two M2 screws into the bosses. The XIAO's USB-C meets the
+    lid, and a cable pushed into it presses on the screws, not on loose plastic.
+  - **Bottom carrier:** the same on the floor of the sensor chamber, bosses under its front
+    corner holes. It sits 3 mm up, so air from the floor vents passes under it.
+  - **Cell:** a printed pocket on the inside of the back lid, above the XIAO: a floor, two sides
+    and a low front wall, open at the top. 1 mm of room on each side; 2 mm of foam between the
+    cell and the lid holds it still and leaves room to swell. The cell goes in before the lid
+    closes and comes out with the lid, so its wires must be long enough to lay the lid beside
+    the box. It never touches the screen. (First drawn behind the TFT;
+    the 3D model showed it would hit the cable plugs on the top carrier.)
+  - **Button board:** two M2 screws into 6 mm posts under the top. Printed caps go through two
     holes in the top; a flange under the top keeps each cap in. The caps carry raised symbols —
     `▸` left (page), `z` right (snooze) — so they differ by feel and shape, not by colour.
 - Office TFT, measured 2026-10-13 with the pins on the left as the text reads: board 62.3 ×
@@ -317,10 +324,14 @@ Each box has two chambers:
   towards the ribbon side of the box centre. Holes 2.5 mm, outer edges 60.0 × 30.3 mm apart, so
   centres 57.5 × 27.8 mm, taken as centred on the board. 74 mm leaves about 1.6 mm between the
   board's ribbon edge and the wall; 72 mm left 0.6 mm.
-- The office body prints **front face down**: the front gets the bed surface, and the TFT posts,
-  the cell pocket and the shelf grow straight up. The feet and the button-board posts come out
-  as short sideways pegs, which print without supports. Standoffs go through plain holes, so
-  nothing needs a printed boss.
+- The bosses lift the office shelf 2 mm against the first design, so the box is 84 mm tall, not
+  82.
+- The office body prints **front face down**: the front gets the bed surface, and the TFT posts
+  and the shelf grow straight up. The feet, the bosses and the button-board posts come out as
+  short sideways pegs, which print without supports. The lid prints flat, and its cell pocket
+  grows straight up from it.
+- Measure before printing: the height of the TFT glass above its board. The TFT posts are 0.3 mm
+  longer than that, so the screws never press the glass on the wall.
 - The bedroom top carrier sits on two rails at the back of the shelf, so the XIAO's USB-C meets
   the lid. The bedroom bottom carrier lies on the floor of the sensor chamber.
 - Board sizes come from caliper measurements in bring-up step 9, not from listings. Known so far:
