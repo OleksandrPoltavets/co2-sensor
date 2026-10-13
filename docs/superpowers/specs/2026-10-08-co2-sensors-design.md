@@ -210,7 +210,7 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
   Page 3, Graph: CO2 over the last 6 hours as a line (ESPHome `graph`), with the current value and
   the 6-hour minimum and maximum as text. The history lives in RAM: it starts empty after every
   restart, including the restart when USB comes back.
-- Buttons. The ADC on D2 is read every 50 ms; a press counts after two equal readings in a row.
+- Buttons. The ADC on D2 is read every 50 ms; a press counts after it holds for 100 ms (two readings).
   - Left (page): next page, and the 1-minute return timer restarts. On cell power the screen
     has no power, so the press is ignored.
   - Right (snooze): a `Snooze button` binary sensor goes on for the press. Home Assistant does the
@@ -266,10 +266,11 @@ One package in the parent repo: `../configs/packages/co2_sensors.yaml`, live as
   - `CO2: office snooze button` — `binary_sensor.co2_office_snooze_button` turns on → if the timer
     is active, cancel it; else start it.
   - `CO2: office high` gets a condition: the timer is not active.
-  - `CO2: office snooze ended` — timer finished or cancelled, CO2 still above 1200 ppm, latch off →
-    the same alert as `CO2: office high`, latch on. Without it, air that went bad during the
+  - `CO2: office high` also triggers when the timer finishes or is cancelled; it alerts if CO2
+    is still above 1200 ppm and the latch is off. Without it, air that went bad during the
     snooze would never alert, because the `numeric_state` trigger fired while the snooze blocked
     it.
+  - The snooze automation triggers only `from: "off"`, so a node reconnect is never a press.
 - `CO2: office battery low` — battery voltage below 3.6 V for 2 minutes while `USB power` is off →
   "Office CO2 sensor: plug in USB". (20 % on the linear scale is 3.48 V, which is minutes from
   empty.)
@@ -377,6 +378,6 @@ ESP32-C6 move from stock to in use).
 - **`5V` pin may not drop to 0 V on cell power** on this board revision. Mitigation: step 6
   measures it before the firmware relies on it.
 - **Six-year-old cell.** Mitigation: step 1; it stays in the office only.
-- **Button ladder misread.** Mitigation: two equal readings in a row before a press counts;
+- **Button ladder misread.** Mitigation: a press counts only after 100 ms (two readings);
   thresholds at 0.8 V and 2.4 V, far from the 0 / 1.65 / 3.3 V levels.
 - **C6 one shared antenna.** Wi-Fi only, no Zigbee, so no coexistence issue.
