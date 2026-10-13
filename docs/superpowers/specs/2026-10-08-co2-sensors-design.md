@@ -1,6 +1,8 @@
 # CO2 room sensors — design
 
 Date: 2026-10-08. Status: approved in conversation, awaiting written-spec review.
+Revised 2026-10-13 (approved in conversation): office box redesign with every part held, two
+buttons on top, three screen pages, a one-hour alert snooze.
 
 ## Goal
 
@@ -15,6 +17,8 @@ Success means:
 - The phone gets a warning when a room stays above 1200 ppm for 10 minutes, and an "OK again"
   message when it falls below 800 ppm.
 - The office sensor keeps reporting for hours with USB unplugged, with its screen off.
+- On the office sensor, the left button moves through three screen pages and the right button
+  snoozes the office CO2 alert for one hour.
 - In its printed enclosure, with the screen on, the office BME280 reads within 0.5 °C of a
   thermometer standing next to the box.
 
@@ -49,7 +53,7 @@ from old Xiaomi headphones (model `552331`, 3.8 V nominal, 4.35 V max charge, ma
 | D9 | 20 | PNP base through 2.7 kΩ | screen power: LOW = on, HIGH = off |
 | D0 | 0 | battery via 300k/300k divider, 100 nF to GND | battery voltage (ADC) |
 | D1 | 1 | XIAO `5V` pin via 300k (top) / 100k (bottom) divider | USB present (ADC) |
-| D2 | 2 | — | spare |
+| D2 | 2 | button board: 3V3 → R_a → D2; left button D2 → GND; right button D2 → R_b → GND | page and snooze buttons (ADC) |
 | `BAT+`/`BAT−` pads | — | cell red (+) / black (−) | backup power, charged by the XIAO |
 | 3V3 / GND | — | all modules | power |
 
@@ -63,7 +67,16 @@ from old Xiaomi headphones (model `552331`, 3.8 V nominal, 4.35 V max charge, ma
   drives D9 LOW, less than 1 s. It replaces the AO3401 + 100 kΩ pull-down of the first design
   (2026-10-12): the PNP was already tested and needs only the one resistor, while the only
   P-channel part found (an SC70-6 FDG6323L on a phone board) is tiny and untested.
-- The cell sits in the enclosure's top (electronics) chamber.
+- The cell sits in a printed pocket in the enclosure's top (electronics) chamber, behind the
+  screen (see Enclosure). Never glued: a swelling cell must not press on the screen.
+- Buttons: two tactile switches on a small button board under the top of the box. One ADC pin
+  reads both through a resistor ladder (`R_a` = `R_b`, any measured equal pair from 10 to
+  100 kΩ): idle 3.3 V, left (page) 0 V, right (snooze) 1.65 V. Both pressed reads as left.
+  Three wires go from the button board to a 3-pin header on the top carrier: 3V3, GND, D2.
+  GPIO2 is ADC1 channel 2 on the C6 and is not a strapping pin.
+- No reset or boot button on the box. Restart is an HA button; the XIAO's own RESET and BOOT
+  buttons are reached by taking the back lid off. The cell keeps the node running when USB is
+  pulled, so unplugging is not a reset.
 
 ### Bedroom sensor (`co2-bedroom`)
 
@@ -87,12 +100,21 @@ and swapped.
 - **Top carrier** (one per node), cut from the proto PCB set: two 7-pin female sockets take the
   XIAO, its USB-C at the carrier's back edge. The shared lines (3V3, GND, SDA, SCL) run on the back
   of the carrier. Each cable leaves from a male header on the carrier. The office's resistors,
-  capacitor and screen-switch transistor sit on this carrier too.
+  capacitor and screen-switch transistor sit on this carrier too, and a 3-pin male header for the
+  button board (3V3, GND, D2) sits at its front edge next to the 4-pin sensor header.
+- Office carriers, cut 2026-10-13 from one 40 × 60 mm board through row K: the 9-row piece is the
+  top carrier, the 10-row piece the bottom carrier. Each piece kept the two corner holes of its
+  uncut edge; nothing is soldered over them.
+- Every carrier is screwed down: M2 standoffs through the two corner holes, the other edge on a
+  printed ledge at the same height (see Enclosure).
+- **Button board** (office only): a strip cut from the leftover proto PCB with the two tactile
+  switches, `R_a`, `R_b` and a 3-pin male header. It screws under the top of the box.
 - **Bottom carrier** (one per node): female sockets for the sensors (office: SCD41 and BME280;
   bedroom: SCD41) and a 4-pin male header for 3V3, GND, SDA, SCL.
 - **Cables**: female-to-female at both ends (Dupont, or wires soldered to short female strips).
   One 4-wire cable goes through the shelf slot from the top carrier to the bottom carrier. One
-  cable goes from the top carrier to the screen.
+  cable goes from the top carrier to the screen. Office: one 3-wire cable from the top carrier
+  to the button board.
 - Still soldered, office only: the cell's red and black wires go to the carrier, and two short
   wires go from the carrier to the XIAO's `BAT+`/`BAT−` pads (flat pads, no pin). The battery
   divider takes the cell voltage from the carrier. Swapping the office XIAO means unsoldering
@@ -112,6 +134,11 @@ and swapped.
   board, 101.9 nF, Vloss 0.1 % on the `LCR-T10H`. A 10.7 µF MLCC from the same session is the
   spare; anything from 10 nF to about 10 µF works here. Not tantalum: its leakage through
   150 kΩ can shift the reading.
+- Female pin headers: 25 single-row 40-pin strips, **arrived 2026-10-13**.
+- Two tactile switches (6 × 6 mm preferred) from the operator's spare boxes, and two equal
+  resistors from 10 to 100 kΩ for the button ladder, measured on the `LCR-T10H`.
+- M2 standoff kit (brass, male–female, screws and nuts) for the carriers and button board; M2
+  screws for the TFT.
 - If a part is replaced: a divider's resistors must stay between 100 kΩ and 470 kΩ, and the
   firmware's `multiply` must be (top + bottom) / bottom from the measured values. A replacement
   switch can be any PNP with hFE ≥ 100, or a P-channel MOSFET (`P-E-MOS`, threshold below 2 V)
@@ -124,8 +151,8 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
 
 | File | Contents |
 |---|---|
-| `common.yaml` | package: Wi-Fi (same two networks as `../wl-sw01/wl-sw01.yaml`), native API with encryption, ESPHome OTA, logger, I²C bus, SCD41 (`scd4x`), Wi-Fi signal, "Calibrate CO2" button |
-| `office.yaml` | `common.yaml` + BME280, TFT, battery and USB sensors, screen power, Home Assistant time and weather inputs |
+| `common.yaml` | package: Wi-Fi (same two networks as `../wl-sw01/wl-sw01.yaml`), native API with encryption, ESPHome OTA, logger, I²C bus, SCD41 (`scd4x`), Wi-Fi signal, "Calibrate CO2" button, "Restart" button |
+| `office.yaml` | `common.yaml` + BME280, TFT with three pages, battery and USB sensors, screen power, buttons, Home Assistant time, weather and snooze inputs |
 | `bedroom.yaml` | `common.yaml` + SSD1306 and a "Screen" switch |
 | `secrets.yaml` | gitignored: `wifi_ssid`, `wifi_password`, `digi_wifi_ssid`, `digi_wifi_password`, `co2_office_api_key`, `co2_bedroom_api_key` |
 
@@ -153,11 +180,14 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
 - TFT driver: `mipi_spi`, ST7789V, 240×320, landscape. Controller is unconfirmed (bring-up step 4).
   A full 16-bit frame is 150 KB. Start with 16-bit colour and a partial buffer (`buffer_size:
   25%`); drop to 8-bit colour if free heap still falls below 40 KB.
-- Screen layout:
+- Screen pages. The left button shows the next page in a loop; with no press for 1 minute the
+  screen goes back to page 1. `zZ` shows in the top line of every page while the snooze is on.
+
+  Page 1, Main:
 
   ```
   ┌────────────────────────────────┐
-  │ 14:32              Wed 8 Oct   │
+  │ 14:32          zZ  Wed 8 Oct   │
   │                                │
   │  CO2   712 ppm      ● GOOD     │
   │                                │
@@ -169,6 +199,20 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
 
   Inside values come from the BME280. Time from Home Assistant (`time: homeassistant`). Outside
   values from `weather.forecast_home` and the helper sensors in the package below.
+
+  Page 2, Big CO2: the CO2 number as large as fits, `ppm` under it, and the level word with its
+  level colour. Readable across the room.
+
+  Page 3, Graph: CO2 over the last 6 hours as a line (ESPHome `graph`), with the current value and
+  the 6-hour minimum and maximum as text. The history lives in RAM: it starts empty after every
+  restart, including the restart when USB comes back.
+- Buttons. The ADC on D2 is read every 50 ms; a press counts after two equal readings in a row.
+  - Left (page): next page, and the 1-minute return timer restarts. On cell power the screen
+    has no power, so the press is ignored.
+  - Right (snooze): a `Snooze button` binary sensor goes on for the press. Home Assistant does the
+    rest (see Home Assistant). It works on cell power too.
+  - The `zZ` mark comes from the HA timer `timer.co2_office_snooze` (state `active`), read by a
+    `homeassistant` text sensor.
 
 ### Bedroom behaviour
 
@@ -213,6 +257,15 @@ One package in the parent repo: `../configs/packages/co2_sensors.yaml`, live as
   - Triggers are `numeric_state`, which has no `not_from`/`not_to`. A reconnect cannot make a
     false alert: the value must really stay past the limit for the full `for:` time, and the latch
     stops a repeat.
+- **Office snooze:** `timer.co2_office_snooze`, 1 hour, `restore: true`, so a running snooze
+  survives an HA restart.
+  - `CO2: office snooze button` — `binary_sensor.co2_office_snooze_button` turns on → if the timer
+    is active, cancel it; else start it.
+  - `CO2: office high` gets a condition: the timer is not active.
+  - `CO2: office snooze ended` — timer finished or cancelled, CO2 still above 1200 ppm, latch off →
+    the same alert as `CO2: office high`, latch on. Without it, air that went bad during the
+    snooze would never alert, because the `numeric_state` trigger fired while the snooze blocked
+    it.
 - `CO2: office battery low` — battery voltage below 3.6 V for 2 minutes while `USB power` is off →
   "Office CO2 sensor: plug in USB". (20 % on the linear scale is 3.48 V, which is minutes from
   empty.)
@@ -239,12 +292,37 @@ Each box has two chambers:
 ```
 
 - The BME280 sits nearest the intake vents; the SCD41 also self-heats.
-- Office: desk box, TFT on the front tilted back, cell behind the screen, USB-C hole at the back.
+- Office: desk box, **74 W × 46 D × 82 H mm**, TFT on the front tilted back 12 mm over the height,
+  cell behind the screen, two buttons on the top near the front, USB-C hole at the back.
 - Bedroom: small cube, OLED on the front, USB-C hole at the back.
 - Two parts per box (body + removable back lid), printable without supports, PLA or PETG, light
   colour.
-- The top carrier sits on two rails at the back of the shelf, so the XIAO's USB-C meets the lid.
-  The bottom carrier lies on the floor of the sensor chamber.
+- Every part is held, nothing lies loose (office, revised 2026-10-13):
+  - **TFT:** four posts on the inside of the front face, square to it, M2 screws through the
+    board's corner holes. The board sits so the glass is centred in the front window.
+  - **Top carrier:** two M2 standoffs through the shelf, an M2 nut under the shelf, an M2 screw
+    through each corner hole. A printed ledge as high as the standoffs carries the other edge.
+    The XIAO's USB-C meets the lid, and a cable pushed into it presses on the screws, not on
+    loose plastic.
+  - **Bottom carrier:** the same, on the floor of the sensor chamber, about 5 mm up, so air from
+    the floor vents passes under it. The nuts sit under the floor, inside the height of the feet.
+  - **Cell:** a printed pocket behind the TFT, on the ribbon (right) side, away from the TFT's
+    pin header and its cable. 1 mm of room on each side and a 2 mm gap behind it for swelling.
+  - **Button board:** two M2 screws into short posts under the top. Printed caps go through two
+    holes in the top; a flange under the top keeps each cap in. The caps carry raised symbols —
+    `▸` left (page), `z` right (snooze) — so they differ by feel and shape, not by colour.
+- Office TFT, measured 2026-10-13 with the pins on the left as the text reads: board 62.3 ×
+  37.2 mm; glass 43.4 × 33.6 mm; glass to board edge 7.2 left (pins), 12.1 right (ribbon),
+  1.8 top, 1.5 bottom. The glass sits 2.25 mm towards the pin side, so the board sits 2.25 mm
+  towards the ribbon side of the box centre. Holes 2.5 mm, outer edges 60.0 × 30.3 mm apart, so
+  centres 57.5 × 27.8 mm, taken as centred on the board. 74 mm leaves about 1.6 mm between the
+  board's ribbon edge and the wall; 72 mm left 0.6 mm.
+- The office body prints **front face down**: the front gets the bed surface, and the TFT posts,
+  the cell pocket and the shelf grow straight up. The feet and the button-board posts come out
+  as short sideways pegs, which print without supports. Standoffs go through plain holes, so
+  nothing needs a printed boss.
+- The bedroom top carrier sits on two rails at the back of the shelf, so the XIAO's USB-C meets
+  the lid. The bedroom bottom carrier lies on the floor of the sensor chamber.
 - Board sizes come from caliper measurements in bring-up step 9, not from listings. Known so far:
   XIAO 21 × 17.8 mm, cell about 31 × 23 × 6 mm, OLED about 27 × 27 mm.
 - Ideas borrowed from, no files copied:
@@ -263,10 +341,10 @@ Each step must pass before the next starts.
 | 2 | SCD41 genuine, both modules | Values arrive in `single_shot` mode (an SCD40 rejects it) |
 | 3 | BME280 genuine | Humidity is reported (a BMP280 fails at setup) |
 | 4 | TFT | Test pattern with correct colours and orientation; backlight pad found or not |
-| 5 | Office firmware | All entities in HA; free heap above 40 KB after 1 h |
+| 5 | Office firmware | All entities in HA; free heap above 40 KB after 1 h; left button moves Main → Big CO2 → Graph → Main, and the screen goes back to Main 1 minute after the last press; right button turns `Snooze button` on in HA |
 | 6 | USB unplug | The `5V` pin reads below 1 V on cell power; screen off within 2 s; the TFT's 3.3 V pin reads below 0.5 V when off (no back-feed); values keep arriving; screen back after USB returns; battery voltage plausible |
 | 7 | Bedroom firmware | All entities in HA; `Screen` switch works |
-| 8 | HA package | `check_config` clean; breathing into a closed box with the sensor gives the alert; airing gives "OK again" |
+| 8 | HA package | `check_config` clean; breathing into a closed box with the sensor gives the alert; airing gives "OK again"; a snooze press starts the 1-hour timer and shows `zZ`, a second press cancels it; with the snooze on, high CO2 gives no alert, and the alert comes when the snooze ends |
 | 9 | Measure and print | Every part fits; lid closes |
 | 10 | Heat | After 1 h in the box with the screen on, BME280 within 0.5 °C of the LCD panel thermometer beside it; else change vents or set an offset |
 | 11 | Fresh air | At an open window, CO2 reads 420 ± 50 ppm |
@@ -288,4 +366,6 @@ ESP32-C6 move from stock to in use).
 - **`5V` pin may not drop to 0 V on cell power** on this board revision. Mitigation: step 6
   measures it before the firmware relies on it.
 - **Six-year-old cell.** Mitigation: step 1; it stays in the office only.
+- **Button ladder misread.** Mitigation: two equal readings in a row before a press counts;
+  thresholds at 0.8 V and 2.4 V, far from the 0 / 1.65 / 3.3 V levels.
 - **C6 one shared antenna.** Wi-Fi only, no Zigbee, so no coexistence issue.
