@@ -47,7 +47,7 @@ from old Xiaomi headphones (model `552331`, 3.8 V nominal, 4.35 V max charge, ma
 | D6 | 16 | TFT `DC` | data/command |
 | D7 | 17 | TFT `RST` | reset |
 | D9 | 20 | PNP base through 2.7 kΩ | screen power: LOW = on, HIGH = off |
-| D0 | 0 | battery via 300k/300k divider, 10 µF to GND | battery voltage (ADC) |
+| D0 | 0 | battery via 300k/300k divider, 100 nF to GND | battery voltage (ADC) |
 | D1 | 1 | XIAO `5V` pin via 300k (top) / 100k (bottom) divider | USB present (ADC) |
 | D2 | 2 | — | spare |
 | `BAT+`/`BAT−` pads | — | cell red (+) / black (−) | backup power, charged by the XIAO |
@@ -108,10 +108,9 @@ and swapped.
   (299.9 / 300.2 / 300.5 kΩ) and 100 kΩ ×1 (102.4 kΩ). Battery divider: 299.9 + 300.2 kΩ, so the
   firmware multiplies by 2. USB divider: 300.5 kΩ top, 102.4 kΩ bottom, so the firmware
   multiplies by (300.5 + 102.4) / 102.4 = 3.934; 5 V reads 1.27 V on D1.
-- Battery-pin capacitor, **harvested 2026-10-13**: an unmarked tan ceramic chip (MLCC) from a
-  donor board, 10.7–11.8 µF, ESR 0.50 Ω, Vloss 0.4 % on the `LCR-T10H`. Not polarised. Anything
-  from 10 nF to about 10 µF works here; the reading lags the cell by about 2 s (150 kΩ × 10 µF),
-  which does not matter at a 30 s update. Do not use a tantalum part: its leakage through
+- Battery-pin capacitor, **harvested 2026-10-13**: an unmarked ceramic chip (MLCC) from a donor
+  board, 101.9 nF, Vloss 0.1 % on the `LCR-T10H`. A 10.7 µF MLCC from the same session is the
+  spare; anything from 10 nF to about 10 µF works here. Not tantalum: its leakage through
   150 kΩ can shift the reading.
 - If a part is replaced: a divider's resistors must stay between 100 kΩ and 470 kΩ, and the
   firmware's `multiply` must be (top + bottom) / bottom from the measured values. A replacement

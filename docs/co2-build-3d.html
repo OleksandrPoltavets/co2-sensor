@@ -645,7 +645,7 @@ const officeTftG=tftModel(officeTft.t);
   reg(box(2.9,1,1.3,blackMat,...S(n,46.5,30,Z+.5).toArray()),f);
   for(const p of [CP,CM,GH,Q.B,Q.E,Q.C]) pad(n,...p,Z,f);
   label('2× 300 kΩ',S(n,17.7,38.5,Z+5),'part',f); label('300 kΩ + 100 kΩ',S(n,17.7,30.5,Z+5),'part',f);
-  label('10 µF',S(n,22.5,42,Z+9),'part',f); label('Y2 PNP',S(n,46.5,30,Z+5),'part',f); label('2.7 kΩ base',S(n,51,29,Z+5),'part',f);
+  label('100 nF',S(n,22.5,42,Z+9),'part',f); label('Y2 PNP',S(n,46.5,30,Z+5),'part',f); label('2.7 kΩ base',S(n,51,29,Z+5),'part',f);
   label('cell +',S(n,...CP,Z+1.5),'pin',f); label('cell −',S(n,...CM,Z+1.5),'pin',f); label('GND pad',S(n,...GH,Z+1.5),'pin',f);
   const L1='Office: top carrier, sensor bus', L2='Office: top carrier, screen', L3='Office: top carrier, battery and USB sense';
   link(n,L1,f,PAL.v33,'3V3 → I²C header',[...xpin(n,'3V3')],[IH[0],HY],'XIAO 3V3','I²C header 3V3',5);
@@ -666,8 +666,8 @@ const officeTftG=tftModel(officeTft.t);
   link(n,L3,f,PAL.SENSE,'300 kΩ (top) → D0',R1[0],[...xpin(n,'D0')],'300 kΩ top, upper lead','XIAO D0',4);
   link(n,L3,f,PAL.SENSE,'D0 → 300 kΩ (bottom)',[...xpin(n,'D0')],R2[0],'XIAO D0','300 kΩ bottom, upper lead',3);
   link(n,L3,f,PAL.gnd,'300 kΩ (bottom) → GND pad',R2[1],GH,'300 kΩ bottom, lower lead','GND pad',3);
-  link(n,L3,f,PAL.SENSE,'D0 → 10 µF',[...xpin(n,'D0')],C1[0],'XIAO D0','10 µF lead 1',2);
-  link(n,L3,f,PAL.gnd,'10 µF → GND pad',C1[1],GH,'10 µF lead 2','GND pad',6);
+  link(n,L3,f,PAL.SENSE,'D0 → 100 nF',[...xpin(n,'D0')],C1[0],'XIAO D0','100 nF lead 1',2);
+  link(n,L3,f,PAL.gnd,'100 nF → GND pad',C1[1],GH,'100 nF lead 2','GND pad',6);
   link(n,L3,f,PAL.V5,'5V → 300 kΩ (top)',[...xpin(n,'5V')],R3[0],'XIAO 5V','300 kΩ top, upper lead',9);
   link(n,L3,f,PAL.SENSE,'300 kΩ (top) → D1',R3[1],[...xpin(n,'D1')],'300 kΩ top, lower lead','XIAO D1',5);
   link(n,L3,f,PAL.SENSE,'D1 → 100 kΩ (bottom)',[...xpin(n,'D1')],R4[0],'XIAO D1','100 kΩ bottom, upper lead',3);
@@ -721,7 +721,7 @@ const STAGES=[
   {t:'Sensors on the breadboard',d:'Solder male pins on the office XIAO, both SCD41s and the BME280 (all 6 pins). The BME280 also needs CSB to 3V3 and SDO to GND. Push the XIAO across the middle channel, USB-C to the left. Wire as shown. Run esphome run bench/sensor-check.yaml. Pass: the scan shows 0x62 and 0x76, and a CO2 line and a humidity line come every 10 s. Then swap in SCD41 #2 and run it again.',tools:'Soldering iron, 830 breadboard, male–male Dupont wires, USB-C cable.'},
   {t:'Screen on the breadboard',d:'Solder male pins on the TFT. Connect it with seven female–male wires. Run esphome run bench/tft-check.yaml. Pass: red, green and blue bars from left to right on black, a white frame on all four sides, and upright text. Then look at the back of the TFT for a pad marked BLK, LED or BL.',tools:'Female–male Dupont wires.'},
   {t:'Bedroom carriers',d:'Cut a top carrier (about 26 × 24 mm) and a bottom carrier (about 20 × 20 mm) from the proto PCB set. Solder the sockets, the headers and the links shown. Beep-test every link, and make sure 3V3 and GND do not touch. Solder male pins on the bedroom XIAO and the OLED. Plug everything in, connect the two cables, and run esphome run bedroom.yaml. The parts float where they will sit in the box.',tools:'Proto PCB, female sockets, male pins, thin wire, multimeter.'},
-  {t:'Office carriers',d:'The XIAO, SCD41 #1 and the BME280 come off the breadboard. Cut a top carrier (about 40 × 24 mm) and a bottom carrier (about 40 × 20 mm). The resistors, the capacitor and the Y2 transistor go on the top carrier. The cell wires go to two pads on the carrier, and two short wires go from those pads to BAT+ and BAT− under the XIAO. Beep-test. On USB only, before the cell goes on: D1 about 1.3 V, D0 about 0 V. Then run esphome run office.yaml.',tools:'3× 300 kΩ, 1× 100 kΩ, 2.7 kΩ, 10 µF, Y2 PNP (all from donor boards, checked on the LCR-T10H).'},
+  {t:'Office carriers',d:'The XIAO, SCD41 #1 and the BME280 come off the breadboard. Cut a top carrier (about 40 × 24 mm) and a bottom carrier (about 40 × 20 mm). The resistors, the capacitor and the Y2 transistor go on the top carrier. The cell wires go to two pads on the carrier, and two short wires go from those pads to BAT+ and BAT− under the XIAO. Beep-test. On USB only, before the cell goes on: D1 about 1.3 V, D0 about 0 V. Then run esphome run office.yaml.',tools:'3× 300 kΩ, 1× 100 kΩ, 2.7 kΩ, 100 nF, Y2 PNP (all from donor boards, checked on the LCR-T10H).'},
   {t:'Print the boxes',d:'Measure the boards with calipers. Put the values in the .scad files, render, and print the bodies and lids in light PLA or PETG, without supports. The top carrier sits on the two rails, and the XIAO’s USB-C lines up with the hole in the lid.',tools:'Calipers, OpenSCAD, the A1 Mini.'},
   {t:'Into the box',d:'Bottom carrier on foam tape, with the BME280 next to the side vents. Push the 4-wire cable up through the shelf slot, then put tape over the slot. Top carrier on its rails, USB-C to the back. Screen behind the window with two drops of hot glue. Office: the cell sits behind the screen on foam tape. Press the lid in.',tools:'Foam tape, hot glue, tape.'},
 ];
