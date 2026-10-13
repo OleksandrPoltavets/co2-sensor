@@ -65,11 +65,51 @@ static void test_condition_text() {
   CHECK(std::strcmp(co2::condition_text(""), "") == 0);
 }
 
+static void test_buttons() {
+  using co2::Button;
+  CHECK(co2::button_for(3.3f) == Button::NONE);    // idle
+  CHECK(co2::button_for(2.5f) == Button::NONE);
+  CHECK(co2::button_for(2.3f) == Button::SNOOZE);
+  CHECK(co2::button_for(1.65f) == Button::SNOOZE); // right: R_a = R_b halves 3.3 V
+  CHECK(co2::button_for(0.9f) == Button::SNOOZE);
+  CHECK(co2::button_for(0.7f) == Button::PAGE);
+  CHECK(co2::button_for(0.0f) == Button::PAGE);    // left, or both pressed
+  CHECK(co2::button_for(NAN) == Button::NONE);     // no reading yet
+}
+
+static void test_pages() {
+  CHECK(co2::PAGE_COUNT == 3);
+  CHECK(co2::next_page(0) == 1);
+  CHECK(co2::next_page(1) == 2);
+  CHECK(co2::next_page(2) == 0);
+}
+
+static void test_history() {
+  co2::History<3> h;
+  CHECK(h.count() == 0);
+  CHECK(std::isnan(h.min()));  // empty after a restart
+  CHECK(std::isnan(h.max()));
+  h.push(600);
+  h.push(NAN);                 // a missing reading is skipped
+  h.push(900);
+  CHECK(h.count() == 2);
+  CHECK(h.min() == 600 && h.max() == 900);
+  h.push(700);
+  h.push(800);                 // 600 falls out: only the last 3 count
+  CHECK(h.count() == 3);
+  CHECK(h.min() == 700 && h.max() == 900);
+  h.push(650);                 // then 900 falls out
+  CHECK(h.min() == 650 && h.max() == 800);
+}
+
 int main() {
   test_levels();
   test_battery();
   test_usb_watch();
   test_condition_text();
+  test_buttons();
+  test_pages();
+  test_history();
   if (failures == 0) std::printf("all passed\n");
   return failures == 0 ? 0 : 1;
 }

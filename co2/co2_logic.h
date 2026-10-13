@@ -77,4 +77,55 @@ inline const char *condition_text(const char *state) {
   return state;
 }
 
+// Office buttons share D2 through a resistor ladder (spec, "Buttons"): idle 3.3 V,
+// left (page) 0 V, right (snooze) 1.65 V. Both pressed reads as left.
+enum class Button { NONE, PAGE, SNOOZE };
+
+inline Button button_for(float volts) {
+  if (std::isnan(volts)) return Button::NONE;
+  if (volts < 0.8f) return Button::PAGE;
+  if (volts < 2.4f) return Button::SNOOZE;
+  return Button::NONE;
+}
+
+// Office screen pages in the order the left button shows them: 0 Main, 1 Big CO2, 2 Graph.
+constexpr int PAGE_COUNT = 3;
+inline int next_page(int page) { return (page + 1) % PAGE_COUNT; }
+
+// The last N readings, for the graph page's minimum and maximum. NaN readings are
+// skipped. Lives in RAM, so it starts empty after every restart, like the graph.
+template <int N>
+class History {
+ public:
+  void push(float v) {
+    if (std::isnan(v)) return;
+    data_[next_] = v;
+    next_ = (next_ + 1) % N;
+    if (count_ < N) count_++;
+  }
+  int count() const { return count_; }
+  float min() const {
+    float m = NAN;
+    for (int i = 0; i < count_; i++) if (std::isnan(m) || data_[i] < m) m = data_[i];
+    return m;
+  }
+  float max() const {
+    float m = NAN;
+    for (int i = 0; i < count_; i++) if (std::isnan(m) || data_[i] > m) m = data_[i];
+    return m;
+  }
+
+ private:
+  float data_[N] = {};
+  int next_ = 0;
+  int count_ = 0;
+};
+
+// The office graph page's history: one reading every 5 minutes for 6 hours. A function
+// static, because ESPHome globals are declared before this header is included.
+inline History<72> &office_history() {
+  static History<72> h;
+  return h;
+}
+
 }  // namespace co2

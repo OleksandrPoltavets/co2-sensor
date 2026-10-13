@@ -68,3 +68,6 @@ button:
       - scd4x.perform_forced_calibration:
           id: scd41
           value: 420
+
+  - platform: restart
+    name: "Restart"

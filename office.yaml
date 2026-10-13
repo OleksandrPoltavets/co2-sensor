@@ -1,0 +1,343 @@
+# Office CO2 sensor and desk weather screen: XIAO ESP32-C6 + SCD41 + BME280 +
+# 2.0" SPI TFT (GMT020-02-7P) + a 420 mAh Li-ion backup cell.
+# On USB loss the screen goes dark and the node runs on the cell; on USB return it
+# restarts, so the TFT is initialised from clean (spec, "Office behaviour").
+
+substitutions:
+  name: co2-office
+  friendly_name: CO2 office
+  # "true": D9 drives the PNP switch on the TFT's 3.3 V (LOW = on). Bench step 4
+  # found no backlight pad.
+  screen_pin_inverted: "true"
+
+packages:
+  common: !include co2/common.yaml
+
+api:
+  encryption:
+    key: !secret co2_office_api_key
+
+globals:
+  - id: usb_action
+    type: int
+    initial_value: "0"
+  # Screen page: 0 Main, 1 Big CO2, 2 Graph (co2::next_page).
+  - id: page
+    type: int
+    initial_value: "0"
+
+debug:
+  update_interval: 30s
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+sensor:
+  - id: !extend scd41
+    ambient_pressure_compensation_source: bme_pressure
+
+  - platform: bme280_i2c
+    address: 0x76
+    update_interval: 30s
+    temperature:
+      id: bme_temperature
+      name: "Temperature"
+    humidity:
+      id: bme_humidity
+      name: "Humidity"
+    pressure:
+      id: bme_pressure
+      name: "Pressure"
+
+  # Cell through a 300k/300k divider with 100 nF to GND on D0.
+  - platform: adc
+    id: battery_volts
+    name: "Battery voltage"
+    pin: GPIO0
+    attenuation: 12db
+    update_interval: 30s
+    filters:
+      - multiply: 2.0
+
+  - platform: copy
+    source_id: battery_volts
+    name: "Battery"
+    unit_of_measurement: "%"
+    device_class: battery
+    accuracy_decimals: 0
+    filters:
+      - lambda: return co2::battery_percent(x);
+
+  # XIAO 5V pin through 300.5k (top) / 102.4k (bottom) on D1, the measured values:
+  # multiply = (300.5 + 102.4) / 102.4. Read every second so the screen
+  # goes off within 2 s; sent to HA only on a real change or once a minute.
+  - platform: adc
+    id: usb_volts
+    name: "USB voltage"
+    entity_category: diagnostic
+    pin: GPIO1
+    attenuation: 12db
+    update_interval: 1s
+    filters:
+      - multiply: 3.934
+      - or:
+          - throttle: 60s
+          - delta: 0.5
+
+  # Both buttons on D2 through a resistor ladder (co2::button_for). Read every 50 ms;
+  # the delta filter passes only a change of button, so the log stays quiet.
+  - platform: adc
+    id: buttons_adc
+    internal: true
+    pin: GPIO2
+    attenuation: 12db
+    update_interval: 50ms
+    filters:
+      - lambda: return static_cast<float>(co2::button_for(x));
+      - delta: 0.5
+
+  - platform: debug
+    free:
+      name: "Free heap"
+
+  - platform: homeassistant
+    id: outside_temp
+    entity_id: weather.forecast_home
+    attribute: temperature
+  - platform: homeassistant
+    id: today_high
+    entity_id: sensor.weather_today_high
+  - platform: homeassistant
+    id: today_low
+    entity_id: sensor.weather_today_low
+
+text_sensor:
+  # "active" while the office snooze runs (HA package): the screen shows zZ.
+  - platform: homeassistant
+    id: snooze_timer
+    entity_id: timer.co2_office_snooze
+  - platform: homeassistant
+    id: weather_condition
+    entity_id: weather.forecast_home
+  - platform: homeassistant
+    id: next_rain
+    entity_id: sensor.weather_next_rain
+
+binary_sensor:
+  # A press counts after 100 ms, two readings in a row.
+  - platform: template
+    id: page_button
+    internal: true
+    lambda: return id(buttons_adc).state == static_cast<float>(co2::Button::PAGE);
+    filters:
+      - delayed_on: 100ms
+    on_press:
+      # On the cell the screen has no power: ignore the press.
+      - if:
+          condition:
+            switch.is_on: screen_power
+          then:
+            - lambda: id(page) = co2::next_page(id(page));
+            - component.update: tft
+            - script.execute: page_return
+
+  # HA starts or cancels the one-hour snooze on this (package automation
+  # "CO2: office snooze button"). Works on the cell too.
+  - platform: template
+    id: snooze_button
+    name: "Snooze button"
+    lambda: return id(buttons_adc).state == static_cast<float>(co2::Button::SNOOZE);
+    filters:
+      - delayed_on: 100ms
+
+  - platform: template
+    id: usb_power
+    name: "USB power"
+    device_class: plug
+    lambda: |-
+      float v = id(usb_volts).state;
+      if (std::isnan(v)) return {};  // no reading yet: publish nothing
+      return v > 3.5f;
+    on_state:
+      - lambda: |-
+          static co2::UsbWatch watch;  // a global cannot hold it: globals are declared before includes
+          id(usb_action) = static_cast<int>(watch.update(x));
+      - if:
+          condition:
+            lambda: return id(usb_action) == static_cast<int>(co2::UsbAction::SCREEN_OFF);
+          then:
+            - script.execute: screen_off
+      - if:
+          condition:
+            lambda: return id(usb_action) == static_cast<int>(co2::UsbAction::RESTART);
+          then:
+            - logger.log: "USB back: restarting to initialise the TFT"
+            - delay: 500ms
+            - lambda: App.safe_reboot();
+
+script:
+  # Back to page 1 one minute after the last press.
+  - id: page_return
+    mode: restart
+    then:
+      - delay: 60s
+      - lambda: id(page) = 0;
+      - if:
+          condition:
+            switch.is_on: screen_power
+          then:
+            - component.update: tft
+
+  - id: screen_off
+    then:
+      - component.suspend: tft
+      - lambda: |-
+          // Float the TFT's five signal pins before its power goes: a pin left HIGH
+          // would feed the unpowered panel through its input protection diodes.
+          for (gpio_num_t pin : {GPIO_NUM_19, GPIO_NUM_18, GPIO_NUM_21, GPIO_NUM_16, GPIO_NUM_17}) {
+            gpio_set_direction(pin, GPIO_MODE_INPUT);
+            gpio_set_pull_mode(pin, GPIO_FLOATING);
+          }
+      - switch.turn_off: screen_power
+
+switch:
+  - platform: gpio
+    id: screen_power
+    internal: true
+    restore_mode: ALWAYS_ON
+    pin:
+      number: GPIO20  # D9
+      inverted: ${screen_pin_inverted}
+
+# One reading every 5 minutes for the graph page's 6-hour minimum and maximum.
+interval:
+  - interval: 5min
+    then:
+      - lambda: co2::office_history().push(id(co2_ppm).state);
+
+graph:
+  - id: co2_graph
+    sensor: co2_ppm
+    duration: 6h
+    width: 304
+    height: 150
+    x_grid: 1h
+    y_grid: 400
+    min_value: 400
+    min_range: 800
+
+spi:
+  clk_pin: GPIO19   # D8
+  mosi_pin: GPIO18  # D10
+
+font:
+  - file: "gfonts://Roboto@500"
+    id: f_huge
+    size: 110
+    glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-"]
+  - file: "gfonts://Roboto@500"
+    id: f_big
+    size: 64
+  - file: "gfonts://Roboto@500"
+    id: f_mid
+    size: 26
+  - file: "gfonts://Roboto"
+    id: f_small
+    size: 20
+    # glyphs alone would replace the default set, so name both.
+    glyphsets: [GF_Latin_Kernel]
+    glyphs: ["°"]
+
+display:
+  # Colour order and inversion come from bench step 4 (bench/tft-check.yaml).
+  - platform: mipi_spi
+    id: tft
+    model: ST7789V
+    cs_pin: GPIO21    # D3
+    dc_pin: GPIO16    # D6
+    reset_pin: GPIO17 # D7
+    data_rate: 20MHz
+    invert_colors: true
+    color_order: bgr
+    rotation: 90
+    buffer_size: 25%
+    update_interval: 5s
+    lambda: |-
+      const Color white(255, 255, 255);
+      const Color grey(150, 150, 150);
+      it.fill(Color::BLACK);
+
+      // Top line on every page: time, zZ while the snooze runs, date.
+      auto now = id(ha_time).now();
+      if (now.is_valid()) {
+        it.strftime(8, 4, id(f_small), white, TextAlign::TOP_LEFT, "%H:%M", now);
+        it.strftime(312, 4, id(f_small), grey, TextAlign::TOP_RIGHT, "%a %e %b", now);
+      }
+      if (id(snooze_timer).state == "active")
+        it.print(160, 4, id(f_small), grey, TextAlign::TOP_CENTER, "zZ");
+
+      float ppm = id(co2_ppm).state;
+      bool have = !std::isnan(ppm);
+      auto level = co2::level_for(have ? ppm : 0.0f);
+      Color c(co2::level_rgb(level));
+
+      if (id(page) == 1) {
+        // Big CO2: readable across the room.
+        if (have) {
+          it.printf(160, 40, id(f_huge), white, TextAlign::TOP_CENTER, "%.0f", ppm);
+          it.print(160, 158, id(f_small), grey, TextAlign::TOP_CENTER, "ppm");
+          it.print(160, 192, id(f_mid), c, TextAlign::TOP_CENTER, co2::level_word(level));
+        } else {
+          it.print(160, 40, id(f_huge), grey, TextAlign::TOP_CENTER, "---");
+        }
+        return;
+      }
+
+      if (id(page) == 2) {
+        // Graph: the last 6 hours; it starts empty after a restart.
+        it.graph(8, 34, id(co2_graph), white);
+        it.print(8, 190, id(f_small), grey, TextAlign::TOP_LEFT, "6 h");
+        it.print(312, 190, id(f_small), grey, TextAlign::TOP_RIGHT, "now");
+        if (have)
+          it.printf(8, 214, id(f_small), c, TextAlign::TOP_LEFT, "%.0f %s", ppm, co2::level_word(level));
+        auto &h = co2::office_history();
+        if (h.count() > 0)
+          it.printf(312, 214, id(f_small), grey, TextAlign::TOP_RIGHT, "min %.0f  max %.0f", h.min(), h.max());
+        return;
+      }
+
+      // Page 1, Main.
+      it.print(8, 34, id(f_small), grey, TextAlign::TOP_LEFT, "CO2");
+      if (!have) {
+        it.print(8, 52, id(f_big), grey, TextAlign::TOP_LEFT, "---");
+      } else {
+        it.printf(8, 52, id(f_big), white, TextAlign::TOP_LEFT, "%.0f", ppm);
+        it.print(162, 90, id(f_small), grey, TextAlign::TOP_LEFT, "ppm");
+        it.filled_circle(232, 84, 9, c);
+        it.print(248, 70, id(f_mid), c, TextAlign::TOP_LEFT, co2::level_word(level));
+      }
+
+      it.print(8, 132, id(f_small), grey, TextAlign::TOP_LEFT, "Inside");
+      it.printf(90, 132, id(f_small), white, TextAlign::TOP_LEFT, "%.1f°C  %.0f%%  %.0f hPa",
+                id(bme_temperature).state, id(bme_humidity).state, id(bme_pressure).state);
+
+      // Weather comes from HA; until it arrives (or if met.no is down) say so.
+      it.print(8, 168, id(f_small), grey, TextAlign::TOP_LEFT, "Outside");
+      if (std::isnan(id(outside_temp).state)) {
+        it.print(90, 168, id(f_small), grey, TextAlign::TOP_LEFT, "no data");
+      } else {
+        it.printf(90, 168, id(f_small), white, TextAlign::TOP_LEFT, "%.0f°C  %s",
+                  id(outside_temp).state, co2::condition_text(id(weather_condition).state.c_str()));
+      }
+
+      it.print(8, 204, id(f_small), grey, TextAlign::TOP_LEFT, "Today");
+      if (std::isnan(id(today_low).state) || std::isnan(id(today_high).state)) {
+        it.print(90, 204, id(f_small), grey, TextAlign::TOP_LEFT, "no data");
+      } else {
+        const std::string &rain = id(next_rain).state;
+        bool dry = rain.empty() || rain == "none";
+        it.printf(90, 204, id(f_small), white, TextAlign::TOP_LEFT, "%.0f° / %.0f°  %s%s",
+                  id(today_low).state, id(today_high).state,
+                  dry ? "no rain" : "rain ", dry ? "" : rain.c_str());
+      }
