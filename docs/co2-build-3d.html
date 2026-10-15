@@ -170,6 +170,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
       <li>2026-10-13: the measured TFT board is 62.3 mm wide, so the 66 mm office box was too narrow. With the glass centred in the window the box is now 74 mm.</li>
       <li>2026-10-13: a cell behind the screen ran into the cable plugs on the top carrier. The cell now stands in a pocket on the inside of the lid, above the XIAO, and never touches the screen.</li>
       <li>2026-10-13: screw bosses under the carriers lift the office shelf by 2 mm, so the office box is now 84 mm tall.</li>
+      <li>2026-10-15: the TFT shimmered for 2 s in every 5 s. The SCD41's current peaks dipped 3V3 through a loose contact, and the TFT light runs straight off 3V3. A 330 µF capacitor at the SCD41 socket keeps 3V3 steady. It is 12 mm tall and fits under the shelf.</li>
     </ul>
   </section>
 </div>
@@ -764,6 +765,15 @@ function bridge(n,A,B,from){
   });
   link(n,LB,f,PAL.v33,'3V3 → BME280 CSB',[BH[0],BHY,BZ],[BS[BME_PINS.indexOf('CSB')],SY,BZ],'header 3V3','BME280 socket CSB',8);
   link(n,LB,f,PAL.gnd,'GND → BME280 SDO',[BH[1],BHY,BZ],[BS[BME_PINS.indexOf('SDO')],SY,BZ],'header GND','BME280 socket SDO',9);
+  // 330 µF across 3V3 and GND, in front of the SCD41 board: it gives the SCD41's current peaks
+  // so the TFT light on the same 3V3 stays steady (2026-10-15). Measured 5.5 mm wide, 12 mm tall.
+  const CAPP=GB(-4,0), CAPM=GB(-5,0), capX=(CAPP[0]+CAPM[0])/2;
+  reg(cyl(2.75,12,mat(0x2b3a67,{roughness:.4}),...S(n,capX,BHY,BZ+6.5).toArray()),f);
+  reg(box(.4,11,2.4,mat(0xd8dde2),...S(n,capX-2.65,BHY,BZ+6.5).toArray()),f);   // minus stripe, toward the GND lead
+  pad(n,...CAPP,BZ,f); pad(n,...CAPM,BZ,f);
+  label('330 µF, − stripe to GND',S(n,capX,BHY-4,BZ+15),'part',f);
+  link(n,LB,f,PAL.v33,'3V3 → 330 µF +',[BH[0],BHY,BZ],[...CAPP,BZ],'header 3V3','330 µF + lead',3);
+  link(n,LB,f,PAL.gnd,'GND → 330 µF −',[BH[1],BHY,BZ],[...CAPM,BZ],'header GND','330 µF − lead (stripe)',5);
 
   // Button board: 11 × 4 holes, under the top near the front. Switch tops 1 mm under the top's inside face.
   // Grid: columns c+2.54k (k −5..5), rows bbY ±1.27, ±3.81. Each switch uses two diagonal legs:
@@ -881,7 +891,7 @@ const STAGES=[
   {t:'Sensors on the breadboard',d:'Solder male pins on the office XIAO, both SCD41s and the BME280 (all 6 pins). The BME280 also needs CSB to 3V3 and SDO to GND. Push the XIAO across the middle channel, USB-C to the left. Wire as shown. Run esphome run bench/sensor-check.yaml. Pass: the scan shows 0x62 and 0x76, and a CO2 line and a humidity line come every 10 s. Then swap in SCD41 #2 and run it again.',tools:'Soldering iron, 830 breadboard, male–male Dupont wires, USB-C cable.'},
   {t:'Screen on the breadboard',d:'Solder male pins on the TFT. Connect it with seven female–male wires. Run esphome run bench/tft-check.yaml. Pass: red, green and blue bars from left to right on black, a white frame on all four sides, and upright text. Then look at the back of the TFT for a pad marked BLK, LED or BL.',tools:'Female–male Dupont wires.'},
   {t:'Bedroom carriers',d:'Cut a top carrier (about 26 × 24 mm) and a bottom carrier (about 20 × 20 mm) from the proto PCB set. Solder the sockets, the headers and the links shown. Beep-test every link, and make sure 3V3 and GND do not touch. Solder male pins on the bedroom XIAO and the OLED. Plug everything in, connect the two cables, and run esphome run bedroom.yaml. The parts float where they will sit in the box.',tools:'Proto PCB, female sockets, male pins, thin wire, multimeter.'},
-  {t:'Office carriers',d:'Top carrier: the 9-row piece, the uncut edge with its two corner holes at the back (USB-C side). Keep both holes free. Solder the two 7-pin XIAO sockets, then the front row: TFT header (7), button header (3V3, GND, D2), I²C header (4). The SMD chips go across two holes each: on the left the battery and USB dividers and the 100 nF, on the right the 2.7 kΩ and the Y2. The silver bars are solder bridges. Bottom carrier: the 10-row piece, its corner holes at the front. Button board: a 10 × 4-hole strip, both switches, R_a and R_b, a 3-pin header pointing down, and a 2.2 mm hole drilled at each end. Beep-test. On USB only, before the cell goes on: D1 about 1.3 V, D0 about 0 V. Then run esphome run office.yaml.',tools:'4× 300 kΩ-class and 1× 100 kΩ chips, 2.7 kΩ, 100 nF, Y2 PNP, 2 tactile switches, 2 equal 10–100 kΩ resistors, 2.2 mm drill bit.'},
+  {t:'Office carriers',d:'Top carrier: the 9-row piece, the uncut edge with its two corner holes at the back (USB-C side). Keep both holes free. Solder the two 7-pin XIAO sockets, then the front row: TFT header (7), button header (3V3, GND, D2), I²C header (4). The SMD chips go across two holes each: on the left the battery and USB dividers and the 100 nF, on the right the 2.7 kΩ and the Y2. The silver bars are solder bridges. Bottom carrier: the 10-row piece, its corner holes at the front. The 330 µF capacitor stands in the front-left corner, in front of the SCD41 socket: + to 3V3, the − stripe to GND. Button board: a 10 × 4-hole strip, both switches, R_a and R_b, a 3-pin header pointing down, and a 2.2 mm hole drilled at each end. Beep-test. On USB only, before the cell goes on: D1 about 1.3 V, D0 about 0 V. Then run esphome run office.yaml.',tools:'4× 300 kΩ-class and 1× 100 kΩ chips, 2.7 kΩ, 100 nF, 330 µF capacitor, Y2 PNP, 2 tactile switches, 2 equal 10–100 kΩ resistors, 2.2 mm drill bit.'},
   {t:'Print the boxes',d:'Measure the boards with calipers, and the height of the TFT glass above its board. Put the values in the .scad files, render, and print the bodies and lids in light PLA or PETG, without supports. The office body prints front face down. The lid carries the cell pocket. The two button caps print separately, symbol up.',tools:'Calipers, OpenSCAD, the A1 Mini.'},
   {t:'Into the box',d:'Office: bottom carrier on its two bosses, two M2 screws, BME280 toward the side vents. Push the 4-wire cable up through the shelf slot, then put tape over the slot. Top carrier on its rails, two M2 screws into the back bosses, USB-C to the back. TFT behind the window, four M2 screws into the posts from behind. Caps into the top holes from inside, then the button board on its two posts. Cell into the lid pocket with 2 mm foam behind it, then press the lid in. Bedroom: bottom carrier on foam tape, top carrier on its rails, OLED with two drops of hot glue.',tools:'M2 screws (6 mm), screwdriver, foam tape, tape, hot glue (bedroom).'},
 ];
