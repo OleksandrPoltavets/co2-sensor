@@ -114,8 +114,8 @@ and swapped.
   2.2 mm hole is drilled at each end of the middle row for the two screws. It screws under the top
   of the box.
 - **Bottom carrier** (one per node): female sockets for the sensors (office: SCD41 and BME280;
-  bedroom: SCD41) and a 4-pin male header for 3V3, GND, SDA, SCL. Office: a 470 µF 10 V
-  electrolytic across 3V3 and GND at the SCD41 socket (minus stripe to GND); see Risks.
+  bedroom: SCD41) and a 4-pin male header for 3V3, GND, SDA, SCL. Office: a 330 µF 25 V
+  polymer capacitor across 3V3 and GND at the SCD41 socket (minus to GND); see Risks.
 - **Cables**: female-to-female at both ends (Dupont, or wires soldered to short female strips).
   One 4-wire cable goes through the shelf slot from the top carrier to the bottom carrier. One
   cable goes from the top carrier to the screen. Office: one 3-wire cable from the top carrier
@@ -376,7 +376,8 @@ ESP32-C6 move from stock to in use).
 - **TFT controller unknown.** Mitigation: step 4 before any screen work.
 - **TFT has no backlight pin.** Confirmed at bring-up; screen-off uses the PNP switch on VCC.
 - **SCD41 current peaks make the TFT shimmer.** Seen 2026-10-15: 2 s of shimmer in every 5 s. The
-  TFT light runs straight off 3V3. Fix: 470 µF across 3V3–GND at the SCD41 socket.
+  TFT light runs straight off 3V3. Most likely cause: a bad Dupont contact on 3V3 or GND (gone
+  after the wires were moved). Margin: a 330 µF capacitor across 3V3–GND at the SCD41 socket.
 - **RAM for a 240×320 frame buffer.** Mitigation: partial buffer, then 8-bit colour.
 - **`5V` pin may not drop to 0 V on cell power** on this board revision. Mitigation: step 6
   measures it before the firmware relies on it.
