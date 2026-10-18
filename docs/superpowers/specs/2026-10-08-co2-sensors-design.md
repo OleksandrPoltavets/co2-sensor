@@ -57,7 +57,7 @@ from old Xiaomi headphones (model `552331`, 3.8 V nominal, 4.35 V max charge, ma
 | `BAT+`/`BAT−` pads | — | cell red (+) / black (−) | backup power, charged by the XIAO |
 | 3V3 / GND | — | all modules | power |
 
-- The cell's white (thermistor) wire is not used; insulate it.
+- The cell's third wire (yellow on the office cell: the thermistor) is not used; insulate it.
 - The XIAO charges to 4.2 V, below this cell's 4.35 V limit: safe, slightly under-charged.
 - Screen power switch: a PNP transistor high-side on the TFT's 3.3 V — emitter to 3V3, collector
   to the TFT's VCC, base to D9 through 2.2 kΩ. The TFT has no backlight pad (bring-up step 4,
