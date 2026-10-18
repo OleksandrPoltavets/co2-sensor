@@ -125,10 +125,10 @@ and swapped.
   One 4-wire cable goes through the shelf slot from the top carrier to the bottom carrier. One
   cable goes from the top carrier to the screen. Office: one 3-wire cable from the top carrier
   to the button board.
-- Still soldered, office only: the cell's red and black wires go to the carrier, and two short
-  wires go from the carrier to the XIAO's `BAT+`/`BAT−` pads (flat pads, no pin). The battery
-  divider takes the cell voltage from the carrier. Swapping the office XIAO means unsoldering
-  those two wires.
+- Office cell: the cell's red and black wires and two short wires from the XIAO's `BAT+`/`BAT−`
+  pads (flat pads, no pin) each end in a 2-pin plug. Both plug into one 4-pin cell header on the
+  carrier (`+ GND GND +`), and the battery divider takes the cell voltage there. Swapping the
+  office XIAO means unsoldering only the two wires at its pads.
 - Bench tests (bring-up steps 2–4) use the 830-point breadboard and Dupont wires: no soldering
   beyond the male pins.
 
