@@ -139,7 +139,7 @@ and swapped.
   each resistor is measured on the `LCR-T10H` before soldering, and each divider's `multiply` is
   (top + bottom) / bottom from those values (nominal 2.0 and 4.0).
 - Battery-pin capacitor, **harvested 2026-10-18**: an orange through-hole ceramic disc marked
-  `104` from a donor board, 125.0 nF, Vloss 0.8 % on the `LCR-T10H`. It stands at the carrier's
+  `104` from a donor board, 98 nF, Vloss 0.6 % on the `LCR-T10H`. It stands at the carrier's
   left edge. The 101.9 nF and 10.7 µF MLCCs harvested 2026-10-13 are spares; any ceramic or film
   part from 10 nF to about 10 µF works here. Not tantalum or electrolytic: their leakage through
   150 kΩ can shift the reading.

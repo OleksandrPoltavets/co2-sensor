@@ -709,7 +709,7 @@ function bridge(n,A,B,from){
   standingResistor(n,G(-6,0),G(-6,-1),R300,f);  // R_bb 300 kΩ: D0 → GND
   standingResistor(n,G(-5,1),G(-5,2),R300,f);   // R_ut 300 kΩ: 5V → D1
   standingResistor(n,G(-5,-1),G(-5,0),R100,f);  // R_ub 100 kΩ: D1 → GND
-  ceramic(n,G(-7,0),G(-7,-1),f);   // C 104 disc (125 nF): D0 → GND, at the board edge
+  ceramic(n,G(-7,0),G(-7,-1),f);   // C 104 disc (98 nF): D0 → GND, at the board edge
   pad(n,...CM,Z,f);
   bridge(n,G(-6,1),G(-6,0),f); bridge(n,G(-5,1),G(-5,0),f); bridge(n,G(-7,0),G(-6,0),f);
   bridge(n,G(-7,-1),G(-5,-1),f);        // GND row
