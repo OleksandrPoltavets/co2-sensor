@@ -714,8 +714,8 @@ function bridge(n,A,B,from){
   bridge(n,G(-6,1),G(-6,0),f); bridge(n,G(-5,1),G(-5,0),f); bridge(n,G(-7,0),G(-6,0),f);
   bridge(n,G(-7,-1),G(-5,-1),f);        // GND row
   bridge(n,G(-7,-2),G(-7,-1),f);        // cell − pad to the GND row
-  label('300k',S(n,...G(-6,2),Z+10),'part',f); label('300k',S(n,...G(-6,0),Z+10),'part',f); label('104 disc',S(n,...G(-8.5,-.5),Z+7),'part',f);
-  label('300k',S(n,...G(-5,1),Z+13),'part',f); label('100k',S(n,...G(-5,-1),Z+13),'part',f);
+  label('293.6k',S(n,...G(-6,2),Z+10),'part',f); label('294.1k',S(n,...G(-6,0),Z+10),'part',f); label('104 disc',S(n,...G(-8.5,-.5),Z+7),'part',f);
+  label('297.9k',S(n,...G(-5,1),Z+13),'part',f); label('104.5k',S(n,...G(-5,-1),Z+13),'part',f);
   label('cell + pad',S(n,...CP,Z+1.5).add(V(-3,0,0)),'pin',f); label('cell − pad',S(n,...CM,Z+1.5).add(V(-3,0,0)),'pin',f); label('GND row',S(n,...G(-5.5,-1),Z+1.5).add(V(0,0,2)),'pin',f);
   // Right strip: the screen switch.
   const RP=[G(4,-1),G(5,-1)], QC=[c+16.5,G(0,-1)[1]], Q={B:[QC[0]-.95,QC[1]-.95],E:[QC[0]+.95,QC[1]-.95],C:[QC[0],QC[1]+.95]};

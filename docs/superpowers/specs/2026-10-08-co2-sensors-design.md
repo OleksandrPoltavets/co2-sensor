@@ -134,10 +134,11 @@ and swapped.
   ballast), the only SMD part on the carriers.
 - Resistors, **1/4 W through-hole from the ALLECIN kit (2026-10-18)**: they replace the SMD chips
   harvested from the `T-21D` board, so they stand on the carrier's top side. Base resistor
-  2.2 kΩ (the kit has no 2.7 kΩ). Battery divider: 300 kΩ + 300 kΩ, the closest-matched pair.
-  USB divider: 300 kΩ top, 100 kΩ bottom; 5 V reads about 1.25 V on D1. The kit is 2–3 %, so
-  each resistor is measured on the `LCR-T10H` before soldering, and each divider's `multiply` is
-  (top + bottom) / bottom from those values (nominal 2.0 and 4.0).
+  2.2 kΩ (the kit has no 2.7 kΩ). The kit is 2–3 %, so each resistor was measured on the
+  `LCR-T10H` (2026-10-18) and each divider's `multiply` is (top + bottom) / bottom from those
+  values. Battery divider: 293.6 kΩ top, 294.1 kΩ bottom, `multiply` 1.998. USB divider:
+  297.9 kΩ top, 104.5 kΩ bottom, `multiply` 3.851; 5 V reads 1.30 V on D1. Base resistor 2213 Ω.
+  Button pair 9974 Ω + 9974 Ω.
 - Battery-pin capacitor, **harvested 2026-10-18**: an orange through-hole ceramic disc marked
   `104` from a donor board, 98 nF, Vloss 0.6 % on the `LCR-T10H`. It stands at the carrier's
   left edge. The 101.9 nF and 10.7 µF MLCCs harvested 2026-10-13 are spares; any ceramic or film
