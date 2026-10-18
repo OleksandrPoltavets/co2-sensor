@@ -50,7 +50,7 @@ from old Xiaomi headphones (model `552331`, 3.8 V nominal, 4.35 V max charge, ma
 | D3 | 21 | TFT `CS` | SPI chip select |
 | D6 | 16 | TFT `DC` | data/command |
 | D7 | 17 | TFT `RST` | reset |
-| D9 | 20 | PNP base through 2.7 kΩ | screen power: LOW = on, HIGH = off |
+| D9 | 20 | PNP base through 2.2 kΩ | screen power: LOW = on, HIGH = off |
 | D0 | 0 | battery via 300k/300k divider, 100 nF to GND | battery voltage (ADC) |
 | D1 | 1 | XIAO `5V` pin via 300k (top) / 100k (bottom) divider | USB present (ADC) |
 | D2 | 2 | button board: 3V3 → R_a → D2; left button D2 → GND; right button D2 → R_b → GND | page and snooze buttons (ADC) |
@@ -60,9 +60,9 @@ from old Xiaomi headphones (model `552331`, 3.8 V nominal, 4.35 V max charge, ma
 - The cell's white (thermistor) wire is not used; insulate it.
 - The XIAO charges to 4.2 V, below this cell's 4.35 V limit: safe, slightly under-charged.
 - Screen power switch: a PNP transistor high-side on the TFT's 3.3 V — emitter to 3V3, collector
-  to the TFT's VCC, base to D9 through 2.7 kΩ. The TFT has no backlight pad (bring-up step 4,
+  to the TFT's VCC, base to D9 through 2.2 kΩ. The TFT has no backlight pad (bring-up step 4,
   2026-10-11), so this switch is needed. The part is `Y2` (S8550 class) from a donor board:
-  `LCR-T10H` `BJT-PNP`, hFE 301, pins 1 = B, 2 = E, 3 = C. About 1 mA of base current saturates it
+  `LCR-T10H` `BJT-PNP`, hFE 301, pins 1 = B, 2 = E, 3 = C. About 1.2 mA of base current saturates it
   at the screen's load, with about 0.1 V drop. The screen stays dark from reset until the firmware
   drives D9 LOW, less than 1 s. It replaces the AO3401 + 100 kΩ pull-down of the first design
   (2026-10-12): the PNP was already tested and needs only the one resistor, while the only
@@ -130,13 +130,17 @@ and swapped.
 ### Parts to buy (or harvest)
 
 - 2× BME280 (3.3 V): one for the bedroom sensor later, one to replace Rovary's.
-- Screen switch and resistors, **harvested 2026-10-12** and checked on the `LCR-T10H`: the `Y2`
-  PNP (xenon ballast), 2.7 kΩ base resistor, and from the `T-21D` multimeter board 300 kΩ ×3
-  (299.9 / 300.2 / 300.5 kΩ) and 100 kΩ ×1 (102.4 kΩ). Battery divider: 299.9 + 300.2 kΩ, so the
-  firmware multiplies by 2. USB divider: 300.5 kΩ top, 102.4 kΩ bottom, so the firmware
-  multiplies by (300.5 + 102.4) / 102.4 = 3.934; 5 V reads 1.27 V on D1.
+- Screen switch, **harvested 2026-10-12** and checked on the `LCR-T10H`: the `Y2` PNP (xenon
+  ballast), the only SMD part on the carriers besides the 100 nF.
+- Resistors, **1/4 W through-hole from the ALLECIN kit (2026-10-18)**: they replace the SMD chips
+  harvested from the `T-21D` board, so they stand on the carrier's top side. Base resistor
+  2.2 kΩ (the kit has no 2.7 kΩ). Battery divider: 300 kΩ + 300 kΩ, the closest-matched pair.
+  USB divider: 300 kΩ top, 100 kΩ bottom; 5 V reads about 1.25 V on D1. The kit is 2–3 %, so
+  each resistor is measured on the `LCR-T10H` before soldering, and each divider's `multiply` is
+  (top + bottom) / bottom from those values (nominal 2.0 and 4.0).
 - Battery-pin capacitor, **harvested 2026-10-13**: an unmarked ceramic chip (MLCC) from a donor
-  board, 101.9 nF, Vloss 0.1 % on the `LCR-T10H`. A 10.7 µF MLCC from the same session is the
+  board, 101.9 nF, Vloss 0.1 % on the `LCR-T10H`. It goes on the back of the carrier, across
+  the legs of the bottom battery resistor. A 10.7 µF MLCC from the same session is the
   spare; anything from 10 nF to about 10 µF works here. Not tantalum: its leakage through
   150 kΩ can shift the reading.
 - Female pin headers: 25 single-row 40-pin strips, **arrived 2026-10-13**.

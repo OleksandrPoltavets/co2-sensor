@@ -50,7 +50,8 @@ sensor:
       id: bme_pressure
       name: "Pressure"
 
-  # Cell through a 300k/300k divider with 100 nF to GND on D0.
+  # Cell through a 300k/300k divider (kit resistors) with 100 nF to GND on D0.
+  # multiply = (top + bottom) / bottom from the measured values; 2.0 until measured.
   - platform: adc
     id: battery_volts
     name: "Battery voltage"
@@ -69,9 +70,10 @@ sensor:
     filters:
       - lambda: return co2::battery_percent(x);
 
-  # XIAO 5V pin through 300.5k (top) / 102.4k (bottom) on D1, the measured values:
-  # multiply = (300.5 + 102.4) / 102.4. Read every second so the screen
-  # goes off within 2 s; sent to HA only on a real change or once a minute.
+  # XIAO 5V pin through 300k (top) / 100k (bottom) kit resistors on D1:
+  # multiply = (top + bottom) / bottom from the measured values; 4.0 until measured.
+  # Read every second so the screen goes off within 2 s; sent to HA only on a real
+  # change or once a minute.
   - platform: adc
     id: usb_volts
     name: "USB voltage"
@@ -80,7 +82,7 @@ sensor:
     attenuation: 12db
     update_interval: 1s
     filters:
-      - multiply: 3.934
+      - multiply: 4.0
       - or:
           - throttle: 60s
           - delta: 0.5
