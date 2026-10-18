@@ -102,9 +102,14 @@ and swapped.
   of the carrier. Each cable leaves from a male header on the carrier. The office's resistors,
   capacitor and screen-switch transistor sit on this carrier too, and a 3-pin male header for the
   button board (3V3, GND, D2) sits at its front edge next to the 4-pin sensor header.
-- Office carriers, cut 2026-10-13 from one 40 × 60 mm board through row K: the 9-row piece is the
-  top carrier, the 10-row piece the bottom carrier. Each piece kept the two corner holes of its
-  uncut edge; nothing is soldered over them.
+- Office carriers, cut from one `PY-4cm×6cm` board (20 × 14 holes, 5.87 mm ends) snapped through
+  hole row K: the 9-row piece (40.3 × 28.8 mm, measured 2026-10-18) is the top carrier, the 10-row
+  piece (40.3 × 31.3 mm) the bottom carrier. Each piece kept the uncut end: a strip of 12 oval
+  pads and two corner holes, with no through-holes, so nothing is soldered over the corner holes.
+  Both pieces face that end forward. The top carrier's cut edge is at the back, so the XIAO's
+  USB-C meets the lid (user decision 2026-10-18; with the pad strip at the back the XIAO would sit
+  3 mm off the lid). The 14 holes across have none on the centre line, so the XIAO sits half a
+  pitch (1.27 mm) right of the box centre, and the lid's USB-C hole moves with it.
 - Every office carrier is screwed down: two M2 screws through the two corner holes into printed
   bosses, the side edges on printed rails at the same height (see Enclosure). The top carrier's
   holes are at its back edge (USB-C side), the bottom carrier's at its front edge.

@@ -35,7 +35,8 @@ module cavity(W, D, H, lean) {
 function front_y(H, lean, z) = wall + lean * z / H;
 
 // vent_y0: where the top vents start (default lean + 6); the office starts them behind its buttons.
-module body(W, D, H, lean, shelf_z, rail = rail_h, vent_y0 = undef) {
+// slot: the shelf's plug slot, see shelf().
+module body(W, D, H, lean, shelf_z, rail = rail_h, vent_y0 = undef, slot = undef) {
   difference() {
     union() {
       shell(W, D, H, lean);
@@ -54,22 +55,24 @@ module body(W, D, H, lean, shelf_z, rail = rail_h, vent_y0 = undef) {
     for (x = [wall + 4 : slot_pitch : W - wall - 4 - slot_w])
       translate([x, vy0, H - wall - 1]) cube([slot_w, D - lip - 4 - vy0, wall + 2]);
   }
-  shelf(W, D, H, lean, shelf_z, rail);
+  shelf(W, D, H, lean, shelf_z, rail, slot);
 }
 
 // Solid shelf between the chambers. It stops short of the lid's lip; the lid's rib
-// closes the gap. One slot in front of the carrier lets a 4-pin plug through; seal
-// it with tape after wiring.
-module shelf(W, D, H, lean, shelf_z, rail = rail_h) {
-  slot_y = D - lip - clear - carrier[1] - 7;
-  assert(slot_y - 2.5 > front_y(H, lean, shelf_z) + 1, "plug slot runs into the front");
+// closes the gap. One slot lets a 4-pin plug through; seal it with tape after wiring.
+// slot = [x, y, dx, dy]: centre, and the half-offset of the two round ends (default:
+// in front of the carrier, running along X).
+module shelf(W, D, H, lean, shelf_z, rail = rail_h, slot = undef) {
+  s = is_undef(slot) ? [W / 2, D - lip - clear - carrier[1] - 7, 4, 0] : slot;
+  assert(s[1] - s[3] - 2.5 > front_y(H, lean, shelf_z) + 1, "plug slot runs into the front");
+  assert(s[0] + s[2] + 2.5 < W - wall - 1, "plug slot runs into the side");
   difference() {
     intersection() {
       cavity(W, D, H, lean);
       translate([0, 0, shelf_z]) cube([W, D - lip - clear, wall]);
     }
-    translate([W / 2, slot_y, shelf_z - 1])
-      hull() for (dx = [-4, 4]) translate([dx, 0, 0]) cylinder(d = 5, h = wall + 2);
+    translate([s[0], s[1], shelf_z - 1])
+      hull() for (k = [-1, 1]) translate([k * s[2], k * s[3], 0]) cylinder(d = 5, h = wall + 2);
   }
   // Two rails under the carrier's side edges, at the back, so the XIAO's USB-C meets the lid.
   for (dx = [-carrier[0] / 2, carrier[0] / 2 - 1.5])
@@ -78,8 +81,9 @@ module shelf(W, D, H, lean, shelf_z, rail = rail_h) {
 }
 
 // Back lid, printed flat on its outer face. Plate plus a lip frame that fits the
-// opening, a rib that meets the shelf, and the USB-C hole.
-module back_lid(W, H, shelf_z, rail = rail_h) {
+// opening, a rib that meets the shelf, and the USB-C hole (usb_dx: the XIAO's offset
+// from the centre line).
+module back_lid(W, H, shelf_z, rail = rail_h, usb_dx = 0) {
   iw = W - 2 * wall - 2 * clear;
   ih = H - 2 * wall - 2 * clear;
   // rail + carrier + socket + pin spacer + XIAO board (1.0) + half the USB-C plug (1.6)
@@ -93,7 +97,7 @@ module back_lid(W, H, shelf_z, rail = rail_h) {
       }
       translate([wall + clear, -lip, shelf_z]) cube([iw, lip, wall]);
     }
-    translate([W / 2, -lip - 1, usb_z]) rotate([-90, 0, 0])
+    translate([W / 2 + usb_dx, -lip - 1, usb_z]) rotate([-90, 0, 0])
       hull() for (dx = [-3.5, 3.5]) translate([dx, 0, 0]) cylinder(d = 4.5, h = lip + wall + 2);
   }
 }

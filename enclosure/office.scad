@@ -15,8 +15,13 @@ tft_holes = [57.5, 27.8];  // TFT hole centres, X by Z, taken as centred on the 
 glass_h = 2.3;             // ESTIMATE: glass above the board's front face
 switch_h = 5.0;            // ESTIMATE: tactile switch, board to the top of its actuator
 sensor_room = 24;          // floor to the top of the tallest sensor (bosses 3 + carrier + socket + SCD41), plus air
-carrier = [40.0, 25.0];    // top carrier as cut (9 rows), X by Y
-bottom = [40.0, 27.0];     // bottom carrier as cut (10 rows), X by Y
+// Carriers: one PY-4cm×6cm board (20 × 14 holes, 5.87 mm ends) snapped through hole row K,
+// 2026-10-18. Sizes measured with calipers after the cut.
+carrier = [40.3, 28.8];    // top carrier (9 hole rows), X by Y. Cut edge at the back, pads and corner holes at the front
+bottom = [40.3, 31.3];     // bottom carrier (10 hole rows), X by Y. Pads and corner holes at the front
+hole_in = 2.4;             // corner hole centre, from both edges (photo, 2026-10-18)
+xiao_dx = 1.27;            // 14 holes across, none on the centre line: the XIAO sits half a pitch right
+bottom_y0 = 10;            // bottom carrier's front edge
 
 W = 74;
 D = 46;
@@ -66,18 +71,19 @@ module tft_posts() {
         rotate([-90, 0, 0]) post(glass_h + 0.3);
 }
 
-// Top carrier: bosses under its two back corner holes (the shelf's rails carry its sides).
+// Top carrier: bosses under its two front corner holes (the shelf's rails carry its sides).
+// Its cut edge is at the back, so the XIAO's USB-C meets the lid.
+top_y0 = D - lip - clear - carrier[1];
 module top_bosses() {
   for (sx = [-1, 1])
-    translate([W / 2 + sx * (carrier[0] / 2 - 2.1), D - lip - clear - 2.1, shelf_z + wall]) post(boss_h);
+    translate([W / 2 + sx * (carrier[0] / 2 - hole_in), top_y0 + hole_in, shelf_z + wall]) post(boss_h);
 }
 
 // Bottom carrier: bosses under its two front corner holes, rails under its sides.
 module bottom_mounts() {
-  y0 = 10;
-  for (sx = [-1, 1]) translate([W / 2 + sx * (bottom[0] / 2 - 2.1), y0 + 2.1, wall]) post(boss_h);
+  for (sx = [-1, 1]) translate([W / 2 + sx * (bottom[0] / 2 - hole_in), bottom_y0 + hole_in, wall]) post(boss_h);
   for (x = [W / 2 - bottom[0] / 2, W / 2 + bottom[0] / 2 - 1.2])
-    translate([x, y0 + 6, wall]) cube([1.2, bottom[1] - 6, boss_h]);
+    translate([x, bottom_y0 + 6, wall]) cube([1.2, bottom[1] - 6, boss_h]);
 }
 
 // Button board posts hang from the inside of the top.
@@ -88,13 +94,16 @@ module button_posts() {
 
 module office_body() {
   difference() {
-    body(W, D, H, lean, shelf_z, rail = boss_h, vent_y0 = bb_y + 7);
+    // Plug slot beside the top carrier's right edge, running along Y: in front of the
+    // carrier there is no room left between the deeper carrier and the front.
+    body(W, D, H, lean, shelf_z, rail = boss_h, vent_y0 = bb_y + 7,
+         slot = [W / 2 + carrier[0] / 2 + 4.5, top_y0 + 7, 0, 4]);
     front_window(W, H, lean, window_zc, tft_view[0], tft_view[1]);
     for (sx = [-1, 1]) translate([W / 2 + sx * btn_dx, btn_y, H - wall - 1]) cylinder(d = cap_d + 0.4, h = wall + 2);
     // Pilot holes go on into the floor and the shelf.
     for (sx = [-1, 1]) {
-      translate([W / 2 + sx * (bottom[0] / 2 - 2.1), 12.1, -1]) cylinder(d = pilot, h = wall + 2);
-      translate([W / 2 + sx * (carrier[0] / 2 - 2.1), D - lip - clear - 2.1, shelf_z - 1]) cylinder(d = pilot, h = wall + 2);
+      translate([W / 2 + sx * (bottom[0] / 2 - hole_in), bottom_y0 + hole_in, -1]) cylinder(d = pilot, h = wall + 2);
+      translate([W / 2 + sx * (carrier[0] / 2 - hole_in), top_y0 + hole_in, shelf_z - 1]) cylinder(d = pilot, h = wall + 2);
     }
   }
   tft_posts();
@@ -117,7 +126,7 @@ module cell_pocket() {
 }
 
 module office_lid() {
-  back_lid(W, H, shelf_z, rail = boss_h);
+  back_lid(W, H, shelf_z, rail = boss_h, usb_dx = xiao_dx);
   cell_pocket();
 }
 
