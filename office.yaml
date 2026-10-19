@@ -287,15 +287,34 @@ display:
       const Color grey(150, 150, 150);
       it.fill(Color::BLACK);
 
-      // Top line on every page: time, cell %, zZ while the snooze runs, date. The screen
-      // is on only on USB, so the cell is charging and the % reads high.
+      // Top line on every page: time, power mark, zZ while the snooze runs, date.
       auto now = id(ha_time).now();
       if (now.is_valid()) {
         it.strftime(8, 4, id(f_small), white, TextAlign::TOP_LEFT, "%H:%M", now);
         it.strftime(312, 4, id(f_small), grey, TextAlign::TOP_RIGHT, "%a %e %b", now);
       }
-      if (!std::isnan(id(battery_pct).state))
-        it.printf(100, 4, id(f_small), grey, TextAlign::TOP_CENTER, "%.0f%%", id(battery_pct).state);
+      // Power mark: the USB symbol on USB (the charger holds the cell high, so no %); on
+      // the cell, a battery filled to its % and the % as text.
+      if (id(usb_power).has_state()) {
+        const int px = 70, py = 10;
+        if (id(usb_power).state) {
+          it.line(px, py + 6, px + 18, py + 6, grey);
+          it.filled_circle(px + 2, py + 6, 2, grey);
+          it.filled_triangle(px + 18, py + 3, px + 18, py + 9, px + 23, py + 6, grey);
+          it.line(px + 6, py + 6, px + 9, py + 1, grey);
+          it.line(px + 9, py + 1, px + 13, py + 1, grey);
+          it.filled_circle(px + 14, py + 1, 1, grey);
+          it.line(px + 9, py + 6, px + 12, py + 11, grey);
+          it.line(px + 12, py + 11, px + 15, py + 11, grey);
+          it.filled_rectangle(px + 15, py + 10, 3, 3, grey);
+        } else if (!std::isnan(id(battery_pct).state)) {
+          float pct = id(battery_pct).state;
+          it.rectangle(px, py + 1, 22, 11, grey);
+          it.filled_rectangle(px + 22, py + 4, 2, 5, grey);
+          it.filled_rectangle(px + 2, py + 3, static_cast<int>(18 * pct / 100.0f + 0.5f), 7, grey);
+          it.printf(px + 28, 4, id(f_small), grey, TextAlign::TOP_LEFT, "%.0f%%", pct);
+        }
+      }
       if (id(snooze_timer).state == "active")
         it.print(160, 4, id(f_small), grey, TextAlign::TOP_CENTER, "zZ");
 
