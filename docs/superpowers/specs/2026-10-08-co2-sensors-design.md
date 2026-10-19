@@ -185,11 +185,13 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
   voltage and %; `USB power` binary sensor; Wi-Fi signal.
 - Battery % is linear between 3.3 V (0 %) and 4.2 V (100 %). It is rough: a Li-ion cell holds
   near 3.7 V for most of its charge, then drops fast. Alerts use the voltage, not the %.
-- **USB unplugged** (5 V pin divider reads low): `component.suspend` stops the display updates,
+- **USB unplugged** (5 V pin divider reads low): the screen stays on for one more minute (changed
+  2026-10-19; it went off at once before). Then `component.suspend` stops the display updates,
   the five TFT pins (D8, D10, D3, D6, D7) are set to inputs, and then D9 goes HIGH and the screen
   loses power. Pins left driven HIGH would feed the unpowered TFT through its input protection
   diodes and keep it half-alive. Sensors and the API keep running on the cell.
-- **USB back:** the node restarts (about 5 s) so the TFT is initialised from clean. The restart
+- **USB back:** within the minute, the screen just stays on. After it, the node restarts (about
+  5 s) so the TFT is initialised from clean. The restart
   fires only on a low→high transition after boot, never on the first reading, so a node booting on
   USB does not loop.
 - TFT driver: `mipi_spi`, ST7789V, 240×320, landscape. Controller is unconfirmed (bring-up step 4).
@@ -367,7 +369,7 @@ Each step must pass before the next starts.
 | 3 | BME280 genuine | Humidity is reported (a BMP280 fails at setup) |
 | 4 | TFT | Test pattern with correct colours and orientation; backlight pad found or not |
 | 5 | Office firmware | All entities in HA; free heap above 40 KB after 1 h; left button moves Main → Big CO2 → Graph → Main, and the screen goes back to Main 1 minute after the last press; right button turns `Snooze button` on in HA |
-| 6 | USB unplug | The `5V` pin reads below 1 V on cell power; screen off within 2 s; the TFT's 3.3 V pin reads below 0.5 V when off (no back-feed); values keep arriving; screen back after USB returns; battery voltage plausible |
+| 6 | USB unplug | The `5V` pin reads below 1 V on cell power; screen off 1 minute later; the TFT's 3.3 V pin reads below 0.5 V when off (no back-feed); values keep arriving; screen back after USB returns; battery voltage plausible |
 | 7 | Bedroom firmware | All entities in HA; `Screen` switch works |
 | 8 | HA package | `check_config` clean; breathing into a closed box with the sensor gives the alert; airing gives "OK again"; a snooze press starts the 1-hour timer and shows `zZ`, a second press cancels it; with the snooze on, high CO2 gives no alert, and the alert comes when the snooze ends |
 | 9 | Measure and print | Every part fits; lid closes |

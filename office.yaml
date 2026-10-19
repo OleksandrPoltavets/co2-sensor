@@ -1,7 +1,8 @@
 # Office CO2 sensor and desk weather screen: XIAO ESP32-C6 + SCD41 + BME280 +
 # 2.0" SPI TFT (GMT020-02-7P) + a 420 mAh Li-ion backup cell.
-# On USB loss the screen goes dark and the node runs on the cell; on USB return it
-# restarts, so the TFT is initialised from clean (spec, "Office behaviour").
+# On USB loss the node runs on the cell and the screen goes dark one minute later; on
+# USB return after that it restarts, so the TFT is initialised from clean (spec,
+# "Office behaviour").
 
 substitutions:
   name: co2-office
@@ -73,7 +74,7 @@ sensor:
 
   # XIAO 5V pin through 297.9k (top) / 104.5k (bottom) kit resistors on D1:
   # multiply = (297.9 + 104.5) / 104.5.
-  # Read every second so the screen goes off within 2 s; sent to HA only on a real
+  # Read every second so USB loss is seen within 2 s; sent to HA only on a real
   # change or once a minute.
   - platform: adc
     id: usb_volts
@@ -170,14 +171,21 @@ binary_sensor:
           condition:
             lambda: return id(usb_action) == static_cast<int>(co2::UsbAction::SCREEN_OFF);
           then:
-            - script.execute: screen_off
+            - script.execute: screen_off_later
       - if:
           condition:
             lambda: return id(usb_action) == static_cast<int>(co2::UsbAction::RESTART);
           then:
-            - logger.log: "USB back: restarting to initialise the TFT"
-            - delay: 500ms
-            - lambda: App.safe_reboot();
+            # Back within the minute: the TFT never lost power, so no restart.
+            - if:
+                condition:
+                  script.is_running: screen_off_later
+                then:
+                  - script.stop: screen_off_later
+                else:
+                  - logger.log: "USB back: restarting to initialise the TFT"
+                  - delay: 500ms
+                  - lambda: App.safe_reboot();
 
 script:
   # Back to page 1 one minute after the last press.
@@ -191,6 +199,12 @@ script:
             switch.is_on: screen_power
           then:
             - component.update: tft
+
+  # USB gone: the screen stays on for one more minute, then goes off.
+  - id: screen_off_later
+    then:
+      - delay: 60s
+      - script.execute: screen_off
 
   - id: screen_off
     then:
