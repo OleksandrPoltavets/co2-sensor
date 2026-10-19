@@ -197,12 +197,14 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
   25%`); drop to 8-bit colour if free heap still falls below 40 KB.
 - Screen pages. The left button shows the next page in a loop; with no press for 1 minute the
   screen goes back to page 1. `zZ` shows in the top line of every page while the snooze is on.
+  The top line of every page also shows the cell % (added 2026-10-19). The screen is on only
+  on USB, while the cell charges, so the % reads high; with no cell it shows the charger's output.
 
   Page 1, Main:
 
   ```
   ┌────────────────────────────────┐
-  │ 14:32          zZ  Wed 8 Oct   │
+  │ 14:32   78%    zZ  Wed 8 Oct   │
   │                                │
   │  CO2   712 ppm      ● GOOD     │
   │                                │

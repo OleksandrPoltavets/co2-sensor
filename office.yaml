@@ -63,6 +63,7 @@ sensor:
 
   - platform: copy
     source_id: battery_volts
+    id: battery_pct
     name: "Battery"
     unit_of_measurement: "%"
     device_class: battery
@@ -270,12 +271,15 @@ display:
       const Color grey(150, 150, 150);
       it.fill(Color::BLACK);
 
-      // Top line on every page: time, zZ while the snooze runs, date.
+      // Top line on every page: time, cell %, zZ while the snooze runs, date. The screen
+      // is on only on USB, so the cell is charging and the % reads high.
       auto now = id(ha_time).now();
       if (now.is_valid()) {
         it.strftime(8, 4, id(f_small), white, TextAlign::TOP_LEFT, "%H:%M", now);
         it.strftime(312, 4, id(f_small), grey, TextAlign::TOP_RIGHT, "%a %e %b", now);
       }
+      if (!std::isnan(id(battery_pct).state))
+        it.printf(100, 4, id(f_small), grey, TextAlign::TOP_CENTER, "%.0f%%", id(battery_pct).state);
       if (id(snooze_timer).state == "active")
         it.print(160, 4, id(f_small), grey, TextAlign::TOP_CENTER, "zZ");
 
