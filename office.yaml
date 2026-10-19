@@ -171,6 +171,8 @@ binary_sensor:
           condition:
             lambda: return id(usb_action) == static_cast<int>(co2::UsbAction::SCREEN_OFF);
           then:
+            # Read the cell now: the charger held it high until this moment.
+            - component.update: battery_volts
             - script.execute: screen_off_later
       - if:
           condition:
