@@ -219,7 +219,8 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
   ```
 
   Inside values come from the BME280. Time from Home Assistant (`time: homeassistant`). Outside
-  values from `weather.forecast_home` and the helper sensors in the package below.
+  temperature from the Zigbee outdoor sensor (`sensor.tuya_th_outdoor_temperature`, 2026-10-20); the
+  condition from `weather.forecast_home`; Today from the helper sensors in the package below.
 
   Page 2, Big CO2: the CO2 number as large as fits, `ppm` under it, and the level word with its
   level colour. Readable across the room.

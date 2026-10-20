@@ -105,10 +105,11 @@ sensor:
     free:
       name: "Free heap"
 
+  # Outside temperature from the Zigbee outdoor sensor; the sky word below still
+  # comes from the forecast.
   - platform: homeassistant
     id: outside_temp
-    entity_id: weather.forecast_home
-    attribute: temperature
+    entity_id: sensor.tuya_th_outdoor_temperature
   - platform: homeassistant
     id: today_high
     entity_id: sensor.weather_today_high
