@@ -156,7 +156,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
     <ul>
       <li>The boards are drawn see-through. The holes go through the board. Parts sit on the top side; the solder joints, solder bridges and wire links are on the back, under the board. Press <b>Back side</b>, or turn the model over, to see them. The links are insulated, so they may cross.</li>
       <li>The layout of the parts on each carrier is a suggestion. Only the connections must match.</li>
-      <li>Pin orders, left to right with the sensor up and the pins toward you: SCD41 <code>SDA SCL VCC GND</code>, BME280 <code>SDO CSB SDA SCL GND VCC</code> (both checked on the real boards), OLED <code>GND VCC SCL SDA</code>, TFT <code>GND VCC SCL SDA RES DC CS</code>. The OLED and TFT orders are the common layouts. Read your boards, not the picture.</li>
+      <li>Pin orders, left to right with the sensor up and the pins toward you: SCD41 <code>SDA SCL VCC GND</code>, BME280 <code>SDO CSB SDA SCL GND VCC</code> (both checked on the real boards), OLED <code>GND VCC SCL SDA</code>, TFT <code>GND VCC SCL SDA RES DC CS</code>. The OLED and TFT orders are the common layouts. On the carriers the sensor boards lie the other way round (body toward the front), so their orders reverse: SCD41 <code>GND VCC SCL SDA</code>, BME280 <code>VCC GND SCL SDA CSB SDO</code>. Read your boards, not the picture.</li>
       <li>The <code>BAT+</code> and <code>BAT−</code> pads under the XIAO are drawn at a guessed spot. Find them on your board.</li>
       <li>The TFT is drawn from calipers (2026-10-13). The OLED and sensor boards are estimates until the caliper step (stage 6).</li>
       <li>The resistors and the 104 disc stand on the top side of the top carrier. On the button board the resistors lie flat, so they stay lower than the switches.</li>
@@ -491,6 +491,9 @@ const bbTex=(()=>{
 // SCD41 #1 and the BME280 with their pins in row e; the boards lie over the channel.
 // Left to right, sensor up, pins toward you: GND and VCC on the right (checked on the real boards).
 const SCD_PINS=['SDA','SCL','VCC','GND'], BME_PINS=['SDO','CSB','SDA','SCL','GND','VCC'];
+// On the carriers the boards lie the other way (body toward the front, scdModel(-1)): a board
+// turned round has its pin order reversed. Drawn wrongly until 2026-10-20: VCC and GND swapped.
+const SCD_CAR=[...SCD_PINS].reverse(), BME_CAR=[...BME_PINS].reverse();
 {
   const s=scdModel(1); s.position.set(colX(21.5),BB.h+2.5,ROW.e); scene.add(s); reg(s,2,4);
   label('SCD41 #1',V(colX(21.5),BB.h+14,ROW.e+14),'part',2,4);
@@ -686,10 +689,10 @@ AREA='bedroom';
   pinLabels(['3V3','GND','SDA','SCL'],BH.map(x=>S(n,x,BHY-2.5,BOTZ(n)+HDR)),f,99,0);
   const s=scdModel(-1); s.position.copy(S(n,20,SSY,BOTZ(n)+8.5+2.5)); scene.add(s); reg(s,f);
   label('SCD41 #2',S(n,20,SSY+15,BOTZ(n)+22),'part',f);
-  pinLabels(SCD_PINS,SCD_PINS.map((_,j)=>S(n,SS[j],SSY-2.5,BOTZ(n)+8.5)),f,99,0);
+  pinLabels(SCD_CAR,SCD_CAR.map((_,j)=>S(n,SS[j],SSY-2.5,BOTZ(n)+8.5)),f,99,0);
   const B='Bedroom: bottom carrier';
   [['3V3','VCC',PAL.v33],['GND','GND',PAL.gnd],['SDA','SDA',PAL.SDA],['SCL','SCL',PAL.SCL]].forEach(([h,p,c],j)=>
-    link(n,B,f,c,`${h} → SCD41 ${p}`,[BH[j],BHY,BOTZ(n)],[SS[SCD_PINS.indexOf(p)],SSY,BOTZ(n)],'header '+h,'SCD41 socket '+p,3+j));
+    link(n,B,f,c,`${h} → SCD41 ${p}`,[BH[j],BHY,BOTZ(n)],[SS[SCD_CAR.indexOf(p)],SSY,BOTZ(n)],'header '+h,'SCD41 socket '+p,3+j));
   // Cables.
   const slotY=n.D-n.lip-n.clear-n.carrier[1]-7;
   ['3V3','GND','SDA','SCL'].forEach((h,j)=>wire({id:'bedc'+h,name:`Sensor cable ${h}`,group:'Bedroom: cables',from:f,color:[PAL.v33,PAL.gnd,PAL.SDA,PAL.SCL][j],
@@ -815,15 +818,15 @@ function bridge(n,A,B,from){
   const s=scdModel(-1); s.position.copy(S(n,(SS[0]+SS[3])/2,SY,BZ+11)); scene.add(s); reg(s,f);
   const b=bmeModel(-1); b.position.copy(S(n,(BS[0]+BS[5])/2,SY,BZ+11)); scene.add(b); reg(b,f);
   label('SCD41 #1',S(n,(SS[0]+SS[3])/2,SY+15,BZ+22),'part',f); label('BME280',S(n,(BS[0]+BS[5])/2,SY+8,BZ+16),'part',f);
-  pinLabels(SCD_PINS,SS.map(x=>S(n,x,SY-2.5,BZ+8.5)),f,99,0);
-  pinLabels(BME_PINS,BS.map(x=>S(n,x,SY-2.5,BZ+8.5)),f,99,0);
+  pinLabels(SCD_CAR,SS.map(x=>S(n,x,SY-2.5,BZ+8.5)),f,99,0);
+  pinLabels(BME_CAR,BS.map(x=>S(n,x,SY-2.5,BZ+8.5)),f,99,0);
   const LB='Office: bottom carrier';
   [['3V3','VCC',PAL.v33],['GND','GND',PAL.gnd],['SDA','SDA',PAL.SDA],['SCL','SCL',PAL.SCL]].forEach(([h,p,col],j)=>{
-    link(n,LB,f,col,`${h} → SCD41 ${p}`,[BH[j],BHY,BZ],[SS[SCD_PINS.indexOf(p)],SY,BZ],'header '+h,'SCD41 socket '+p,3+j);
-    link(n,LB,f,col,`${h} → BME280 ${p}`,[BH[j],BHY,BZ],[BS[BME_PINS.indexOf(p)],SY,BZ],'header '+h,'BME280 socket '+p,4+j);
+    link(n,LB,f,col,`${h} → SCD41 ${p}`,[BH[j],BHY,BZ],[SS[SCD_CAR.indexOf(p)],SY,BZ],'header '+h,'SCD41 socket '+p,3+j);
+    link(n,LB,f,col,`${h} → BME280 ${p}`,[BH[j],BHY,BZ],[BS[BME_CAR.indexOf(p)],SY,BZ],'header '+h,'BME280 socket '+p,4+j);
   });
-  link(n,LB,f,PAL.v33,'3V3 → BME280 CSB',[BH[0],BHY,BZ],[BS[BME_PINS.indexOf('CSB')],SY,BZ],'header 3V3','BME280 socket CSB',8);
-  link(n,LB,f,PAL.gnd,'GND → BME280 SDO',[BH[1],BHY,BZ],[BS[BME_PINS.indexOf('SDO')],SY,BZ],'header GND','BME280 socket SDO',9);
+  link(n,LB,f,PAL.v33,'3V3 → BME280 CSB',[BH[0],BHY,BZ],[BS[BME_CAR.indexOf('CSB')],SY,BZ],'header 3V3','BME280 socket CSB',8);
+  link(n,LB,f,PAL.gnd,'GND → BME280 SDO',[BH[1],BHY,BZ],[BS[BME_CAR.indexOf('SDO')],SY,BZ],'header GND','BME280 socket SDO',9);
   // 330 µF across 3V3 and GND, in front of the SCD41 board: it gives the SCD41's current peaks
   // so the TFT light on the same 3V3 stays steady (2026-10-15). Measured 5.5 mm wide, 12 mm tall.
   const CAPP=GB(-4,0), CAPM=GB(-5,0), capX=(CAPP[0]+CAPM[0])/2;
