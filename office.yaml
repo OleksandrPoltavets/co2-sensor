@@ -121,6 +121,11 @@ sensor:
     entity_id: sensor.weather_today_low
 
 text_sensor:
+  # Why the last restart happened, kept in HA (2026-10-20: an unexplained restart on USB).
+  - platform: debug
+    reset_reason:
+      name: "Reset reason"
+
   # "active" while the office snooze runs (HA package): the screen shows zZ.
   - platform: homeassistant
     id: snooze_timer
