@@ -213,14 +213,15 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
   │  CO2   712 ppm      ● GOOD     │
   │                                │
   │ Inside   22.4°C   48%  1013 hPa│
-  │ Outside  11°C  cloudy          │
+  │ Outside  11°C  80%  cloudy     │
   │ Today    6° / 13°  rain 14:00  │
   └────────────────────────────────┘
   ```
 
   Inside values come from the BME280. Time from Home Assistant (`time: homeassistant`). Outside
-  temperature from the Zigbee outdoor sensor (`sensor.tuya_th_outdoor_temperature`, 2026-10-20); the
-  condition from `weather.forecast_home`; Today from the helper sensors in the package below.
+  temperature and humidity from the Zigbee outdoor sensor (`sensor.tuya_th_outdoor_temperature`,
+  `sensor.tuya_th_outdoor_humidity`, 2026-10-20); the condition from `weather.forecast_home`, left
+  out when the line is too long; Today from the helper sensors in the package below.
 
   Page 2, Big CO2: the CO2 number as large as fits, `ppm` under it, and the level word with its
   level colour. Readable across the room.

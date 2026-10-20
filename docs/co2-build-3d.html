@@ -386,7 +386,7 @@ function drawScreens(){
       const vw=g.measureText(v).width; g.fillStyle='#9aa0a6'; g.font='600 16px sans-serif'; g.fillText('ppm',58+vw+6,100);
       g.fillStyle=col; g.beginPath(); g.arc(226,88,9,0,Math.PI*2); g.fill(); g.font='700 24px sans-serif'; g.fillText(word,241,97);
       g.fillStyle='#d0d0d0'; g.font='600 17px sans-serif';
-      g.fillText('Inside   22.4°C  48%  1013 hPa',10,160); g.fillText('Outside  11°C  cloudy',10,190); g.fillText('Today    6° / 13°  rain 14:00',10,220);
+      g.fillText('Inside   22.4°C  48%  1013 hPa',10,160); g.fillText('Outside  11°C  80%  cloudy',10,190); g.fillText('Today    6° / 13°  rain 14:00',10,220);
     }else if(state.page===1){
       g.textAlign='center'; g.fillStyle='#fff'; g.font='700 104px sans-serif'; g.fillText(String(state.co2),160,140);
       g.fillStyle='#9aa0a6'; g.font='600 20px sans-serif'; g.fillText('ppm',160,170);

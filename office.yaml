@@ -111,6 +111,9 @@ sensor:
     id: outside_temp
     entity_id: sensor.tuya_th_outdoor_temperature
   - platform: homeassistant
+    id: outside_humidity
+    entity_id: sensor.tuya_th_outdoor_humidity
+  - platform: homeassistant
     id: today_high
     entity_id: sensor.weather_today_high
   - platform: homeassistant
@@ -369,8 +372,17 @@ display:
       if (std::isnan(id(outside_temp).state)) {
         it.print(90, 168, id(f_small), grey, TextAlign::TOP_LEFT, "no data");
       } else {
-        it.printf(90, 168, id(f_small), white, TextAlign::TOP_LEFT, "%.0f°C  %s",
-                  id(outside_temp).state, co2::condition_text(id(weather_condition).state.c_str()));
+        // Temperature and humidity, then the sky word if the line still fits (x 312).
+        char hum[8] = "";
+        if (!std::isnan(id(outside_humidity).state))
+          snprintf(hum, sizeof hum, "  %.0f%%", id(outside_humidity).state);
+        char line[48];
+        snprintf(line, sizeof line, "%.0f°C%s  %s", id(outside_temp).state, hum,
+                 co2::condition_text(id(weather_condition).state.c_str()));
+        int bx, by, bw, bh;
+        it.get_text_bounds(90, 168, line, id(f_small), TextAlign::TOP_LEFT, &bx, &by, &bw, &bh);
+        if (90 + bw > 312) snprintf(line, sizeof line, "%.0f°C%s", id(outside_temp).state, hum);
+        it.print(90, 168, id(f_small), white, TextAlign::TOP_LEFT, line);
       }
 
       it.print(8, 204, id(f_small), grey, TextAlign::TOP_LEFT, "Today");
