@@ -154,7 +154,7 @@ text_sensor:
     entity_id: timer.co2_office_snooze
   - platform: homeassistant
     id: weather_condition
-    entity_id: weather.forecast_home
+    entity_id: weather.vss_home_be
   - platform: homeassistant
     id: next_rain
     entity_id: sensor.weather_next_rain

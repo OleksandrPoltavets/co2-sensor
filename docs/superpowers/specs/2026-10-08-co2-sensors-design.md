@@ -230,7 +230,7 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
 
   Inside values come from the BME280. Time from Home Assistant (`time: homeassistant`). Outside
   temperature and humidity from the Zigbee outdoor sensor (`sensor.tuya_th_outdoor_temperature`,
-  `sensor.tuya_th_outdoor_humidity`, 2026-10-20); the condition from `weather.forecast_home`, left
+  `sensor.tuya_th_outdoor_humidity`, 2026-10-20); the condition from `weather.vss_home_be`, left
   out when the line is too long; Today from the helper sensors in the package below.
 
   Page 2, Big CO2: the CO2 number as large as fits, `ppm` under it, and the level word with its
@@ -277,9 +277,11 @@ One package in the parent repo: `../configs/packages/co2_sensors.yaml`, live as
 `/opt/homeassistant/config/packages/co2_sensors.yaml`. Reload, no restart.
 
 - **Weather helpers:** trigger-based template sensors, refreshed hourly and at HA start, that call
-  `weather.get_forecasts` on `weather.forecast_home`: `sensor.weather_today_high`,
-  `sensor.weather_today_low`, `sensor.weather_next_rain` (time of the first hourly slot with
-  precipitation today, or `none`).
+  `weather.get_forecasts` on `weather.vss_home_be` (IRM KMI, more precise in Belgium; Met.no's
+  `weather.forecast_home` until 2026-10-21): `sensor.weather_today_high`,
+  `sensor.weather_today_low` (from the daily item with today's date), `sensor.weather_next_rain`
+  (time of the first hourly slot today with 0.1 mm or more, or `none`; IRM lists traces of
+  0.01-0.05 mm in most hours).
 - **Alert latches:** `input_boolean.co2_office_alerted`, `input_boolean.co2_bedroom_alerted`.
 - **Automations**, per room:
   - `CO2: <room> high` — CO2 above 1200 ppm for 10 minutes → notify
