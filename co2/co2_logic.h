@@ -8,12 +8,16 @@
 
 namespace co2 {
 
-// CO2 levels from the spec: < 800 GOOD, 800-1200 FAIR, > 1200 BAD.
+// CO2 levels: under the OK limit GOOD, up to the high limit FAIR, over it BAD. Both
+// limits are settings in HA (spec: 800 and 1200); NAN, before the node has them, uses
+// the spec values.
 enum class Level { GOOD, FAIR, BAD };
 
-inline Level level_for(float ppm) {
-  if (ppm < 800.0f) return Level::GOOD;
-  if (ppm <= 1200.0f) return Level::FAIR;
+inline Level level_for(float ppm, float ok_limit, float high_limit) {
+  if (std::isnan(ok_limit)) ok_limit = 800.0f;
+  if (std::isnan(high_limit)) high_limit = 1200.0f;
+  if (ppm < ok_limit) return Level::GOOD;
+  if (ppm <= high_limit) return Level::FAIR;
   return Level::BAD;
 }
 
@@ -65,11 +69,13 @@ class UsbWatch {
 };
 
 // Says when the office node must sleep to keep the cell from going empty: on the
-// cell, the average of the last 3 readings is at 20 % or under. A Wi-Fi burst pulls
-// one reading down, so one reading never decides. USB clears the readings.
+// cell, the average of the last 3 readings is at the limit (an HA setting, 20 %) or
+// under. A Wi-Fi burst pulls one reading down, so one reading never decides. USB
+// clears the readings.
 class LowCell {
  public:
-  bool update(float volts, bool usb_on) {
+  bool update(float volts, bool usb_on, float limit_pct = 20.0f) {
+    if (std::isnan(limit_pct)) limit_pct = 20.0f;
     if (usb_on) {
       count_ = 0;
       return false;
@@ -79,7 +85,7 @@ class LowCell {
     next_ = (next_ + 1) % 3;
     if (count_ < 3) count_++;
     if (count_ < 3) return false;
-    return battery_percent((window_[0] + window_[1] + window_[2]) / 3.0f) <= 20.0f;
+    return battery_percent((window_[0] + window_[1] + window_[2]) / 3.0f) <= limit_pct;
   }
 
  private:

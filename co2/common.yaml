@@ -59,6 +59,58 @@ sensor:
   - platform: uptime
     name: "Uptime"
 
+# Settings, changed on the device page in HA (Configuration) and kept on the node
+# through a restart. The screen's level word and the HA alerts (package
+# co2_sensors.yaml) both read the two limits, so they always agree.
+number:
+  - platform: template
+    id: high_limit
+    name: "High CO2 limit"
+    entity_category: config
+    unit_of_measurement: ppm
+    min_value: 800
+    max_value: 2500
+    step: 50
+    initial_value: 1200
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    id: ok_limit
+    name: "OK CO2 limit"
+    entity_category: config
+    unit_of_measurement: ppm
+    min_value: 500
+    max_value: 1500
+    step: 50
+    initial_value: 800
+    optimistic: true
+    restore_value: true
+    mode: box
+  # Read only by the HA alerts.
+  - platform: template
+    name: "Alert delay"
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 60
+    step: 1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    name: "OK delay"
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 60
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    mode: box
+
 button:
   # Use after 5 minutes at an open window: forces the reading to 420 ppm.
   - platform: template

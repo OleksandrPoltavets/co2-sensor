@@ -17,12 +17,17 @@ static int failures = 0;
 
 static void test_levels() {
   using co2::Level;
-  CHECK(co2::level_for(400) == Level::GOOD);
-  CHECK(co2::level_for(799.9f) == Level::GOOD);
-  CHECK(co2::level_for(800) == Level::FAIR);
-  CHECK(co2::level_for(1200) == Level::FAIR);
-  CHECK(co2::level_for(1200.1f) == Level::BAD);
-  CHECK(co2::level_for(5000) == Level::BAD);
+  CHECK(co2::level_for(400, 800, 1200) == Level::GOOD);
+  CHECK(co2::level_for(799.9f, 800, 1200) == Level::GOOD);
+  CHECK(co2::level_for(800, 800, 1200) == Level::FAIR);
+  CHECK(co2::level_for(1200, 800, 1200) == Level::FAIR);
+  CHECK(co2::level_for(1200.1f, 800, 1200) == Level::BAD);
+  CHECK(co2::level_for(5000, 800, 1200) == Level::BAD);
+  CHECK(co2::level_for(1050, 700, 1000) == Level::BAD);  // limits set in HA
+  CHECK(co2::level_for(650, 700, 1000) == Level::GOOD);
+  // No limits from the node yet (NAN): the spec values.
+  CHECK(co2::level_for(1000, NAN, NAN) == Level::FAIR);
+  CHECK(co2::level_for(1300, NAN, NAN) == Level::BAD);
   CHECK(std::strcmp(co2::level_word(Level::GOOD), "GOOD") == 0);
   CHECK(std::strcmp(co2::level_word(Level::FAIR), "FAIR") == 0);
   CHECK(std::strcmp(co2::level_word(Level::BAD), "BAD") == 0);
@@ -87,6 +92,12 @@ static void test_low_cell() {
     CHECK(!c.update(3.40f, false));
     CHECK(!c.update(3.40f, false));
     CHECK(c.update(3.40f, false));
+  }
+  {  // the limit is a setting: at 30 %, 3.56 V (29 %) already sleeps
+    co2::LowCell c;
+    CHECK(!c.update(3.56f, false, 30));
+    CHECK(!c.update(3.56f, false, 30));
+    CHECK(c.update(3.56f, false, 30));
   }
 }
 

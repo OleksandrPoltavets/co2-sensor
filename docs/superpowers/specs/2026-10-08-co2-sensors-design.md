@@ -204,6 +204,13 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
   D1 divider gives only 1.3 V on USB, too low to wake the chip by pin, so a timer wakes it. The
   chip's own deep sleep is used, not the `deep_sleep` component: with that component HA keeps
   the last values of a node that is gone instead of showing it unavailable.
+- **Settings** (added 2026-10-21, user request: as much as possible set in HA): template `number`
+  entities on the device page (Configuration), kept on the node with `restore_value`. Shared
+  (`co2/common.yaml`): High CO2 limit (1200 ppm) and OK CO2 limit (800 ppm), read by the
+  screen's level word (`co2::level_for`) and by the HA alerts, so the two always agree; Alert
+  delay (10 min) and OK delay (5 min), read by the HA alerts. Office only: Snooze time (60 min,
+  read by the HA snooze button), Screen on after USB loss (1 min), Low-cell sleep (20 %). The
+  values in brackets are the defaults and the earlier fixed values.
 - TFT driver: `mipi_spi`, ST7789V, 240×320, landscape. Controller is unconfirmed (bring-up step 4).
   A full 16-bit frame is 150 KB. Start with 16-bit colour and a partial buffer (`buffer_size:
   25%`); drop to 8-bit colour if free heap still falls below 40 KB.

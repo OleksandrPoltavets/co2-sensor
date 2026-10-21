@@ -1,9 +1,11 @@
 # Office CO2 sensor and desk weather screen: XIAO ESP32-C6 + SCD41 + BME280 +
 # 2.0" SPI TFT (GMT020-02-7P) + a 420 mAh Li-ion backup cell.
-# On USB loss the node runs on the cell and the screen goes dark one minute later; on
-# USB return after that it restarts, so the TFT is initialised from clean (spec,
-# "Office behaviour"). At 20 % on the cell it sleeps and wakes every 2 minutes only to
-# look for USB, so the cell never goes empty.
+# On USB loss the node runs on the cell and the screen goes dark a set time later
+# (default 1 minute); on USB return after that it restarts, so the TFT is initialised
+# from clean (spec, "Office behaviour"). At a set cell level (default 20 %) it sleeps
+# and wakes every 2 minutes only to look for USB, so the cell never goes empty.
+# The limits and times are settings on the device page in HA (number: below and in
+# co2/common.yaml).
 
 substitutions:
   name: co2-office
@@ -80,7 +82,8 @@ sensor:
             lambda: |-
               static co2::LowCell low;
               // No USB reading yet counts as USB: never sleep on a guess.
-              return low.update(x, !id(usb_power).has_state() || id(usb_power).state);
+              return low.update(x, !id(usb_power).has_state() || id(usb_power).state,
+                                id(low_cell_limit).state);
           then:
             - script.execute: low_cell_sleep
 
@@ -233,10 +236,11 @@ script:
           then:
             - component.update: tft
 
-  # USB gone: the screen stays on for one more minute, then goes off.
+  # USB gone: the screen stays on for the "Screen on after USB loss" minutes, then
+  # goes off.
   - id: screen_off_later
     then:
-      - delay: 60s
+      - delay: !lambda return id(screen_on_minutes).state * 60000;
       - script.execute: screen_off
 
   - id: screen_off
@@ -251,17 +255,57 @@ script:
           }
       - switch.turn_off: screen_power
 
-  # Cell at 20 %: screen off, SCD41 stopped (its periodic mode uses the most current),
+  # Cell at the low-cell limit: screen off, SCD41 stopped (its periodic mode uses the most current),
   # then deep sleep for 2 minutes. The on_boot check above keeps it asleep until USB
   # is back.
   - id: low_cell_sleep
     then:
-      - logger.log: "Cell at 20 %: sleeping until USB is back"
+      - logger.log: "Cell low: sleeping until USB is back"
       - script.stop: screen_off_later
       - script.execute: screen_off
       - lambda: id(scd41).write_command(static_cast<uint16_t>(0x3F86));  // stop_periodic_measurement
       - delay: 500ms  # the SCD41 takes 500 ms to stop
       - lambda: co2::sleep_for_low_cell();
+
+# Office-only settings, beside the shared ones in co2/common.yaml.
+number:
+  # Read only by HA: the snooze button starts timer.co2_office_snooze for this long.
+  - platform: template
+    name: "Snooze time"
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 5
+    max_value: 240
+    step: 5
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+    mode: box
+  # 0: the screen goes off at once when USB is lost.
+  - platform: template
+    id: screen_on_minutes
+    name: "Screen on after USB loss"
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 30
+    step: 1
+    initial_value: 1
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    id: low_cell_limit
+    name: "Low-cell sleep"
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 50
+    step: 5
+    initial_value: 20
+    optimistic: true
+    restore_value: true
+    mode: box
 
 switch:
   - platform: gpio
@@ -363,7 +407,7 @@ display:
 
       float ppm = id(co2_ppm).state;
       bool have = !std::isnan(ppm);
-      auto level = co2::level_for(have ? ppm : 0.0f);
+      auto level = co2::level_for(have ? ppm : 0.0f, id(ok_limit).state, id(high_limit).state);
       Color c(co2::level_rgb(level));
 
       if (id(page) == 1) {
