@@ -21,6 +21,15 @@ api:
   encryption:
     key: !secret co2_office_api_key
 
+# Wi-Fi power save off. With it on, the Wi-Fi driver reads the chip's temperature
+# sensor each time the radio sleeps; that sensor shares the SAR ADC with the three
+# ADC sensors here (buttons every 50 ms), and the read could hang until the
+# interrupt watchdog reset the chip (2026-10-21 backtrace: ppTask -> pm_sleep ->
+# esp_phy_disable -> phy_close_rf -> tsens_temp_read_new -> temp_sensor_get_raw_value).
+# Cost: more current on the cell.
+wifi:
+  power_save_mode: none
+
 esphome:
   includes:
     - co2/office_sleep.h
