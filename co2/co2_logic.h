@@ -64,6 +64,30 @@ class UsbWatch {
   bool last_ = false;
 };
 
+// Says when the office node must sleep to keep the cell from going empty: on the
+// cell, the average of the last 3 readings is at 20 % or under. A Wi-Fi burst pulls
+// one reading down, so one reading never decides. USB clears the readings.
+class LowCell {
+ public:
+  bool update(float volts, bool usb_on) {
+    if (usb_on) {
+      count_ = 0;
+      return false;
+    }
+    if (std::isnan(volts)) return false;
+    window_[next_] = volts;
+    next_ = (next_ + 1) % 3;
+    if (count_ < 3) count_++;
+    if (count_ < 3) return false;
+    return battery_percent((window_[0] + window_[1] + window_[2]) / 3.0f) <= 20.0f;
+  }
+
+ private:
+  float window_[3] = {};
+  int next_ = 0;
+  int count_ = 0;
+};
+
 // Home Assistant weather states as short screen words. Unknown states pass through.
 inline const char *condition_text(const char *state) {
   static const char *const MAP[][2] = {

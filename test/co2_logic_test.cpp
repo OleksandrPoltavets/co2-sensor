@@ -58,6 +58,38 @@ static void test_usb_watch() {
   }
 }
 
+static void test_low_cell() {
+  {  // 20 % is 3.48 V: three readings at or under it on the cell
+    co2::LowCell c;
+    CHECK(!c.update(3.47f, false));
+    CHECK(!c.update(3.47f, false));
+    CHECK(c.update(3.47f, false));
+  }
+  {  // one Wi-Fi dip does not decide: the average of 3 stays over 20 %
+    co2::LowCell c;
+    CHECK(!c.update(3.60f, false));
+    CHECK(!c.update(3.30f, false));
+    CHECK(!c.update(3.60f, false));
+  }
+  {  // USB clears the window; a missing reading is skipped
+    co2::LowCell c;
+    CHECK(!c.update(3.40f, false));
+    CHECK(!c.update(3.40f, false));
+    CHECK(!c.update(3.40f, true));
+    CHECK(!c.update(NAN, false));
+    CHECK(!c.update(3.40f, false));
+    CHECK(!c.update(3.40f, false));
+    CHECK(c.update(3.40f, false));
+  }
+  {  // the window slides: old high readings fall out
+    co2::LowCell c;
+    CHECK(!c.update(4.00f, false));
+    CHECK(!c.update(3.40f, false));
+    CHECK(!c.update(3.40f, false));
+    CHECK(c.update(3.40f, false));
+  }
+}
+
 static void test_condition_text() {
   CHECK(std::strcmp(co2::condition_text("partlycloudy"), "partly cloudy") == 0);
   CHECK(std::strcmp(co2::condition_text("clear-night"), "clear") == 0);
@@ -106,6 +138,7 @@ int main() {
   test_levels();
   test_battery();
   test_usb_watch();
+  test_low_cell();
   test_condition_text();
   test_buttons();
   test_pages();

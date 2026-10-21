@@ -2,7 +2,8 @@
 # 2.0" SPI TFT (GMT020-02-7P) + a 420 mAh Li-ion backup cell.
 # On USB loss the node runs on the cell and the screen goes dark one minute later; on
 # USB return after that it restarts, so the TFT is initialised from clean (spec,
-# "Office behaviour").
+# "Office behaviour"). At 20 % on the cell it sleeps and wakes every 2 minutes only to
+# look for USB, so the cell never goes empty.
 
 substitutions:
   name: co2-office
@@ -17,6 +18,18 @@ packages:
 api:
   encryption:
     key: !secret co2_office_api_key
+
+esphome:
+  includes:
+    - co2/office_sleep.h
+  on_boot:
+    # Before the TFT gets power (switch, 800) or Wi-Fi starts: after a low-cell sleep
+    # with no USB, sleep again at once.
+    - priority: 900
+      then:
+        - lambda: |-
+            if (co2::woken_by_low_cell_timer() && !co2::usb_present_raw())
+              co2::sleep_for_low_cell();
 
 globals:
   - id: usb_action
@@ -61,6 +74,15 @@ sensor:
     update_interval: 30s
     filters:
       - multiply: 1.998
+    on_value:
+      - if:
+          condition:
+            lambda: |-
+              static co2::LowCell low;
+              // No USB reading yet counts as USB: never sleep on a guess.
+              return low.update(x, !id(usb_power).has_state() || id(usb_power).state);
+          then:
+            - script.execute: low_cell_sleep
 
   - platform: copy
     source_id: battery_volts
@@ -228,6 +250,18 @@ script:
             gpio_set_pull_mode(pin, GPIO_FLOATING);
           }
       - switch.turn_off: screen_power
+
+  # Cell at 20 %: screen off, SCD41 stopped (its periodic mode uses the most current),
+  # then deep sleep for 2 minutes. The on_boot check above keeps it asleep until USB
+  # is back.
+  - id: low_cell_sleep
+    then:
+      - logger.log: "Cell at 20 %: sleeping until USB is back"
+      - script.stop: screen_off_later
+      - script.execute: screen_off
+      - lambda: id(scd41).write_command(static_cast<uint16_t>(0x3F86));  // stop_periodic_measurement
+      - delay: 500ms  # the SCD41 takes 500 ms to stop
+      - lambda: co2::sleep_for_low_cell();
 
 switch:
   - platform: gpio

@@ -194,6 +194,16 @@ ESPHome 2026.8.2 (installed on the Mac at `~/.local/bin/esphome`), `esp-idf` fra
   5 s) so the TFT is initialised from clean. The restart
   fires only on a low→high transition after boot, never on the first reading, so a node booting on
   USB does not loop.
+- **Cell at 20 %** (added 2026-10-21): on the cell, when the average of the last 3 battery readings
+  is at 20 % (3.48 V) or under, the screen goes off, the SCD41 stops its periodic measurement, and
+  the chip goes into deep sleep for 2 minutes. HA shows the node unavailable. Each wake reads D1
+  raw before the TFT gets power or Wi-Fi starts (`on_boot` priority 900): no USB, it sleeps
+  again at once; USB, it starts as usual, so the screen comes on within 2 minutes of USB return.
+  Why: on 2026-10-20 the cell ran empty, brownout resets filled ESPHome's safe-mode counter, and
+  the node then started in safe mode (no screen, no API) for 5 minutes after USB came back. The
+  D1 divider gives only 1.3 V on USB, too low to wake the chip by pin, so a timer wakes it. The
+  chip's own deep sleep is used, not the `deep_sleep` component: with that component HA keeps
+  the last values of a node that is gone instead of showing it unavailable.
 - TFT driver: `mipi_spi`, ST7789V, 240×320, landscape. Controller is unconfirmed (bring-up step 4).
   A full 16-bit frame is 150 KB. Start with 16-bit colour and a partial buffer (`buffer_size:
   25%`); drop to 8-bit colour if free heap still falls below 40 KB.
