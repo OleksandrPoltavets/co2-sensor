@@ -114,10 +114,10 @@ and swapped.
   bosses, the side edges on printed rails at the same height (see Enclosure). The top carrier's
   holes are at its back edge (USB-C side), the bottom carrier's at its front edge.
 - **Button board** (office only): an 11 × 4-hole piece of proto PCB with the two tactile
-  switches (legs two holes apart both ways, so the switch centres are 10.16 mm apart, on holes), `R_a`, `R_b` and a 3-pin male header (pins down, on the back row). Each switch uses two
+  switches (as soldered 2026-10-22: legs two holes apart both ways, centres 15.24 mm apart, one free column at each end), `R_a`, `R_b` and a 3-pin male header (pins down, on the back row). Each switch uses two
   diagonal legs: they are on opposite sides of the contact however the switch is turned. A
-  2.2 mm hole is drilled at each end of the middle row for the two screws. It screws under the top
-  of the box.
+  2.2 mm hole is drilled in the middle of the front row for one screw. It screws under the top
+  of the box; two printed ribs rest on the free end columns so it cannot tilt.
 - **Bottom carrier** (one per node): female sockets for the sensors (office: SCD41 and BME280;
   bedroom: SCD41) and a 4-pin male header for 3V3, GND, SDA, SCL. Office: a 330 µF 25 V
   polymer capacitor across 3V3 and GND at the SCD41 socket (minus to GND); see Risks.

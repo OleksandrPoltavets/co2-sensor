@@ -32,13 +32,15 @@ shelf_z = wall + sensor_room + 4;
 window_zc = shelf_z + wall + 30;
 a = atan(lean / H);        // how far the front leans back
 
-// Buttons: 10.16 mm apart, centred, near the front of the top. The switch legs are two holes
-// apart both ways, so each switch centre sits on a hole of the button board. The board is
-// 11 x 4 holes, screwed through two holes drilled at the ends of its second row.
+// Buttons: 15.24 mm apart, centred, near the front of the top. The button board is 11 x 4
+// holes, as soldered 2026-10-22: switch legs two holes apart both ways, one free column at each
+// end. Those end columns are too close to the switches for a post, so one screw goes through the
+// middle hole of the front row, and a rib on each free end column stops the board tilting.
 btn_y = 22.73;             // switch centres, Y
-btn_dx = 5.08;
+btn_dx = 7.62;
 bb_y = 24.0;               // button board centre, Y
-bb_hole_dx = 12.7;
+bb_screw_y = bb_y - 3.81;  // front row
+bb_rib_dx = 13.0;          // rib centre: on the end column, clear of the switch body
 cap_d = 7.0;
 pilot = 1.7;               // M2 screws cut their own thread in this hole
 
@@ -87,10 +89,11 @@ module bottom_mounts() {
     translate([x, bottom_y0 + 6, wall]) cube([1.2, bottom[1] - 6, boss_h]);
 }
 
-// Button board posts hang from the inside of the top.
+// Button board post and ribs hang from the inside of the top.
 module button_posts() {
+  translate([W / 2, bb_screw_y, H - wall]) mirror([0, 0, 1]) post(switch_h + 1);
   for (sx = [-1, 1])
-    translate([W / 2 + sx * bb_hole_dx, btn_y, H - wall]) mirror([0, 0, 1]) post(switch_h + 1);
+    translate([W / 2 + sx * bb_rib_dx - 0.6, btn_y - 3.8, H - wall - switch_h - 1]) cube([1.2, 7.6, switch_h + 1]);
 }
 
 module office_body() {
@@ -133,7 +136,7 @@ module office_lid() {
 
 // Button cap: flange under the top, stem through it, a raised symbol on the stem.
 module cap(symbol) {
-  cylinder(d = cap_d + 2, h = 1);   // 9 mm: the two flanges, 10.16 mm apart, stay clear
+  cylinder(d = cap_d + 3, h = 1);
   cylinder(d = cap_d, h = 1 + wall + 1.5);
   translate([0, 0, 1 + wall + 1.5]) linear_extrude(0.6)
     if (symbol == "page") polygon([[-1.6, -2], [-1.6, 2], [2, 0]]);
