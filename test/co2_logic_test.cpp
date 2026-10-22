@@ -120,6 +120,20 @@ static void test_buttons() {
   CHECK(co2::button_for(NAN) == Button::NONE);     // no reading yet
 }
 
+static void test_wifi_bars() {
+  CHECK(co2::wifi_bars(-40.0f) == 4);
+  CHECK(co2::wifi_bars(-55.0f) == 4);
+  CHECK(co2::wifi_bars(-56.0f) == 3);
+  CHECK(co2::wifi_bars(-64.0f) == 3);  // office node after the antenna fix, 2026-10-22
+  CHECK(co2::wifi_bars(-67.0f) == 3);
+  CHECK(co2::wifi_bars(-68.0f) == 2);
+  CHECK(co2::wifi_bars(-75.0f) == 2);
+  CHECK(co2::wifi_bars(-76.0f) == 1);
+  CHECK(co2::wifi_bars(-85.0f) == 1);
+  CHECK(co2::wifi_bars(-86.0f) == 0);
+  CHECK(co2::wifi_bars(NAN) == 0);     // no reading yet
+}
+
 static void test_pages() {
   CHECK(co2::PAGE_COUNT == 3);
   CHECK(co2::next_page(0) == 1);
@@ -152,6 +166,7 @@ int main() {
   test_low_cell();
   test_condition_text();
   test_buttons();
+  test_wifi_bars();
   test_pages();
   test_history();
   if (failures == 0) std::printf("all passed\n");

@@ -413,6 +413,17 @@ display:
       }
       if (id(snooze_timer).state == "active")
         it.print(160, 4, id(f_small), grey, TextAlign::TOP_CENTER, "zZ");
+      // Wi-Fi bars in the gap between zZ (x 149-171) and the date (from x 203 for the
+      // widest, "Wed 28 May"): co2::wifi_bars() filled, the rest outlined, so the count
+      // reads without colour.
+      const int bars = wifi::global_wifi_component->is_connected() ? co2::wifi_bars(id(wifi_rssi).state) : 0;
+      for (int i = 0; i < 4; i++) {
+        const int h = 3 * (i + 1), x = 180 + 4 * i, y = 22 - h;
+        if (i < bars)
+          it.filled_rectangle(x, y, 3, h, grey);
+        else
+          it.rectangle(x, y, 3, h, grey);
+      }
 
       float ppm = id(co2_ppm).state;
       bool have = !std::isnan(ppm);

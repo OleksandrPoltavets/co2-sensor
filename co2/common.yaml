@@ -69,6 +69,7 @@ sensor:
       name: "SCD41 humidity"
 
   - platform: wifi_signal
+    id: wifi_rssi
     name: "Wi-Fi signal"
     update_interval: 60s
 

@@ -118,6 +118,15 @@ inline Button button_for(float volts) {
   return Button::NONE;
 }
 
+// Wi-Fi signal as 0-4 bars for the office screen's top line. NaN (no reading yet) is 0.
+inline int wifi_bars(float dbm) {
+  if (std::isnan(dbm) || dbm < -85.0f) return 0;
+  if (dbm < -75.0f) return 1;
+  if (dbm < -67.0f) return 2;
+  if (dbm < -55.0f) return 3;
+  return 4;
+}
+
 // Office screen pages in the order the left button shows them: 0 Main, 1 Big CO2, 2 Graph.
 constexpr int PAGE_COUNT = 3;
 inline int next_page(int page) { return (page + 1) % PAGE_COUNT; }
