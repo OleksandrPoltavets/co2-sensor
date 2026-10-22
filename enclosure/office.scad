@@ -1,6 +1,6 @@
 // Office box: desk box, TFT on a front face that leans back, two buttons on the top,
-// the cell in a pocket on the lid. Every part is held: screws into printed bosses and
-// posts, nothing loose (spec, Enclosure).
+// the cell in a pocket on the lid. Every part is held, nothing loose (spec, Enclosure): the
+// carriers slide into grooves, the TFT and the button board are screwed to printed posts.
 // Render one part:  openscad -D 'part="body"' -o build/office-body.stl enclosure/office.scad
 // part = "body" | "lid" | "cap" | "all" (preview only, not for printing).
 include <common.scad>
@@ -19,7 +19,6 @@ sensor_room = 32.5;        // bosses 3 + stack 25.5 (table to the top of the SCD
 // 2026-10-18. Sizes measured with calipers after the cut.
 carrier = [40.3, 28.8];    // top carrier (9 hole rows), X by Y. Cut edge at the back, pads and corner holes at the front
 bottom = [40.3, 31.3];     // bottom carrier (10 hole rows), X by Y. Pads and corner holes at the front
-hole_in = 2.4;             // corner hole centre, from both edges (photo, 2026-10-18)
 xiao_dx = 1.27;            // 14 holes across, none on the centre line: the XIAO sits half a pitch right
 bottom_y0 = 10;            // bottom carrier's front edge
 
@@ -27,7 +26,7 @@ W = 74;
 D = 46;
 H = 93;
 lean = 12;
-boss_h = 3.0;              // bosses and rails under both carriers
+boss_h = 3.0;              // rails under both carriers, so their solder joints clear the floor and the shelf
 shelf_z = wall + sensor_room + 4;
 window_zc = shelf_z + wall + 30;
 a = atan(lean / H);        // how far the front leans back
@@ -36,7 +35,7 @@ a = atan(lean / H);        // how far the front leans back
 // 12 mm across), front vents under the screen.
 round_r = 5;               // the four long edges, and the lid's corners
 front_bev = 1.5;           // 45° bevel round the front face
-window_bev = 2;            // 45° bevel round the screen window
+window_bev = 1.6;          // 45° bevel round the screen window; 0.4 mm of the 2 mm wall stays straight
 lid_bev = 1;               // 45° bevel on the lid's outer edge
 pad_xy = [for (x = [12, W - 12], y = [10, D - 10]) [x, y]];   // rubber foot centres
 
@@ -63,6 +62,8 @@ assert(W / 2 + tft_shift + tft_board[0] / 2 <= W - wall - 1, "TFT board hits the
 assert(W / 2 + tft_shift - tft_board[0] / 2 >= wall + 1, "TFT board hits the left wall");
 assert(window_zc + tft_board[1] / 2 <= H - wall, "TFT board hits the top");
 assert(window_zc + tft_view[1] / 2 + window_bev < H - front_bev - 1, "window bevel runs into the top edge");
+plug_dx = 5.5;             // shelf plug slot centre, right of the top carrier's edge
+assert(plug_dx - 2.5 > guide_c + guide_t + 0.5, "plug slot runs into the top carrier's groove");
 assert(window_zc - tft_board[1] / 2 >= shelf_z + wall, "TFT board hits the shelf");
 assert(pocket_z + 1.2 + 1 + cell[1] <= H - wall - 2, "cell pocket runs into the top");
 
@@ -83,19 +84,32 @@ module tft_posts() {
         rotate([-90, 0, 0]) post(glass_h + 0.3);
 }
 
-// Top carrier: bosses under its two front corner holes (the shelf's rails carry its sides).
+// Carriers slide in from the back (2026-10-22): a screwdriver cannot stand upright over
+// them inside the box. Each side edge runs in a groove that holds the outer 1.2 mm of the
+// board, a strip with no holes or parts (the outer hole centres are 3.6 mm in). The groove
+// is closed at the front, so the board stops in place; tabs on the lid hold its back edge.
 // Its cut edge is at the back, so the XIAO's USB-C meets the lid.
 top_y0 = D - lip - clear - carrier[1];
-module top_bosses() {
-  for (sx = [-1, 1])
-    translate([W / 2 + sx * (carrier[0] / 2 - hole_in), top_y0 + hole_in, shelf_z + wall]) post(boss_h);
+guide_t = 1.2;             // groove walls, and how far the lip reaches over the board
+guide_c = 0.3;             // play round the board in the groove
+// One groove for a board's left edge, the edge at X = 0, the outside at -X. The board
+// runs from y0 to y0 + d and lies on the rail at zb; zf is the floor under the groove.
+module guide(y0, d, zf, zb) {
+  t = guide_t;
+  c = guide_c;
+  top = zb + carrier_t + c;
+  translate([-c - t, y0 - 1.5, zf]) cube([t, d + 1.5, top + t - zf]);   // outer wall
+  translate([-c - t, y0 - 1.5, top]) cube([c + 2 * t, d + 1.5, t]);   // lip over the edge
+  translate([-c - 0.01, y0 - 1.5, zf]) cube([c + t, 1.51, top - zf]);   // front stop
+  translate([-c - 0.01, y0, zf]) cube([c + t, d, zb - zf]);   // rail under the edge
 }
-
-// Bottom carrier: bosses under its two front corner holes, rails under its sides.
-module bottom_mounts() {
-  for (sx = [-1, 1]) translate([W / 2 + sx * (bottom[0] / 2 - hole_in), bottom_y0 + hole_in, wall]) post(boss_h);
-  for (x = [W / 2 - bottom[0] / 2, W / 2 + bottom[0] / 2 - 1.2])
-    translate([x, bottom_y0 + 6, wall]) cube([1.2, bottom[1] - 6, boss_h]);
+module carrier_guides(w, y0, d, zf) {
+  translate([W / 2 - w / 2, 0, 0]) guide(y0, d, zf, zf + boss_h);
+  translate([W / 2 + w / 2, 0, 0]) mirror([1, 0, 0]) guide(y0, d, zf, zf + boss_h);
+}
+// Lid tabs: stop 0.2 mm short of a board's back edge. y_end: that edge's Y in the box.
+module carrier_tabs(y_end, zb) {
+  for (sx = [-1, 1]) translate([W / 2 + sx * 15 - 2, -(D - y_end - 0.2), zb + 0.2]) cube([4, D - y_end - 0.2, carrier_t - 0.4]);
 }
 
 // Button board post and ribs hang from the inside of the top.
@@ -110,19 +124,14 @@ module office_body() {
     // Plug slot beside the top carrier's right edge, running along Y: in front of the
     // carrier there is no room left between the deeper carrier and the front.
     body(W, D, H, lean, shelf_z, rail = boss_h, vent_y0 = bb_y + 7,
-         slot = [W / 2 + carrier[0] / 2 + 4.5, top_y0 + 7, 0, 4],
+         slot = [W / 2 + carrier[0] / 2 + plug_dx, top_y0 + 7, 0, 4],
          r = round_r, bev = front_bev, pads = pad_xy, front_vents = true);
     front_window(W, H, lean, window_zc, tft_view[0], tft_view[1], bev = window_bev);
     for (sx = [-1, 1]) translate([W / 2 + sx * btn_dx, btn_y, H - wall - 1]) cylinder(d = cap_d + 0.4, h = wall + 2);
-    // Pilot holes go on into the floor and the shelf.
-    for (sx = [-1, 1]) {
-      translate([W / 2 + sx * (bottom[0] / 2 - hole_in), bottom_y0 + hole_in, -1]) cylinder(d = pilot, h = wall + 2);
-      translate([W / 2 + sx * (carrier[0] / 2 - hole_in), top_y0 + hole_in, shelf_z - 1]) cylinder(d = pilot, h = wall + 2);
-    }
   }
   tft_posts();
-  top_bosses();
-  bottom_mounts();
+  carrier_guides(carrier[0], top_y0, carrier[1], shelf_z + wall);
+  carrier_guides(bottom[0], bottom_y0, bottom[1], wall);
   button_posts();
 }
 
@@ -168,6 +177,8 @@ module office_lid() {
     usb_mark();
   }
   cell_pocket();
+  carrier_tabs(top_y0 + carrier[1], shelf_z + wall + boss_h);
+  carrier_tabs(bottom_y0 + bottom[1], wall + boss_h);
 }
 
 // Button cap: flange under the top, stem through it, a raised letter on the stem

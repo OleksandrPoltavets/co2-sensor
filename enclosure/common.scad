@@ -100,20 +100,21 @@ module body(W, D, H, lean, shelf_z, rail = rail_h, vent_y0 = undef, slot = undef
     for (x = [wall + 4 : slot_pitch : W - wall - 4 - slot_w])
       translate([x, vy0, H - wall - 1]) cube([slot_w, D - lip - 4 - vy0, wall + 2]);
   }
-  shelf(W, D, H, lean, shelf_z, rail, slot);
+  shelf(W, D, H, lean, shelf_z, rail, slot, r, bev);
 }
 
 // Solid shelf between the chambers. It stops short of the lid's lip; the lid's rib
 // closes the gap. One slot lets a 4-pin plug through; seal it with tape after wiring.
 // slot = [x, y, dx, dy]: centre, and the half-offset of the two round ends (default:
-// in front of the carrier, running along X).
-module shelf(W, D, H, lean, shelf_z, rail = rail_h, slot = undef) {
+// in front of the carrier, running along X). The shelf reaches into the walls: a shelf
+// cut to the cavity only touches them face to face, and that left a non-manifold edge.
+module shelf(W, D, H, lean, shelf_z, rail = rail_h, slot = undef, r = 0, bev = 0) {
   s = is_undef(slot) ? [W / 2, D - lip - clear - carrier[1] - 7, 4, 0] : slot;
   assert(s[1] - s[3] - 2.5 > front_y(H, lean, shelf_z) + 1, "plug slot runs into the front");
   assert(s[0] + s[2] + 2.5 < W - wall - 1, "plug slot runs into the side");
   difference() {
     intersection() {
-      cavity(W, D, H, lean);
+      shell(W, D, H, lean, r, bev);
       translate([0, 0, shelf_z]) cube([W, D - lip - clear, wall]);
     }
     translate([s[0], s[1], shelf_z - 1])

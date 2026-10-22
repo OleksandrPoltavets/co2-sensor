@@ -351,18 +351,22 @@ Each box has two chambers:
 - Every part is held, nothing lies loose (office, revised 2026-10-13):
   - **TFT:** four posts on the inside of the front face, square to it, M2 screws through the
     board's corner holes. The board sits so the glass is centred in the front window.
-  - **Top carrier:** two 3 mm printed bosses on the shelf under its back corner holes, and two
-    3 mm rails under its side edges. Two M2 screws into the bosses. The XIAO's USB-C meets the
-    lid, and a cable pushed into it presses on the screws, not on loose plastic.
-  - **Bottom carrier:** the same on the floor of the sensor chamber, bosses under its front
-    corner holes. It sits 3 mm up, so air from the floor vents passes under it.
+  - **Top carrier:** slides in from the back on two 3 mm rails under its side edges, in
+    grooves that hold the outer 1.2 mm of each edge. The grooves are closed at the front, and
+    two tabs on the lid stop 0.2 mm behind the board's back edge. The XIAO's USB-C meets the
+    lid, and a cable pushed into it presses the board on the front stops, not on loose
+    plastic. (Screwed to bosses until 2026-10-22: a screwdriver cannot stand upright over
+    the carriers inside the box, and under the shelf there are only 32 mm.)
+  - **Bottom carrier:** the same on the floor of the sensor chamber. It sits 3 mm up, so air
+    from the floor vents passes under it.
   - **Cell:** a printed pocket on the inside of the back lid, above the XIAO: a floor, two sides
     and a low front wall, open at the top. 1 mm of room on each side; 2 mm of foam between the
     cell and the lid holds it still and leaves room to swell. The cell goes in before the lid
     closes and comes out with the lid, so its wires must be long enough to lay the lid beside
     the box. It never touches the screen. (First drawn behind the TFT;
     the 3D model showed it would hit the cable plugs on the top carrier.)
-  - **Button board:** two M2 screws into 6 mm posts under the top. Printed caps go through two
+  - **Button board:** one M2 screw into a post under the top, and two ribs (as soldered,
+    2026-10-22). It goes in before the top carrier, while a screwdriver fits under it. Printed caps go through two
     holes in the top; a flange under the top keeps each cap in. The caps carry raised letters —
     `A` left (page), `B` right (snooze) — so they differ by feel and shape, not by colour. The
     letters only tell the two apart; they do not name the action (user choice, 2026-10-22).
