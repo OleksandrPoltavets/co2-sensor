@@ -2,8 +2,9 @@
 // 2026-10-21 19:11 to 2026-10-22 03:32 the office node's timer lost exactly
 // 7 x 2^32 us (8 h 21 min). No timed job ran (sensors, uptime, screen), but network
 // traffic still woke the loop, so the API stayed up and HA showed the last values as
-// current. This restarts the node when the timer goes back, stops, or stops making
-// FreeRTOS ticks, and logs which one: the serial log on axp-rpi keeps it.
+// current. This restarts the node when the timer and the FreeRTOS tick count disagree
+// and keep disagreeing on re-reads, when the timer stops, or when ticks stop, and logs
+// which one: the serial log on axp-rpi keeps it.
 #pragma once
 
 #include <esp_rom_sys.h>
@@ -34,21 +35,53 @@ namespace co2 {
   esp_restart();
 }
 
+// The timer moved about as far as the FreeRTOS tick count, which runs from its own
+// interrupt. 1 s of slack covers ticks held back while flash writes block interrupts.
+inline bool timer_plausible(int64_t now_us, TickType_t tick, int64_t last_us,
+                            TickType_t last_tick) {
+  const int64_t expected_us =
+      static_cast<int64_t>(static_cast<TickType_t>(tick - last_tick)) * 1000000 /
+      configTICK_RATE_HZ;
+  const int64_t moved_us = now_us - last_us;
+  return moved_us >= 0 && moved_us - expected_us < 1000000 && expected_us - moved_us < 1000000;
+}
+
 // Called on every loop pass (esphome: on_loop).
 inline void clock_guard() {
   static const char *const TAG = "clock_guard";
+  static bool started = false;
   static int64_t last_us = 0;
   static int same_us_passes = 0;
   static TickType_t last_tick = 0;
   static int64_t tick_changed_us = 0;
 
-  const int64_t now_us = esp_timer_get_time();
-  const TickType_t tick = xTaskGetTickCount();
+  int64_t now_us = esp_timer_get_time();
+  TickType_t tick = xTaskGetTickCount();
 
-  if (now_us < last_us) {
-    ESP_LOGE(TAG, "Timer went back %lld us (%lld -> %lld): restarting", last_us - now_us,
-             last_us, now_us);
-    clock_guard_restart();
+  if (!started) {
+    started = true;
+    last_us = tick_changed_us = now_us;
+    last_tick = tick;
+    return;
+  }
+  // 2026-10-22: all four restarts that day were one bad read (the high 32 bits read as
+  // 0, or a value 4.18 s ahead), so read again before restarting.
+  if (!timer_plausible(now_us, tick, last_us, last_tick)) {
+    const int64_t bad_us = now_us;
+    bool good = false;
+    for (int i = 0; i < 5 && !good; i++) {
+      esp_rom_delay_us(100);
+      now_us = esp_timer_get_time();
+      tick = xTaskGetTickCount();
+      good = timer_plausible(now_us, tick, last_us, last_tick);
+    }
+    if (!good) {
+      ESP_LOGE(TAG, "Timer moved %lld us (%lld -> %lld) over %lu ticks, 5 re-reads agree: restarting",
+               bad_us - last_us, last_us, bad_us, static_cast<unsigned long>(tick - last_tick));
+      clock_guard_restart();
+    }
+    ESP_LOGW(TAG, "Bad timer read ignored: %lld us after %lld, re-read %lld", bad_us, last_us,
+             now_us);
   }
   // A loop pass takes far more than 1 us, so the same value 3 passes in a row means the
   // timer stopped.
