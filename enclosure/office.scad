@@ -33,11 +33,11 @@ window_zc = shelf_z + wall + 30;
 a = atan(lean / H);        // how far the front leans back
 
 // Buttons: 12.7 mm apart, centred, near the front of the top. The button board is
-// 11 x 4 holes, screwed through two holes drilled at the ends of its second row.
+// 12 x 4 holes, screwed through two holes drilled at the ends of its second row.
 btn_y = 22.73;             // switch centres, Y
 btn_dx = 6.35;
 bb_y = 24.0;               // button board centre, Y
-bb_hole_dx = 12.7;
+bb_hole_dx = 13.97;       // end columns of 12: an even count puts the switch centres on holes
 cap_d = 7.0;
 pilot = 1.7;               // M2 screws cut their own thread in this hole
 
