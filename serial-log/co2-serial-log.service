@@ -1,0 +1,22 @@
+# Office CO2 node's USB serial log into the journal on axp-rpi.
+# Install (from co2-sensor/ on the Mac):
+#   scp serial-log/co2-serial-log.py serial-log/co2-serial-log.service axp-rpi:
+#   ssh axp-rpi 'sudo install -D -m 755 co2-serial-log.py /opt/co2-serial-log/co2-serial-log.py &&
+#     sudo install -m 644 co2-serial-log.service /etc/systemd/system/ &&
+#     sudo systemctl daemon-reload && sudo systemctl enable --now co2-serial-log'
+# Read: ssh axp-rpi journalctl -u co2-serial-log --since today
+# Decode a crash dump on the Mac (same firmware build only):
+#   ~/.platformio/packages/toolchain-riscv32-esp@12.2.0+20230208/bin/riscv32-esp-elf-addr2line \
+#     -pfiaC -e .esphome/build/co2-office/build/firmware.elf <addresses>
+# Needs python3-serial (pyserial); axp-rpi has it.
+[Unit]
+Description=Office CO2 node USB serial log
+
+[Service]
+User=axp
+ExecStart=/usr/bin/python3 /opt/co2-serial-log/co2-serial-log.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

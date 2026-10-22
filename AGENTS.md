@@ -9,6 +9,9 @@ Two ESPHome CO2 sensors (office, bedroom). Spec: `docs/superpowers/specs/2026-10
 - The SCD41 id is `co2_ppm`: an id named `co2` hides the C++ namespace `co2::`.
 - Shared files stay in `co2/`: on `axp-server`, Device Builder shows every top-level `.yaml` as a device.
 - Remote writes to `axp-server` are operator-run commands.
+- The office node's USB serial log goes to the journal on `axp-rpi` (`serial-log/`): `ssh axp-rpi journalctl -u co2-serial-log`.
+- `co2/clock_guard.h` restarts the node when its timer goes back or stops (2026-10-21 stall); HA then shows "Reboot request from clock guard".
+- OTA from the Mac: macOS blocks the uv Python from the LAN ("No route to host"), so `esphome upload` fails. Send `firmware.ota.bin` with `/opt/homebrew/bin/python3` and `esphome.espota2.run_ota` (PYTHONPATH = the esphome uv site-packages).
 
 ## Bring-up log
 | Step | Date | Result |

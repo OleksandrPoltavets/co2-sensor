@@ -8,6 +8,9 @@ esphome:
   friendly_name: ${friendly_name}
   includes:
     - co2/co2_logic.h
+    - co2/clock_guard.h
+  on_loop:
+    - lambda: co2::clock_guard();
 
 esp32:
   board: seeed_xiao_esp32c6
