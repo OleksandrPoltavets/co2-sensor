@@ -114,7 +114,7 @@ and swapped.
   bosses, the side edges on printed rails at the same height (see Enclosure). The top carrier's
   holes are at its back edge (USB-C side), the bottom carrier's at its front edge.
 - **Button board** (office only): an 11 × 4-hole piece of proto PCB with the two tactile
-  switches, `R_a`, `R_b` and a 3-pin male header (pins down, on the back row). Each switch uses two
+  switches (legs two holes apart both ways, so the switch centres are 10.16 mm apart, on holes), `R_a`, `R_b` and a 3-pin male header (pins down, on the back row). Each switch uses two
   diagonal legs: they are on opposite sides of the contact however the switch is turned. A
   2.2 mm hole is drilled at each end of the middle row for the two screws. It screws under the top
   of the box.

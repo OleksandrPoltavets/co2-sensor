@@ -32,10 +32,11 @@ shelf_z = wall + sensor_room + 4;
 window_zc = shelf_z + wall + 30;
 a = atan(lean / H);        // how far the front leans back
 
-// Buttons: 12.7 mm apart, centred, near the front of the top. The button board is
+// Buttons: 10.16 mm apart, centred, near the front of the top. The switch legs are two holes
+// apart both ways, so each switch centre sits on a hole of the button board. The board is
 // 11 x 4 holes, screwed through two holes drilled at the ends of its second row.
 btn_y = 22.73;             // switch centres, Y
-btn_dx = 6.35;
+btn_dx = 5.08;
 bb_y = 24.0;               // button board centre, Y
 bb_hole_dx = 12.7;
 cap_d = 7.0;
@@ -132,7 +133,7 @@ module office_lid() {
 
 // Button cap: flange under the top, stem through it, a raised symbol on the stem.
 module cap(symbol) {
-  cylinder(d = cap_d + 3, h = 1);
+  cylinder(d = cap_d + 2, h = 1);   // 9 mm: the two flanges, 10.16 mm apart, stay clear
   cylinder(d = cap_d, h = 1 + wall + 1.5);
   translate([0, 0, 1 + wall + 1.5]) linear_extrude(0.6)
     if (symbol == "page") polygon([[-1.6, -2], [-1.6, 2], [2, 0]]);

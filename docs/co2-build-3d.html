@@ -838,9 +838,10 @@ function bridge(n,A,B,from){
   link(n,LB,f,PAL.gnd,'GND → 330 µF −',[BH[1],BHY,BZ],[...CAPM,BZ],'header GND','330 µF − lead (stripe)',5);
 
   // Button board: 11 × 4 holes, under the top near the front. Switch tops 1 mm under the top's inside face.
-  // Grid: columns c+2.54k (k −5..5), rows bbY ±1.27, ±3.81. Each switch uses two diagonal legs:
+  // Grid: columns c+2.54k (k −5..5), rows bbY ±1.27, ±3.81. The switch legs are two holes apart both
+  // ways, so the switch centres sit on columns ±2 (10.16 mm apart). Each switch uses two diagonal legs:
   // diagonal legs are always on opposite sides of the contact, however the switch is turned.
-  const bbW=27.94, bbD=10.16, bbY=24, bbTop=n.H-n.wall-1-5, KX=[c-6.35,c+6.35], KY=bbY-1.27;
+  const bbW=27.94, bbD=10.16, bbY=24, bbTop=n.H-n.wall-1-5, KX=[c-5.08,c+5.08], KY=bbY-1.27;
   const bcol=k=>c+P*k, brow=[bbY-3.81,bbY-1.27,bbY+1.27,bbY+3.81];
   const DN=V(0,-1,0), bbG=new THREE.Group(); scene.add(bbG); reg(bbG,f);
   protoBoard(bbW,bbD,S(n,c,bbY,bbTop-.8),bbG);
@@ -853,7 +854,7 @@ function bridge(n,A,B,from){
   const BBH=[-1,0,1].map(bcol), BBY=brow[3];
   for(const X of BBH){box(2.54,HDR,2.54,blackMat,...S(n,X,BBY,bbTop-1.6-HDR/2).toArray(),bbG); box(.64,6,.64,goldMat,...S(n,X,BBY,bbTop-1.6-HDR-3).toArray(),bbG);}
   label('Button board',S(n,c-bbW/2-4,bbY,bbTop-2),'part',f);
-  label('left: page ▸',S(n,KX[0],KY-4,bbTop+6),'part',f); label('right: snooze z',S(n,KX[1],KY-4,bbTop+6),'part',f);
+  label('left: page ▸',S(n,KX[0]-8,KY-4,bbTop+6),'part',f); label('right: snooze z',S(n,KX[1]+8,KY-4,bbTop+6),'part',f);
 
   // Flat copy of the button board on the table, in front of the box: same side up as in the box.
   AREA='buttons';
@@ -865,9 +866,9 @@ function bridge(n,A,B,from){
       reg(box(6,3.5,6,blackMat,...S(n,X,KY+dY,tz+1.75).toArray()),f); reg(cyl(1.75,1.5,mat(0x8a8f94),...S(n,X,KY+dY,tz+4.25).toArray()),f);
       label(i?'right switch: snooze':'left switch: page',S(n,X,KY+dY-7,tz+6),'part',f);
     }
-    // Legs: left switch columns −4 and −1, right switch 1 and 4; rows 0 (front) and 2.
-    const L={lf:at(bcol(-4),brow[0]),lb:at(bcol(-1),brow[2]),rf:at(bcol(4),brow[0]),rb:at(bcol(1),brow[2])};
-    for(const k of [-4,-1,1,4]) for(const r of [0,2]){pad(n,bcol(k),brow[r]+dY,tz,f); joint(n,bcol(k),brow[r]+dY,tz,f);}
+    // Legs: left switch columns −3 and −1, right switch 1 and 3; rows 0 (front) and 2.
+    const L={lf:at(bcol(-3),brow[0]),lb:at(bcol(-1),brow[2]),rf:at(bcol(3),brow[0]),rb:at(bcol(1),brow[2])};
+    for(const k of [-3,-1,1,3]) for(const r of [0,2]){pad(n,bcol(k),brow[r]+dY,tz,f); joint(n,bcol(k),brow[r]+dY,tz,f);}
     const BHt=BBH.map(X=>at(X,BBY));
     // Male header as in the box: plastic and long pins under the board, soldered on the switch side.
     for(const p of BHt){
@@ -950,7 +951,7 @@ function bridge(n,A,B,from){
     for(const [i,X] of KX.entries()){
       const h=new THREE.CylinderGeometry(3.7,3.7,.3,28); h.translate(...S(n,X,KY,H+.15).toArray()); caseMesh(h,ventMat,6);
       const cap=cyl(3.5,4.5,mat(i?0x56b4e9:0xe69f00,{roughness:.6}),...S(n,X,KY,H-wall-1+2.25).toArray()); reg(cap,7);
-      reg(cyl(5,1,mat(i?0x56b4e9:0xe69f00,{roughness:.6}),...S(n,X,KY,H-wall-.5).toArray()),7);
+      reg(cyl(4.5,1,mat(i?0x56b4e9:0xe69f00,{roughness:.6}),...S(n,X,KY,H-wall-.5).toArray()),7);
       label(i?'z':'▸',S(n,X,KY,H+5),'part',7);
     }
     for(const k of [-5,5]){const t=new THREE.CylinderGeometry(2.5,2.5,6,24); t.translate(...S(n,bcol(k),brow[1],H-wall-3).toArray()); caseMesh(t,shelfMat,6);}
@@ -971,7 +972,7 @@ const STAGES=[
   {t:'Sensors on the breadboard',d:'Solder male pins on the office XIAO, both SCD41s and the BME280 (all 6 pins). The BME280 also needs CSB to 3V3 and SDO to GND. Push the XIAO across the middle channel, USB-C to the left. Wire as shown. Run esphome run bench/sensor-check.yaml. Pass: the scan shows 0x62 and 0x76, and a CO2 line and a humidity line come every 10 s. Then swap in SCD41 #2 and run it again.',tools:'Soldering iron, 830 breadboard, male–male Dupont wires, USB-C cable.'},
   {t:'Screen on the breadboard',d:'Solder male pins on the TFT. Connect it with seven female–male wires. Run esphome run bench/tft-check.yaml. Pass: red, green and blue bars from left to right on black, a white frame on all four sides, and upright text. Then look at the back of the TFT for a pad marked BLK, LED or BL.',tools:'Female–male Dupont wires.'},
   {t:'Bedroom carriers',d:'Cut a top carrier (about 26 × 24 mm) and a bottom carrier (about 20 × 20 mm) from the proto PCB set. Solder the sockets, the headers and the links shown. Beep-test every link, and make sure 3V3 and GND do not touch. Solder male pins on the bedroom XIAO and the OLED. Plug everything in, connect the two cables, and run esphome run bedroom.yaml. The parts float where they will sit in the box.',tools:'Proto PCB, female sockets, male pins, thin wire, multimeter.'},
-  {t:'Office carriers',d:'Top carrier: the 9-row piece (28.8 mm), its cut edge at the back (USB-C side), the uncut edge with the oval pads and the two corner holes at the front. Keep both holes free. The XIAO sits half a hole right of the board centre: 14 holes across have none in the middle. Solder the two 7-pin XIAO sockets, then the front row: TFT header (7), button header (3V3, GND, D2), I²C header (4). Measure each resistor first. Each resistor stands on one hole, its top lead bent into the next: on the left the battery and USB dividers (keep the column next to the XIAO socket empty), on the right the Y2 at the board edge (collector toward the front, base in the edge column) and the 2.2 kΩ standing behind its base, its lead bridged to the base. The orange 104 disc stands at the left edge, next to the battery pair, leaning outward. The silver bars under the board are solder bridges on the back. The cell header (4-pin female, back row next to the left socket: + GND GND +) takes the cell plug on the inner pair and the XIAO BAT plug on the outer pair; an insulated wire on the back joins the two + pins. Mark the + side of the header and of each plug: a plug turned round puts + on GND. Bottom carrier: the 10-row piece (31.3 mm), its pads and corner holes at the front. The 330 µF capacitor stands in the front-left corner, in front of the SCD41 socket: + to 3V3, the − stripe to GND. Button board: an 11 × 4-hole strip, both switches, R_a and R_b lying flat across four holes each, a 3-pin header pointing down (its plastic under the board, so solder its pins on the switch side, each with a short bridge to the hole next to it), and a 2.2 mm hole drilled at each end. Beep-test. On USB only, before the cell goes on: D1 about 1.3 V, D0 about 0 V. Then run esphome run office.yaml.',tools:'Kit resistors: 3× 300 kΩ, 1× 100 kΩ, 2.2 kΩ; 104 ceramic disc, 330 µF capacitor, Y2 PNP, 2 tactile switches, 2 equal 10–100 kΩ resistors, 2.2 mm drill bit.'},
+  {t:'Office carriers',d:'Top carrier: the 9-row piece (28.8 mm), its cut edge at the back (USB-C side), the uncut edge with the oval pads and the two corner holes at the front. Keep both holes free. The XIAO sits half a hole right of the board centre: 14 holes across have none in the middle. Solder the two 7-pin XIAO sockets, then the front row: TFT header (7), button header (3V3, GND, D2), I²C header (4). Measure each resistor first. Each resistor stands on one hole, its top lead bent into the next: on the left the battery and USB dividers (keep the column next to the XIAO socket empty), on the right the Y2 at the board edge (collector toward the front, base in the edge column) and the 2.2 kΩ standing behind its base, its lead bridged to the base. The orange 104 disc stands at the left edge, next to the battery pair, leaning outward. The silver bars under the board are solder bridges on the back. The cell header (4-pin female, back row next to the left socket: + GND GND +) takes the cell plug on the inner pair and the XIAO BAT plug on the outer pair; an insulated wire on the back joins the two + pins. Mark the + side of the header and of each plug: a plug turned round puts + on GND. Bottom carrier: the 10-row piece (31.3 mm), its pads and corner holes at the front. The 330 µF capacitor stands in the front-left corner, in front of the SCD41 socket: + to 3V3, the − stripe to GND. Button board: an 11 × 4-hole strip, both switches (legs two holes apart both ways, centres four holes apart), R_a and R_b lying flat across four holes each, a 3-pin header pointing down (its plastic under the board, so solder its pins on the switch side, each with a short bridge to the hole next to it), and a 2.2 mm hole drilled at each end. Beep-test. On USB only, before the cell goes on: D1 about 1.3 V, D0 about 0 V. Then run esphome run office.yaml.',tools:'Kit resistors: 3× 300 kΩ, 1× 100 kΩ, 2.2 kΩ; 104 ceramic disc, 330 µF capacitor, Y2 PNP, 2 tactile switches, 2 equal 10–100 kΩ resistors, 2.2 mm drill bit.'},
   {t:'Print the boxes',d:'Measure the boards with calipers, and the height of the TFT glass above its board. Put the values in the .scad files, render, and print the bodies and lids in light PLA or PETG, without supports. The office body prints front face down. The lid carries the cell pocket. The two button caps print separately, symbol up.',tools:'Calipers, OpenSCAD, the A1 Mini.'},
   {t:'Into the box',d:'Office: bottom carrier on its two bosses, two M2 screws, BME280 toward the side vents. Push the 4-wire cable up through the shelf slot, then put tape over the slot. Top carrier on its rails, two M2 screws into the back bosses, USB-C to the back. TFT behind the window, four M2 screws into the posts from behind. Caps into the top holes from inside, then the button board on its two posts. Cell into the lid pocket with 2 mm foam behind it, then press the lid in. Bedroom: bottom carrier on foam tape, top carrier on its rails, OLED with two drops of hot glue.',tools:'M2 screws (6 mm), screwdriver, foam tape, tape, hot glue (bedroom).'},
 ];
