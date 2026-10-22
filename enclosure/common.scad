@@ -13,8 +13,8 @@ foot_h = 4.0;     // feet lift the floor vents off the desk
 // The XIAO plugs into female sockets on a carrier cut from a proto PCB. Each device
 // file sets `carrier` (X by Y) after measuring the cut board.
 carrier_t = 1.6;  // carrier board thickness
-socket_h = 8.5;   // female socket height
-pin_spacer = 2.5; // plastic spacer of the male pins under the XIAO
+socket_h = 9.0;   // female socket height (calipers, 2026-10-22)
+pin_spacer = 3.0; // plastic spacer of the male pins under the XIAO (calipers, 2026-10-22)
 rail_h = 2.0;     // rails lift the carrier, so its solder joints clear the shelf (office: 3.0, its bosses' height)
 
 // Outer shape: hull of a bottom slab and a top slab moved back by `lean`, so the

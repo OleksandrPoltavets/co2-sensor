@@ -172,6 +172,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
       <li>2026-10-13: a cell behind the screen ran into the cable plugs on the top carrier. The cell now stands in a pocket on the inside of the lid, above the XIAO, and never touches the screen.</li>
       <li>2026-10-13: screw bosses under the carriers lift the office shelf by 2 mm, so the office box is now 84 mm tall.</li>
       <li>2026-10-15: the TFT shimmered for 2 s in every 5 s. The SCD41's current peaks dipped 3V3 through a loose contact, and the TFT light runs straight off 3V3. A 330 µF capacitor at the SCD41 socket keeps 3V3 steady. It is 12 mm tall and fits under the shelf.</li>
+      <li>2026-10-22: calipers on the real parts. The bottom stack with the SCD41 is 25.5 mm, not about 17, so the bottom room is now 32.5 mm and the office box is 93 mm tall. The TFT glass is 3.0 mm, the switches 4.8 mm, the sockets 9.0 mm, the XIAO pin spacer 3.0 mm.</li>
     </ul>
   </section>
 </div>
@@ -332,14 +333,14 @@ function tftModel(tex){
   const g=new THREE.Group();
   const brd=new THREE.Shape([new THREE.Vector2(-31.15,-18.6),new THREE.Vector2(31.15,-18.6),new THREE.Vector2(31.15,18.6),new THREE.Vector2(-31.15,18.6)]);
   for(const [x,y] of TFT_HOLES){const h=new THREE.Path(); h.absarc(x,y,1.25,0,Math.PI*2,false); brd.holes.push(h);}
-  const bg=new THREE.ExtrudeGeometry(brd,{depth:1.6,bevelEnabled:false}); bg.translate(0,0,-3.9); g.add(new THREE.Mesh(bg,blueMat));
-  box(43.4,33.6,2.3,glassMat,TFT_GLASS_X,0,-1.15,g);
+  const bg=new THREE.ExtrudeGeometry(brd,{depth:1.6,bevelEnabled:false}); bg.translate(0,0,-4.6); g.add(new THREE.Mesh(bg,blueMat));
+  box(43.4,33.6,3,glassMat,TFT_GLASS_X,0,-1.5,g);
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(40.8,30.6),new THREE.MeshBasicMaterial({map:tex})); scr.position.set(TFT_GLASS_X,0,.02); g.add(scr);
-  box(5,16,.3,mat(0xc9a646,{roughness:.5}),29,0,-4.05,g);   // ribbon fold on the back, right end
-  TFT_PINS.forEach((_,j)=>{const y=j*P-7.62; obox(2.5,2.54,V(-28.65,y,-3.9),V(0,0,-1),blackMat,g); obox(6,.64,V(-28.65,y,-6.4),V(0,0,-1),goldMat,g);});
+  box(5,16,.3,mat(0xc9a646,{roughness:.5}),29,0,-4.75,g);   // ribbon fold on the back, right end
+  TFT_PINS.forEach((_,j)=>{const y=j*P-7.62; obox(2.5,2.54,V(-28.65,y,-4.6),V(0,0,-1),blackMat,g); obox(6,.64,V(-28.65,y,-7.1),V(0,0,-1),goldMat,g);});
   return g;
 }
-const tftPinLocal=j=>V(-28.65,j*P-7.62,-6.4);
+const tftPinLocal=j=>V(-28.65,j*P-7.62,-7.1);
 function oledModel(tex){
   const g=new THREE.Group();
   box(27.3,27.8,1.6,blueMat,0,0,-2.3,g);
@@ -536,13 +537,13 @@ label('TFT 2.0" (GMT020-02)',V(colX(16)+12,40,64),'part',3,4);
 // Office top carrier (measured 2026-10-18): cut edge at the back, pads and corner holes at the front (piece −1).
 // 14 holes across, none on the centre line, so the XIAO sits half a pitch right (xoff); its centre
 // row is 10.23 mm from the back edge (xback). The plug slot runs along Y beside the carrier's right edge.
-const OFF={key:'office',ox:-34,oz:20,W:74,D:46,H:84,lean:12,shelf_z:30,wall:2,lip:3,clear:.25,zc:62,carrier:[40.3,28.8],view:[43.4,33.6],rail:3,botz:6.6,xoff:1.27,xback:10.23,piece:-1};
+const OFF={key:'office',ox:-34,oz:20,W:74,D:46,H:93,lean:12,shelf_z:38.5,wall:2,lip:3,clear:.25,zc:70.5,carrier:[40.3,28.8],view:[43.4,33.6],rail:3,botz:6.6,xoff:1.27,xback:10.23,piece:-1};
 OFF.slot=[OFF.W/2+OFF.carrier[0]/2+4.5,OFF.D-OFF.lip-OFF.clear-OFF.carrier[1]+7,0,4];
 const BED={key:'bedroom',ox:70,oz:20,W:40,D:40,H:64,lean:0,shelf_z:28,wall:2,lip:3,clear:.25,zc:44,carrier:[26,24],view:[23,12],rail:2,botz:4.6};
 const S=(n,X,Y,Z)=>V(n.ox+X,BASE+Z,n.oz-Y);
 const frontY=(n,z)=>n.wall+n.lean*z/n.H;
 const TOPZ=n=>n.shelf_z+n.wall+n.rail+1.6; // upper face of the top carrier: shelf, rails or bosses, board 1.6
-const XIAOZ=n=>TOPZ(n)+8.5+2.5;            // XIAO board bottom: socket 8.5, pin spacer 2.5
+const XIAOZ=n=>TOPZ(n)+9+3;                // XIAO board bottom: socket 9, pin spacer 3 (calipers, 2026-10-22)
 const BOTZ=n=>n.botz;                       // upper face of the bottom carrier. Bedroom: floor 2, foam 1, board 1.6. Office: floor 2, bosses 3, board 1.6
 const HDR=2.5;                              // plastic of a male header
 const xpin=(n,name)=>{const cx=n.W/2+(n.xoff??0), cy=n.D-n.lip-n.clear-(n.xback??10.5); let i=XL.indexOf(name), x=-7.62; if(i<0){i=XR.indexOf(name); x=7.62;} return [cx+x,cy+(3-i)*P];};
@@ -550,7 +551,7 @@ const xpin=(n,name)=>{const cx=n.W/2+(n.xoff??0), cy=n.D-n.lip-n.clear-(n.xback?
 // A solder joint on the back of a board whose upper face is at z.
 function joint(n,X,Y,z,from){const m=new THREE.Mesh(new THREE.CylinderGeometry(.9,.35,.9,12),silverMat); m.position.copy(S(n,X,Y,z-1.6-.45)); scene.add(m); return reg(m,from);}
 function socketStrip(n,X,Y,count,alongY,z,from){
-  const b=box(alongY?2.54:count*P,8.5,alongY?count*P:2.54,blackMat,0,0,0); b.position.copy(S(n,X,Y,z+4.25)); reg(b,from);
+  const b=box(alongY?2.54:count*P,9,alongY?count*P:2.54,blackMat,0,0,0); b.position.copy(S(n,X,Y,z+4.5)); reg(b,from);
   for(let i=0;i<count;i++){const o=(i-(count-1)/2)*P; joint(n,alongY?X:X+o,alongY?Y+o:Y,z,from);}
   return b;
 }
@@ -620,7 +621,7 @@ function buildCase(n){
     const ty0=n.ventY0??lean+6, tl=D-lip-4-ty0; const t=new THREE.BoxGeometry(1.6,.3,tl); t.translate(...S(n,x+.8,ty0+tl/2,H+.15).toArray()); caseMesh(t,ventMat,6);
   }
   // Lid with the USB-C hole: beside the box at stage 6, pressed in at stage 7.
-  const usbZ=shelf_z+wall+n.rail+1.6+8.5+2.5+1+1.6;
+  const usbZ=shelf_z+wall+n.rail+1.6+9+3+1+1.6;
   const ld=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(W,0),new THREE.Vector2(W,H),new THREE.Vector2(0,H)]);
   ld.holes.push(slotPath(W/2+(n.xoff??0),usbZ,3.5,2.25));
   for(const [dz,from,to] of [[-30,6,6],[0,7,99]]){const lg=new THREE.ExtrudeGeometry(ld,ex(wall)); lg.applyMatrix4(M4([1,0,0,ox, 0,1,0,BASE, 0,0,-1,oz-D+dz, 0,0,0,1])); caseMesh(lg,caseMat,from,to);}
@@ -649,8 +650,8 @@ function topCarrier(n,from){
   const x=xiaoModel(); x.position.copy(S(n,cx,cy,XIAOZ(n))); scene.add(x); reg(x,from);
   label(`XIAO ESP32-C6 (${n.key})`,S(n,cx,cy+4,XIAOZ(n)+9),'part',from);
   label('Top carrier',S(n,x0+3,y0+cd-2,TOPZ(n)+2),'part',from);
-  pinLabels(XL,XL.map(p=>S(n,...xpin(n,p),TOPZ(n)+8.5).add(V(-3,0,0))),from,99,0);
-  pinLabels(XR,XR.map(p=>S(n,...xpin(n,p),TOPZ(n)+8.5).add(V(3,0,0))),from,99,0);
+  pinLabels(XL,XL.map(p=>S(n,...xpin(n,p),TOPZ(n)+9).add(V(-3,0,0))),from,99,0);
+  pinLabels(XR,XR.map(p=>S(n,...xpin(n,p),TOPZ(n)+9).add(V(3,0,0))),from,99,0);
   return {x0,y0};
 }
 function bottomCarrier(n,X0,Y0,w,d,from,strip){
@@ -687,9 +688,9 @@ AREA='bedroom';
   maleUp(n,BH.map(x=>[x,BHY]),BOTZ(n),f);
   socketStrip(n,20,SSY,4,false,BOTZ(n),f);
   pinLabels(['3V3','GND','SDA','SCL'],BH.map(x=>S(n,x,BHY-2.5,BOTZ(n)+HDR)),f,99,0);
-  const s=scdModel(-1); s.position.copy(S(n,20,SSY,BOTZ(n)+8.5+2.5)); scene.add(s); reg(s,f);
+  const s=scdModel(-1); s.position.copy(S(n,20,SSY,BOTZ(n)+9+2.5)); scene.add(s); reg(s,f);
   label('SCD41 #2',S(n,20,SSY+15,BOTZ(n)+22),'part',f);
-  pinLabels(SCD_CAR,SCD_CAR.map((_,j)=>S(n,SS[j],SSY-2.5,BOTZ(n)+8.5)),f,99,0);
+  pinLabels(SCD_CAR,SCD_CAR.map((_,j)=>S(n,SS[j],SSY-2.5,BOTZ(n)+9)),f,99,0);
   const B='Bedroom: bottom carrier';
   [['3V3','VCC',PAL.v33],['GND','GND',PAL.gnd],['SDA','SDA',PAL.SDA],['SCL','SCL',PAL.SCL]].forEach(([h,p,c],j)=>
     link(n,B,f,c,`${h} → SCD41 ${p}`,[BH[j],BHY,BOTZ(n)],[SS[SCD_CAR.indexOf(p)],SSY,BOTZ(n)],'header '+h,'SCD41 socket '+p,3+j));
@@ -755,7 +756,7 @@ function bridge(n,A,B,from){
   // into the outer pair. Both + pins are the cell + point: the top of the 293.6k.
   const CP=G(-6,2), CH=[G(-4,3),G(-5,3),G(-6,3),G(-7,3)];
   socketStrip(n,(CH[0][0]+CH[3][0])/2,CH[0][1],4,false,Z,f);
-  pinLabels(['+','GND','GND','+'],CH.map(p=>S(n,p[0],p[1]+2.5,Z+8.5)),f,99,0);
+  pinLabels(['+','GND','GND','+'],CH.map(p=>S(n,p[0],p[1]+2.5,Z+9)),f,99,0);
   label('Cell header',S(n,...G(-5.5,5),Z+11),'part',f);
   standingResistor(n,G(-6,2),G(-6,1),R300,f);   // R_bt 300 kΩ: cell + → D0
   standingResistor(n,G(-6,0),G(-6,-1),R300,f);  // R_bb 300 kΩ: D0 → GND
@@ -818,8 +819,8 @@ function bridge(n,A,B,from){
   const s=scdModel(-1); s.position.copy(S(n,(SS[0]+SS[3])/2,SY,BZ+11)); scene.add(s); reg(s,f);
   const b=bmeModel(-1); b.position.copy(S(n,(BS[0]+BS[5])/2,SY,BZ+11)); scene.add(b); reg(b,f);
   label('SCD41 #1',S(n,(SS[0]+SS[3])/2,SY+15,BZ+22),'part',f); label('BME280',S(n,(BS[0]+BS[5])/2,SY+8,BZ+16),'part',f);
-  pinLabels(SCD_CAR,SS.map(x=>S(n,x,SY-2.5,BZ+8.5)),f,99,0);
-  pinLabels(BME_CAR,BS.map(x=>S(n,x,SY-2.5,BZ+8.5)),f,99,0);
+  pinLabels(SCD_CAR,SS.map(x=>S(n,x,SY-2.5,BZ+9)),f,99,0);
+  pinLabels(BME_CAR,BS.map(x=>S(n,x,SY-2.5,BZ+9)),f,99,0);
   const LB='Office: bottom carrier';
   [['3V3','VCC',PAL.v33],['GND','GND',PAL.gnd],['SDA','SDA',PAL.SDA],['SCL','SCL',PAL.SCL]].forEach(([h,p,col],j)=>{
     link(n,LB,f,col,`${h} → SCD41 ${p}`,[BH[j],BHY,BZ],[SS[SCD_CAR.indexOf(p)],SY,BZ],'header '+h,'SCD41 socket '+p,3+j);
@@ -843,13 +844,13 @@ function bridge(n,A,B,from){
   // three between. Each switch uses two diagonal legs: they are always on opposite sides of the
   // contact, however the switch is turned. One M2 screw in the middle of the front row (the end
   // columns are too close to the switches for a post); two ribs on the free end columns stop it tilting.
-  const bbW=27.94, bbD=10.16, bbY=24, bbTop=n.H-n.wall-1-5, KX=[c-7.62,c+7.62], KY=bbY-1.27;
+  const bbW=27.94, bbD=10.16, bbY=24, bbTop=n.H-n.wall-1-4.8, KX=[c-7.62,c+7.62], KY=bbY-1.27;
   const bcol=k=>c+P*k, brow=[bbY-3.81,bbY-1.27,bbY+1.27,bbY+3.81];
   const DN=V(0,-1,0), bbG=new THREE.Group(); scene.add(bbG); reg(bbG,f);
   protoBoard(bbW,bbD,S(n,c,bbY,bbTop-.8),bbG);
   for(const X of KX){
     box(6,3.5,6,blackMat,...S(n,X,KY,bbTop+1.75).toArray(),bbG);
-    cyl(1.75,1.5,mat(0x8a8f94),...S(n,X,KY,bbTop+4.25).toArray(),bbG);
+    cyl(1.75,1.3,mat(0x8a8f94),...S(n,X,KY,bbTop+4.15).toArray(),bbG);
   }
   cyl(1.1,.3,mat(0x111111),...S(n,c,brow[0],bbTop+.15).toArray(),bbG);
   // Header pins point down, toward the top carrier: back row, middle three columns.
@@ -919,7 +920,7 @@ function bridge(n,A,B,from){
   TFT_PINS.forEach((p,j)=>wire({id:'offt'+p,name:`TFT cable ${p}`,group:'Office: cables',from:f,color:TC[j],
     a:hdrTop(n,TH[j],HY,Z),b:end(tp(j),back,'f'),lift:4,ea:'TFT header '+p,eb:'TFT '+p}));
   // TFT screws from the back (stage 7).
-  for(const [x,y] of TFT_HOLES){const sc=cyl(1.9,1.3,silverMat,0,0,0,g); sc.rotation.x=Math.PI/2; sc.position.set(x,y,-4.55); reg(sc,7);}
+  for(const [x,y] of TFT_HOLES){const sc=cyl(1.9,1.3,silverMat,0,0,0,g); sc.rotation.x=Math.PI/2; sc.position.set(x,y,-5.25); reg(sc,7);}
   // The cell stands in a pocket on the inside of the back lid, above the XIAO.
   const cellZ=n.H-n.wall-15.8, cellY=n.D-2-2.75;   // cell top 4.3 mm under the top; 2 mm foam between cell and lid
   const cell=cellModel(); cell.position.copy(S(n,c,cellY,cellZ)); scene.add(cell); reg(cell,f);
@@ -927,7 +928,7 @@ function bridge(n,A,B,from){
   const ce=y=>S(n,c-15.5,cellY,cellZ+y), out=V(-1,0,0);
   // Two 2-pin plugs on the cell header (photo 2026-10-18). The cell plug has straight pins;
   // the XIAO plug's pins are bent 90° so its wires run forward over the resistors.
-  const plugZ=Z+8.5+HDR, FWD=V(0,0,1);
+  const plugZ=Z+9+HDR, FWD=V(0,0,1);
   for(const p of CH) reg(box(2.54,HDR,2.54,blackMat,...S(n,p[0],p[1],plugZ-HDR/2).toArray()),f);
   for(const p of CH.slice(0,2)) reg(box(.64,3,.64,goldMat,...S(n,p[0],p[1],plugZ+1.5).toArray()),f);
   for(const p of CH.slice(2)) reg(box(.64,.64,3,goldMat,...S(n,p[0],p[1]-1.5,plugZ+.5).toArray()),f);
@@ -951,7 +952,7 @@ function bridge(n,A,B,from){
     for(const [X,Y] of BCH){const t=new THREE.CylinderGeometry(2.5,2.5,3,24); t.translate(...S(n,X,Y,wall+1.5).toArray()); caseMesh(t,shelfMat,6);}
     for(const X of [bx0,bx0+bw-1.2]){const r=new THREE.BoxGeometry(1.2,3,bd-6); r.translate(...S(n,X+.6,by0+6+(bd-6)/2,wall+1.5).toArray()); caseMesh(r,shelfMat,6);}
     // TFT posts: 0.3 mm longer than the glass is thick, so the glass never presses on the wall.
-    for(const [x,y] of TFT_HOLES){const t=new THREE.CylinderGeometry(2.5,2.5,2.6,24); t.rotateX(Math.PI/2); t.translate(x,y,-1.0); caseMesh(t,shelfMat,6,99,g);}
+    for(const [x,y] of TFT_HOLES){const t=new THREE.CylinderGeometry(2.5,2.5,3.3,24); t.rotateX(Math.PI/2); t.translate(x,y,-1.35); caseMesh(t,shelfMat,6,99,g);}
     // Button holes and caps (caps from stage 7), posts for the button board.
     for(const [i,X] of KX.entries()){
       const h=new THREE.CylinderGeometry(3.7,3.7,.3,28); h.translate(...S(n,X,KY,H+.15).toArray()); caseMesh(h,ventMat,6);
@@ -959,8 +960,8 @@ function bridge(n,A,B,from){
       reg(cyl(5,1,mat(i?0x56b4e9:0xe69f00,{roughness:.6}),...S(n,X,KY,H-wall-.5).toArray()),7);
       label(i?'z':'▸',S(n,X,KY,H+5),'part',7);
     }
-    {const t=new THREE.CylinderGeometry(2.5,2.5,6,24); t.translate(...S(n,c,brow[0],H-wall-3).toArray()); caseMesh(t,shelfMat,6);}
-    for(const s of [-1,1]){const r=new THREE.BoxGeometry(1.2,6,7.6); r.translate(...S(n,c+s*13,bbY-1.27,H-wall-3).toArray()); caseMesh(r,shelfMat,6);}
+    {const t=new THREE.CylinderGeometry(2.5,2.5,5.8,24); t.translate(...S(n,c,brow[0],H-wall-2.9).toArray()); caseMesh(t,shelfMat,6);}
+    for(const s of [-1,1]){const r=new THREE.BoxGeometry(1.2,5.8,7.6); r.translate(...S(n,c+s*13,bbY-1.27,H-wall-2.9).toArray()); caseMesh(r,shelfMat,6);}
     // Cell pocket on the lid: floor, two sides and a front wall; open at the top. Moves with the lid.
     const pk=(dz,from,to)=>{
       const parts=[[35.4,1.2,9.9,c,D-4.95,cellZ-13.1],[1.2,24,9.9,c-17.1,D-4.95,cellZ-.5],[1.2,24,9.9,c+17.1,D-4.95,cellZ-.5],[35.4,16,1.2,c,D-9.3,cellZ-4.5]];

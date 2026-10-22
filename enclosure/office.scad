@@ -12,9 +12,9 @@ tft_view = [43.4, 33.6];   // TFT glass in landscape, X by Z
 tft_board = [62.3, 37.2];  // TFT board in landscape, X by Z
 tft_shift = 2.25;          // the glass sits this far toward the pins, so the board moves to the ribbon side
 tft_holes = [57.5, 27.8];  // TFT hole centres, X by Z, taken as centred on the board
-glass_h = 2.3;             // ESTIMATE: glass above the board's front face
-switch_h = 5.0;            // ESTIMATE: tactile switch, board to the top of its actuator
-sensor_room = 24;          // floor to the top of the tallest sensor (bosses 3 + carrier + socket + SCD41), plus air
+glass_h = 3.0;             // glass above the board's front face (calipers, 2026-10-22)
+switch_h = 4.8;            // tactile switch, board to the top of its actuator (calipers, 2026-10-22)
+sensor_room = 32.5;        // bosses 3 + stack 25.5 (table to the top of the SCD41, calipers 2026-10-22) + air 4
 // Carriers: one PY-4cm×6cm board (20 × 14 holes, 5.87 mm ends) snapped through hole row K,
 // 2026-10-18. Sizes measured with calipers after the cut.
 carrier = [40.3, 28.8];    // top carrier (9 hole rows), X by Y. Cut edge at the back, pads and corner holes at the front
@@ -25,7 +25,7 @@ bottom_y0 = 10;            // bottom carrier's front edge
 
 W = 74;
 D = 46;
-H = 84;
+H = 93;
 lean = 12;
 boss_h = 3.0;              // bosses and rails under both carriers
 shelf_z = wall + sensor_room + 4;
