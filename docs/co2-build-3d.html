@@ -160,7 +160,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
       <li>The <code>BAT+</code> and <code>BAT−</code> pads under the XIAO are drawn at a guessed spot. Find them on your board.</li>
       <li>The TFT is drawn from calipers (2026-10-13). The OLED and sensor boards are estimates until the caliper step (stage 6).</li>
       <li>The resistors and the 104 disc stand on the top side of the top carrier. On the button board the resistors lie flat, so they stay lower than the switches.</li>
-      <li>The boxes have no lid lip and plain vent stripes. The real shapes are in <code>enclosure/*.scad</code>.</li>
+      <li>The boxes have no lid lip and plain vent stripes. The office box shows its rounded edges and front vents, but not its bevels (front edge, screen window, lid edge) or the USB-C mark on the lid. Its rubber feet are drawn 4 mm tall. The real shapes are in <code>enclosure/*.scad</code>.</li>
     </ul>
   </section>
   <section>
@@ -173,6 +173,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
       <li>2026-10-13: screw bosses under the carriers lift the office shelf by 2 mm, so the office box is now 84 mm tall.</li>
       <li>2026-10-15: the TFT shimmered for 2 s in every 5 s. The SCD41's current peaks dipped 3V3 through a loose contact, and the TFT light runs straight off 3V3. A 330 µF capacitor at the SCD41 socket keeps 3V3 steady. It is 12 mm tall and fits under the shelf.</li>
       <li>2026-10-22: calipers on the real parts. The bottom stack with the SCD41 is 25.5 mm, not about 17, so the bottom room is now 32.5 mm and the office box is 93 mm tall. The TFT glass is 3.0 mm, the switches 4.8 mm, the sockets 9.0 mm, the XIAO pin spacer 3.0 mm.</li>
+      <li>2026-10-22: a softer office box. The long edges are rounded (5 mm), the front face and the screen window have 45° bevels, and vents under the screen bring more air to the sensors. The printed feet are gone: rubber feet go on four flat pads in the corners, which keep the floor vents 3–5 mm off the desk. The buttons read A (page) and B (snooze), and the lid has a USB-C mark.</li>
     </ul>
   </section>
 </div>
@@ -537,7 +538,7 @@ label('TFT 2.0" (GMT020-02)',V(colX(16)+12,40,64),'part',3,4);
 // Office top carrier (measured 2026-10-18): cut edge at the back, pads and corner holes at the front (piece −1).
 // 14 holes across, none on the centre line, so the XIAO sits half a pitch right (xoff); its centre
 // row is 10.23 mm from the back edge (xback). The plug slot runs along Y beside the carrier's right edge.
-const OFF={key:'office',ox:-34,oz:20,W:74,D:46,H:93,lean:12,shelf_z:38.5,wall:2,lip:3,clear:.25,zc:70.5,carrier:[40.3,28.8],view:[43.4,33.6],rail:3,botz:6.6,xoff:1.27,xback:10.23,piece:-1};
+const OFF={key:'office',ox:-34,oz:20,W:74,D:46,H:93,lean:12,shelf_z:38.5,wall:2,lip:3,clear:.25,zc:70.5,carrier:[40.3,28.8],view:[43.4,33.6],rail:3,botz:6.6,xoff:1.27,xback:10.23,piece:-1,r:5,pads:[[12,10],[62,10],[12,36],[62,36]],pad:7};
 OFF.slot=[OFF.W/2+OFF.carrier[0]/2+4.5,OFF.D-OFF.lip-OFF.clear-OFF.carrier[1]+7,0,4];
 const BED={key:'bedroom',ox:70,oz:20,W:40,D:40,H:64,lean:0,shelf_z:28,wall:2,lip:3,clear:.25,zc:44,carrier:[26,24],view:[23,12],rail:2,botz:4.6};
 const S=(n,X,Y,Z)=>V(n.ox+X,BASE+Z,n.oz-Y);
@@ -591,21 +592,36 @@ function caseMesh(geo,m,from,to=99,parent=scene){
 const M4=(a)=>new THREE.Matrix4().set(...a);
 function slotPathV(cx,cy,half,r){const p=new THREE.Path(); p.moveTo(cx+r,cy-half); p.lineTo(cx+r,cy+half); p.absarc(cx,cy+half,r,0,Math.PI,false); p.lineTo(cx-r,cy-half); p.absarc(cx,cy-half,r,Math.PI,Math.PI*2,false); return p;}
 function slotPath(cx,cy,half,r){const p=new THREE.Path(); p.moveTo(cx-half,cy-r); p.lineTo(cx+half,cy-r); p.absarc(cx+half,cy,r,-Math.PI/2,Math.PI/2,false); p.lineTo(cx-half,cy+r); p.absarc(cx-half,cy,r,Math.PI/2,Math.PI*1.5,false); return p;}
+// A rounded rectangle from (x0,y0), w by h, corner radius r: a Shape, or a Path for a hole.
+function rrect(C,x0,y0,w,h,r){const p=new C(); p.moveTo(x0+r,y0); p.lineTo(x0+w-r,y0); p.absarc(x0+w-r,y0+r,r,-Math.PI/2,0,false); p.lineTo(x0+w,y0+h-r); p.absarc(x0+w-r,y0+h-r,r,0,Math.PI/2,false); p.lineTo(x0+r,y0+h); p.absarc(x0+r,y0+h-r,r,Math.PI/2,Math.PI,false); p.lineTo(x0,y0+r); p.absarc(x0+r,y0+r,r,Math.PI,Math.PI*1.5,false); return p;}
 function buildCase(n){
   const {W,D,H,lean,shelf_z,wall,lip,clear,ox,oz}=n, ex=d=>({depth:d,bevelEnabled:false});
-  // Side walls: the side profile, extruded along X.
-  const side=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(D,0),new THREE.Vector2(D,H),new THREE.Vector2(lean,H)]);
-  for(const X0 of [0,W-wall]){const g=new THREE.ExtrudeGeometry(side,ex(wall)); g.applyMatrix4(M4([0,0,1,ox+X0, 0,1,0,BASE, -1,0,0,oz, 0,0,0,1])); caseMesh(g,caseMat,6);}
-  // Floor and top.
-  const fl=new THREE.BoxGeometry(W,wall,D); fl.translate(...S(n,W/2,D/2,wall/2).toArray()); caseMesh(fl,caseMat,6);
-  const tp=new THREE.BoxGeometry(W,wall,D-lean); tp.translate(...S(n,W/2,(lean+D)/2,H-wall/2).toArray()); caseMesh(tp,caseMat,6);
-  for(const [X,Y] of [[wall+4,wall+4],[W-wall-4,wall+4],[wall+4,D-6],[W-wall-4,D-6]]){const f=new THREE.CylinderGeometry(3,3,BASE,20); f.translate(ox+X,BASE/2,oz-Y); caseMesh(f,caseMat,6);}
-  // Front: a plate along the slope, with the screen window.
+  if(n.r){
+    // Office (2026-10-22): sides, floor and top as one tube with rounded long edges; its
+    // front end follows the leaning face.
+    const tube=rrect(THREE.Shape,0,0,W,H,n.r); tube.holes.push(rrect(THREE.Path,wall,wall,W-2*wall,H-2*wall,n.r-wall));
+    const tg=new THREE.ExtrudeGeometry(tube,{depth:D,bevelEnabled:false,curveSegments:10}), pos=tg.attributes.position;
+    for(let i=0;i<pos.count;i++) if(pos.getZ(i)<.001) pos.setZ(i,lean*pos.getY(i)/H);
+    tg.applyMatrix4(M4([1,0,0,ox, 0,1,0,BASE, 0,0,-1,oz, 0,0,0,1])); tg.computeVertexNormals(); caseMesh(tg,caseMat,6);
+    // Rubber feet glued on the flat pads (stage 7).
+    const rub=mat(0x2a2a2a,{roughness:.9});
+    for(const [X,Y] of n.pads) reg(cyl(5.75,BASE,rub,...V(ox+X,BASE/2,oz-Y).toArray()),7);
+  }else{
+    // Side walls: the side profile, extruded along X.
+    const side=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(D,0),new THREE.Vector2(D,H),new THREE.Vector2(lean,H)]);
+    for(const X0 of [0,W-wall]){const g=new THREE.ExtrudeGeometry(side,ex(wall)); g.applyMatrix4(M4([0,0,1,ox+X0, 0,1,0,BASE, -1,0,0,oz, 0,0,0,1])); caseMesh(g,caseMat,6);}
+    // Floor and top.
+    const fl=new THREE.BoxGeometry(W,wall,D); fl.translate(...S(n,W/2,D/2,wall/2).toArray()); caseMesh(fl,caseMat,6);
+    const tp=new THREE.BoxGeometry(W,wall,D-lean); tp.translate(...S(n,W/2,(lean+D)/2,H-wall/2).toArray()); caseMesh(tp,caseMat,6);
+    for(const [X,Y] of [[wall+4,wall+4],[W-wall-4,wall+4],[wall+4,D-6],[W-wall-4,D-6]]){const f=new THREE.CylinderGeometry(3,3,BASE,20); f.translate(ox+X,BASE/2,oz-Y); caseMesh(f,caseMat,6);}
+  }
+  // Front: a plate along the slope, with the screen window (office: rounded, with vents below the shelf).
   const L=Math.hypot(H,lean), [ww,wh]=n.view;
-  const fr=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(W,0),new THREE.Vector2(W,L),new THREE.Vector2(0,L)]);
+  const fr=n.r?rrect(THREE.Shape,0,0,W,L,n.r):new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(W,0),new THREE.Vector2(W,L),new THREE.Vector2(0,L)]);
   const zc=n.zc*L/H, wl=wh*L/H;
   const win=new THREE.Path([new THREE.Vector2(W/2-ww/2,zc-wl/2),new THREE.Vector2(W/2+ww/2,zc-wl/2),new THREE.Vector2(W/2+ww/2,zc+wl/2),new THREE.Vector2(W/2-ww/2,zc+wl/2)]);
   fr.holes.push(win);
+  if(n.r){const v0=Math.max(wall+3,n.r+1)*L/H, v1=(shelf_z-3)*L/H; for(let x=Math.max(n.r,wall)+4; x<=W-Math.max(n.r,wall)-4-1.6; x+=3.6) fr.holes.push(slotPathV(x+.8,(v0+v1)/2,(v1-v0)/2-.8,.8));}
   const fg=new THREE.ExtrudeGeometry(fr,ex(wall)); fg.applyMatrix4(M4([1,0,0,ox, 0,H/L,-lean/L,BASE, 0,-lean/L,-H/L,oz, 0,0,0,1])); caseMesh(fg,caseMat,6);
   // Shelf with the plug slot, and the two rails for the top carrier.
   const y0=frontY(n,shelf_z+wall), y1=D-lip-clear, sl=n.slot??[W/2,D-lip-clear-n.carrier[1]-7,4,0];
@@ -617,12 +633,15 @@ function buildCase(n){
   // Vent stripes: both sides of the sensor chamber, the floor and the top.
   for(let y=frontY(n,shelf_z)+4; y<=D-lip-6; y+=3.6) for(const X of [-.15,W+.15]){const v=new THREE.BoxGeometry(.3,shelf_z-wall-6,1.6); v.translate(...S(n,X,y+.8,wall+3+(shelf_z-wall-6)/2).toArray()); caseMesh(v,ventMat,6);}
   for(let x=wall+4; x<=W-wall-4-1.6; x+=3.6){
-    const v=new THREE.BoxGeometry(1.6,.3,D-wall-14); v.translate(...S(n,x+.8,frontY(n,0)+4+(D-wall-14)/2,-.15).toArray()); caseMesh(v,ventMat,6);
+    // Floor vents; a slot that runs into a foot pad stops short of it.
+    let fy0=frontY(n,0)+4, fy1=fy0+D-wall-14; const hit=(n.pads??[]).filter(p=>Math.abs(x+.8-p[0])<n.pad+.8).map(p=>p[1]);
+    if(hit.length){fy0=Math.max(fy0,Math.min(...hit)+n.pad); fy1=Math.min(fy1,Math.max(...hit)-n.pad);}
+    if(fy1>fy0){const v=new THREE.BoxGeometry(1.6,.3,fy1-fy0); v.translate(...S(n,x+.8,(fy0+fy1)/2,-.15).toArray()); caseMesh(v,ventMat,6);}
     const ty0=n.ventY0??lean+6, tl=D-lip-4-ty0; const t=new THREE.BoxGeometry(1.6,.3,tl); t.translate(...S(n,x+.8,ty0+tl/2,H+.15).toArray()); caseMesh(t,ventMat,6);
   }
   // Lid with the USB-C hole: beside the box at stage 6, pressed in at stage 7.
   const usbZ=shelf_z+wall+n.rail+1.6+9+3+1+1.6;
-  const ld=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(W,0),new THREE.Vector2(W,H),new THREE.Vector2(0,H)]);
+  const ld=n.r?rrect(THREE.Shape,0,0,W,H,n.r):new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(W,0),new THREE.Vector2(W,H),new THREE.Vector2(0,H)]);
   ld.holes.push(slotPath(W/2+(n.xoff??0),usbZ,3.5,2.25));
   for(const [dz,from,to] of [[-30,6,6],[0,7,99]]){const lg=new THREE.ExtrudeGeometry(ld,ex(wall)); lg.applyMatrix4(M4([1,0,0,ox, 0,1,0,BASE, 0,0,-1,oz-D+dz, 0,0,0,1])); caseMesh(lg,caseMat,from,to);}
   // Tape over the slot, after the cable is through (stage 7).
@@ -857,7 +876,7 @@ function bridge(n,A,B,from){
   const BBH=[-1,0,1].map(bcol), BBY=brow[3];
   for(const X of BBH){box(2.54,HDR,2.54,blackMat,...S(n,X,BBY,bbTop-1.6-HDR/2).toArray(),bbG); box(.64,6,.64,goldMat,...S(n,X,BBY,bbTop-1.6-HDR-3).toArray(),bbG);}
   label('Button board',S(n,c-bbW/2-4,bbY,bbTop-2),'part',f);
-  label('left: page ▸',S(n,KX[0],KY-4,bbTop+6),'part',f); label('right: snooze z',S(n,KX[1],KY-4,bbTop+6),'part',f);
+  label('left: A, page',S(n,KX[0],KY-4,bbTop+6),'part',f); label('right: B, snooze',S(n,KX[1],KY-4,bbTop+6),'part',f);
 
   // Flat copy of the button board on the table, in front of the box: same side up as in the box.
   AREA='buttons';
@@ -958,7 +977,7 @@ function bridge(n,A,B,from){
       const h=new THREE.CylinderGeometry(3.7,3.7,.3,28); h.translate(...S(n,X,KY,H+.15).toArray()); caseMesh(h,ventMat,6);
       const cap=cyl(3.5,4.5,mat(i?0x56b4e9:0xe69f00,{roughness:.6}),...S(n,X,KY,H-wall-1+2.25).toArray()); reg(cap,7);
       reg(cyl(5,1,mat(i?0x56b4e9:0xe69f00,{roughness:.6}),...S(n,X,KY,H-wall-.5).toArray()),7);
-      label(i?'z':'▸',S(n,X,KY,H+5),'part',7);
+      label(i?'B':'A',S(n,X,KY,H+5),'part',7);
     }
     {const t=new THREE.CylinderGeometry(2.5,2.5,5.8,24); t.translate(...S(n,c,brow[0],H-wall-2.9).toArray()); caseMesh(t,shelfMat,6);}
     for(const s of [-1,1]){const r=new THREE.BoxGeometry(1.2,5.8,7.6); r.translate(...S(n,c+s*13,bbY-1.27,H-wall-2.9).toArray()); caseMesh(r,shelfMat,6);}

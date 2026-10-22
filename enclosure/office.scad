@@ -31,6 +31,14 @@ boss_h = 3.0;              // bosses and rails under both carriers
 shelf_z = wall + sensor_room + 4;
 window_zc = shelf_z + wall + 30;
 a = atan(lean / H);        // how far the front leans back
+// Look (2026-10-22): rounded long edges, a bevel round the front face and the window,
+// no printed feet but flat pads for glued rubber feet (round 11.5 × 3 or square, up to
+// 12 mm across), front vents under the screen.
+round_r = 5;               // the four long edges, and the lid's corners
+front_bev = 1.5;           // 45° bevel round the front face
+window_bev = 2;            // 45° bevel round the screen window
+lid_bev = 1;               // 45° bevel on the lid's outer edge
+pad_xy = [for (x = [12, W - 12], y = [10, D - 10]) [x, y]];   // rubber foot centres
 
 // Buttons: 15.24 mm apart, centred, near the front of the top. The button board is 11 x 4
 // holes, as soldered 2026-10-22: switch legs two holes apart both ways, one free column at each
@@ -54,6 +62,7 @@ assert(window_zc + tft_view[1] / 2 < H - wall - 2, "window runs into the top");
 assert(W / 2 + tft_shift + tft_board[0] / 2 <= W - wall - 1, "TFT board hits the right wall");
 assert(W / 2 + tft_shift - tft_board[0] / 2 >= wall + 1, "TFT board hits the left wall");
 assert(window_zc + tft_board[1] / 2 <= H - wall, "TFT board hits the top");
+assert(window_zc + tft_view[1] / 2 + window_bev < H - front_bev - 1, "window bevel runs into the top edge");
 assert(window_zc - tft_board[1] / 2 >= shelf_z + wall, "TFT board hits the shelf");
 assert(pocket_z + 1.2 + 1 + cell[1] <= H - wall - 2, "cell pocket runs into the top");
 
@@ -101,8 +110,9 @@ module office_body() {
     // Plug slot beside the top carrier's right edge, running along Y: in front of the
     // carrier there is no room left between the deeper carrier and the front.
     body(W, D, H, lean, shelf_z, rail = boss_h, vent_y0 = bb_y + 7,
-         slot = [W / 2 + carrier[0] / 2 + 4.5, top_y0 + 7, 0, 4]);
-    front_window(W, H, lean, window_zc, tft_view[0], tft_view[1]);
+         slot = [W / 2 + carrier[0] / 2 + 4.5, top_y0 + 7, 0, 4],
+         r = round_r, bev = front_bev, pads = pad_xy, front_vents = true);
+    front_window(W, H, lean, window_zc, tft_view[0], tft_view[1], bev = window_bev);
     for (sx = [-1, 1]) translate([W / 2 + sx * btn_dx, btn_y, H - wall - 1]) cylinder(d = cap_d + 0.4, h = wall + 2);
     // Pilot holes go on into the floor and the shelf.
     for (sx = [-1, 1]) {
@@ -129,27 +139,53 @@ module cell_pocket() {
   }
 }
 
+// USB mark under the port, cut 0.6 mm into the lid's outer face: the USB symbol, then
+// "USB-C". Seen from behind, the box's +X is on the left, so the mark is turned to read
+// from outside.
+usb_z = usb_top - 1.6;
+module usb_symbol() {
+  s = 0.8;
+  translate([-5, 0]) circle(d = 2.2);
+  translate([-5, -s / 2]) square([10, s]);
+  polygon([[5, -1.4], [5, 1.4], [7, 0]]);
+  hull() { translate([-1.5, 0]) circle(d = s); translate([0.5, 2.5]) circle(d = s); }
+  hull() { translate([0.5, 2.5]) circle(d = s); translate([3, 2.5]) circle(d = s); }
+  translate([3, 1.6]) square(1.8);
+  hull() { translate([0.5, 0]) circle(d = s); translate([2.5, -2.5]) circle(d = s); }
+  hull() { translate([2.5, -2.5]) circle(d = s); translate([4.5, -2.5]) circle(d = s); }
+  translate([4.8, -2.5]) circle(d = 1.8);
+}
+module usb_mark() {
+  translate([W / 2 + xiao_dx, wall - 0.6, 0]) rotate([90, 0, 180]) linear_extrude(1) {
+    translate([-0.5, usb_z - 7.5]) usb_symbol();
+    translate([0, usb_z - 13]) text("USB-C", size = 3.5, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
+  }
+}
+
 module office_lid() {
-  back_lid(W, H, shelf_z, rail = boss_h, usb_dx = xiao_dx);
+  difference() {
+    back_lid(W, H, shelf_z, rail = boss_h, usb_dx = xiao_dx, r = round_r, bev = lid_bev);
+    usb_mark();
+  }
   cell_pocket();
 }
 
-// Button cap: flange under the top, stem through it, a raised symbol on the stem.
-module cap(symbol) {
+// Button cap: flange under the top, stem through it, a raised letter on the stem
+// (A: page, B: snooze). The letters only tell the two apart.
+module cap(letter) {
   cylinder(d = cap_d + 3, h = 1);
   cylinder(d = cap_d, h = 1 + wall + 1.5);
-  translate([0, 0, 1 + wall + 1.5]) linear_extrude(0.6)
-    if (symbol == "page") polygon([[-1.6, -2], [-1.6, 2], [2, 0]]);
-    else text("z", size = 4.5, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
+  translate([0, 0, 1 + wall + 1.5]) linear_extrude(0.5)
+    text(letter, size = 4, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
 }
 
 // The body prints front face down: the posts and the shelf grow straight up.
 if (part == "body") rotate([90 + a, 0, 0]) office_body();
 // The lid prints on its outer face; the pocket grows straight up from it.
 if (part == "lid") rotate([-90, 0, 0]) office_lid();
-if (part == "cap") { cap("page"); translate([cap_d + 6, 0, 0]) cap("snooze"); }
+if (part == "cap") { cap("A"); translate([cap_d + 6, 0, 0]) cap("B"); }
 if (part == "all") {
   office_body();
   translate([0, D, 0]) office_lid();
-  for (sx = [-1, 1]) translate([W / 2 + sx * btn_dx, btn_y, H - wall - 1]) cap(sx < 0 ? "page" : "snooze");
+  for (sx = [-1, 1]) translate([W / 2 + sx * btn_dx, btn_y, H - wall - 1]) cap(sx < 0 ? "A" : "B");
 }

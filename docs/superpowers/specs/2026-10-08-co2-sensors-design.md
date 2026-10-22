@@ -335,8 +335,16 @@ Each box has two chambers:
 ```
 
 - The BME280 sits nearest the intake vents; the SCD41 also self-heats.
-- Office: desk box, **74 W × 46 D × 84 H mm**, TFT on the front tilted back 12 mm over the height,
+- Office: desk box, **74 W × 46 D × 93 H mm**, TFT on the front tilted back 12 mm over the height,
   cell in a pocket on the lid, two buttons on the top near the front, USB-C hole at the back.
+  (93 mm since 2026-10-22: the measured sensor stack is 25.5 mm, not about 17, so the sensor
+  chamber is 32.5 mm.)
+- Office look (2026-10-22): the four long edges rounded 5 mm, the lid's corners to match; a
+  45° bevel round the front face (1.5 mm) and round the screen window (2 mm), so the screen
+  reads bigger; vents in the front face of the sensor chamber, under the screen. No printed
+  feet: four flat 14 × 14 mm pads in the floor's corners, kept clear of floor vents, take glued
+  rubber feet (round 11.5 × 3 mm or square, 3–5 mm tall), which keep the floor vents off the
+  desk. A USB symbol and `USB-C` are cut into the lid under the port.
 - Bedroom: small cube, OLED on the front, USB-C hole at the back.
 - Two parts per box (body + removable back lid), printable without supports, PLA or PETG, light
   colour.
@@ -355,8 +363,9 @@ Each box has two chambers:
     the box. It never touches the screen. (First drawn behind the TFT;
     the 3D model showed it would hit the cable plugs on the top carrier.)
   - **Button board:** two M2 screws into 6 mm posts under the top. Printed caps go through two
-    holes in the top; a flange under the top keeps each cap in. The caps carry raised symbols —
-    `▸` left (page), `z` right (snooze) — so they differ by feel and shape, not by colour.
+    holes in the top; a flange under the top keeps each cap in. The caps carry raised letters —
+    `A` left (page), `B` right (snooze) — so they differ by feel and shape, not by colour. The
+    letters only tell the two apart; they do not name the action (user choice, 2026-10-22).
 - Office TFT, measured 2026-10-13 with the pins on the left as the text reads: board 62.3 ×
   37.2 mm; glass 43.4 × 33.6 mm; glass to board edge 7.2 left (pins), 12.1 right (ribbon),
   1.8 top, 1.5 bottom. The glass sits 2.25 mm towards the pin side, so the board sits 2.25 mm
@@ -366,7 +375,7 @@ Each box has two chambers:
 - The bosses lift the office shelf 2 mm against the first design, so the box is 84 mm tall, not
   82.
 - The office body prints **front face down**: the front gets the bed surface, and the TFT posts
-  and the shelf grow straight up. The feet, the bosses and the button-board posts come out as
+  and the shelf grow straight up. The bosses and the button-board posts come out as
   short sideways pegs, which print without supports. The lid prints flat, and its cell pocket
   grows straight up from it.
 - Measure before printing: the height of the TFT glass above its board. The TFT posts are 0.3 mm
