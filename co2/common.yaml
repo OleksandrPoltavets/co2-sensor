@@ -33,6 +33,20 @@ wifi:
 
 captive_portal:
 
+# XIAO ESP32-C6 antenna switch (Seeed wiki): GPIO3 low powers the RF switch, GPIO14 low
+# picks the built-in antenna. Nothing set them before 2026-10-22; signal was -75..-97 dBm.
+switch:
+  - platform: gpio
+    id: rf_switch_power
+    internal: true
+    pin: GPIO3
+    restore_mode: ALWAYS_OFF
+  - platform: gpio
+    id: rf_antenna_select
+    internal: true
+    pin: GPIO14
+    restore_mode: ALWAYS_OFF
+
 i2c:
   sda: GPIO22  # D4
   scl: GPIO23  # D5
