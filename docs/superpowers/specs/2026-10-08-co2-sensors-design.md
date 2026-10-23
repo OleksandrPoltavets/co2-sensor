@@ -345,6 +345,9 @@ Each box has two chambers:
   feet: four flat 14 × 14 mm pads in the floor's corners, kept clear of floor vents, take glued
   rubber feet (round 11.5 × 3 mm or square, 3–5 mm tall), which keep the floor vents off the
   desk. A USB symbol and `USB-C` are cut into the lid under the port.
+- Office, flat variant (2026-10-23, `enclosure/office-flat.scad`): 74 × 124 × 45 mm, a hood over a
+  tray, sensors in a back room, USB-C on the left. Design: `docs/superpowers/specs/2026-10-23-office-flat-box-design.md`;
+  3D view: https://claude.ai/artifact/ENTKCSHKoPtVenHVCZxZXs (`docs/co2-flat-3d.html`).
 - Bedroom: small cube, OLED on the front, USB-C hole at the back.
 - Two parts per box (body + removable back lid), printable without supports, PLA or PETG, light
   colour.

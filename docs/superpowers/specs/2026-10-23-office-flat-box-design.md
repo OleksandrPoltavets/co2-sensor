@@ -92,10 +92,11 @@ The front of the box faces the user. X runs to the user's right, Y to the back, 
   sensor cable never leaves the tray.
 - **Tray location and seal:** no lip frame (it would block the carriers sliding in from the
   sides). The middle wall fits the hood's inside and locates the tray side to side; four M2
-  screws hold it. A strip of the cell's foam on the middle wall's top and side edges closes
+  screws hold it: two from below at the front, two through the back wall into blocks under the
+  top's back corners (the back room's floor is the bottom carrier's way in). A strip of the cell's foam on the middle wall's top and side edges closes
   the gap to the hood, so warm air from the top of the front room does not leak into the
   sensor room.
-- **Opening:** turn the box over, take out the tray screws, turn it back, and lift the hood
+- **Opening:** take out the two screws under the front and the two in the back wall, and lift the hood
   3–4 cm off the tray, which stays on the desk. The TFT and button plugs stand on the top
   carrier's right edge, so they are in reach through the gap on the right; pull them, then
   lift the hood away.
@@ -132,7 +133,6 @@ The front of the box faces the user. X runs to the user's right, Y to the back, 
 ## Left to the builder
 
 - Final W, D, H and where each board sits, held by `assert`s.
-- Where the four tray screws go (from below, clear of the rubber-foot pads and the carriers).
 - Groove and stop shapes on the tray. Watch: a square face that starts in mid-air (the tall
   box's grooves floated in Bambu Studio until their fronts were sloped 45°).
 - New code goes in a new file (`enclosure/office-flat.scad`). If `common.scad` must change, the
