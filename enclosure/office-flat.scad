@@ -295,6 +295,8 @@ module hood() {
     for (sx = [-1, 1]) translate([W / 2 + sx * btn_dx, btn_y, H - wall - 1]) cylinder(d = cap_d + 0.4, h = wall + 2);
     translate([-1, usb_y, usb_z]) rotate([0, 90, 0]) hull() for (dy = [-3.5, 3.5]) translate([0, dy, 0]) cylinder(d = 4.5, h = wall + 2);
     usb_mark();
+    for (v = top_slots) translate([v[0], v[1], H - wall - 1]) cube([slot_w, v[2] - v[1], wall + 2]);
+    for (v = side_slots) translate([-1, v[0], v[1]]) cube([W + 2, slot_w, v[2] - v[1]]);
     translate([-1, -1, -1]) cube([W + 2, D + 2, wall + 1]);   // floor slab: the tray's
     translate([-1, D - wall, -1]) cube([W + 2, wall + 1, H + 2]);   // back slab: the tray's
   }
@@ -356,6 +358,8 @@ module tray() {
       cell_pocket();
     }
     translate([notch_x - 2.5, mid_y - 1, wall - 0.01]) cube([5, wall + 2, 12]);   // sensor cable notch
+    for (v = concat(floor_back, floor_front)) translate([v[0], v[1], -1]) cube([slot_w, v[2] - v[1], wall + 2]);
+    for (v = back_slots) translate([v[0], D - wall - 1, v[1]]) cube([slot_w, wall + 2, v[2] - v[1]]);
     for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = 2.2, h = wall + 2);
     for (s = back_screw_xz) translate([s[0], D - wall - 1, s[1]]) rotate([-90, 0, 0]) cylinder(d = 2.2, h = wall + 2);
   }
@@ -382,3 +386,44 @@ assert(usb_z - 14.75 >= wall + 1, "USB mark runs into the floor");
 // Sensor cable notch in the middle wall, between the two plug columns.
 assert(notch_x - 2.5 > find("top_plugs")[2][0] && notch_x + 2.5 < find("bottom_plug")[1][0], "notch is not between the plugs");
 assert(notch_x - 2.5 > bc[0] + 0.5, "notch is over the bottom carrier's stop");
+
+// Vents. Each family is a list of slot rectangles, cut by the loops in hood() and tray() and
+// summed here, so the area check sees exactly what is cut.
+function sum(v) = len(v) == 0 ? 0 : v[0] + sum([for (i = [1 : 1 : len(v) - 1]) v[i]]);
+// Free stretches of [ya, yb] at a floor slot from x to x + slot_w, outside every blocked
+// rectangle [x0, y0, x1, y1]; only stretches 3 mm or longer.
+function free_y(x, ya, yb, blocked) = let(
+  b = [for (r = blocked) if (r[0] < x + slot_w && r[2] > x) r],
+  starts = concat([ya], [for (r = b) r[3]]))
+  [for (st = starts) let(e = min(concat([yb], [for (r = b) if (r[1] >= st) r[1]])))
+    if (st < yb && len([for (r = b) if (r[1] < st && st < r[3]) 1]) == 0 && e - st >= 3) [st, e]];
+// What the floor slots keep 1 mm (screws: 2 mm) away from: foot pads, screw holes and the front
+// blocks standing on them, the carrier grooves and stops, the cell pocket.
+grow = function(r, m) [r[0] - m, r[1] - m, r[2] + m, r[3] + m];
+floor_blocked = concat(
+  [for (p = pad_xy) grow([p[0] - pad, p[1] - pad, p[0] + pad, p[1] + pad], 1)],
+  [for (q = screw_xy) grow([q[0] - 1.1, q[1] - 1.1, q[0] + 1.1, q[1] + 1.1], 2)],
+  [for (q = screw_xy) grow([q[0] - blk / 2 - 0.5, q[1] - blk / 2 - blk - 0.5, q[0] + blk / 2 + 0.5, q[1] + blk / 2], 1)],
+  [for (y = [tc[1] - groove, tc1[1]]) grow([wall, y, tc1[0] + guide_t, y + groove], 1)],
+  [for (y = [bc[1] - groove, bc1[1]]) grow([bc[0] - guide_t, y, W - wall, y + groove], 1)],
+  [grow([cell_at[0] - 1.2, cell_at[1] - 1.2, cell_at[0] + cell_in[0] + 1.2, cell_at[1] + cell_in[1] + 1.2], 1)]);
+floor_xs = [for (x = [wall + 4 : slot_pitch : W - wall - 4 - slot_w]) x];
+floor_back = [for (x = floor_xs, iv = free_y(x, mid_y + wall + 1, D - wall - 1, floor_blocked)) [x, iv[0], iv[1]]];   // [x, y0, y1]
+floor_front = [for (x = floor_xs, iv = free_y(x, front_y(H, lean, 0) + 2, mid_y - 1, floor_blocked)) [x, iv[0], iv[1]]];
+// Side walls beside the back room only, up to 1 mm under the back screw blocks.
+side_slots = [for (y = [mid_y + wall + 1 : slot_pitch : D - wall - 1 - slot_w]) [y, wall + 1, H - wall - blk - 1]];   // [y, z0, z1]
+// Back wall, clear of its two screws, below the top round.
+back_slots = [for (x = [wall + blk + 1 : slot_pitch : W - wall - blk - 1 - slot_w]) [x, wall + 1, H - round_r - 1]];   // [x, z0, z1]
+// Top, over the front room only, behind the buttons: heat out.
+top_slots = [for (x = [wall + 4 : slot_pitch : W - wall - 4 - slot_w]) [x, bb_y + 7, mid_y - 1]];   // [x, y0, y1]
+back_vent_area = slot_w * (2 * sum([for (s = side_slots) s[2] - s[1]]) + sum([for (s = back_slots) s[2] - s[1]]) + sum([for (s = floor_back) s[2] - s[1]]));
+// The tall box's sensor chamber, from common.scad's body() with office.scad's numbers
+// (W 74, D 46, H 93, lean 12, shelf_z 38.5, round 5, pads at x 12 / 62, y 10 / 36, half 7).
+tall_vent_area = let(tW = 74, tD = 46, tH = 93, tl = 12, sz = wall + 32.5 + 4, vz0 = max(wall + 3, 5 + 1),
+  fy0 = wall + 4, fy1 = fy0 + tD - wall - 14, ta = atan(tl / tH),
+  fl = [for (x = [wall + 4 : slot_pitch : tW - wall - 4 - slot_w]) let(hit = [for (px = [12, tW - 12]) if (abs(x + slot_w / 2 - px) < 7 + slot_w / 2) 1])
+    len(hit) > 0 ? min(fy1, tD - 10 - 7) - max(fy0, 10 + 7) : fy1 - fy0],
+  sides = len([for (y = [wall + tl * sz / tH + 4 : slot_pitch : tD - lip - 6]) 1]),
+  fronts = len([for (x = [5 + 4 : slot_pitch : tW - 5 - 4 - slot_w]) 1]))
+  slot_w * (sum(fl) + 2 * sides * (sz - 3 - vz0) + fronts * (sz - 3 - vz0) / cos(ta));
+assert(back_vent_area > tall_vent_area, str("sensor room vents ", back_vent_area, " mm² are not more than the tall box's ", tall_vent_area));
