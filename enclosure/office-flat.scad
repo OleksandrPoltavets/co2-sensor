@@ -61,7 +61,7 @@ tft_p = tilt_box(tft_pin_x - 1.27, tft_pin_x + 1.27, tft_u + 1.6, tft_u + 1.6 + 
 // carrier's way in).
 play = 0.6;                // room between neighbours (the checks want 0.5)
 blk = 6;
-screw_xy = [for (x = [wall + blk / 2, W - wall - blk / 2]) [x, tft_b[1][1] + play + blk / 2]];
+screw_xy = [for (x = [wall + blk / 2, W - wall - blk / 2]) [x, tft_b[1][1] + play + blk + 0.5 + blk / 2]];   // the sloped front clears the TFT too
 back_screw_xz = [for (x = [wall + blk / 2, W - wall - blk / 2]) [x, H - wall - blk / 2]];
 
 // Button board: under the top, just behind the TFT. Switch centres on its second row.
@@ -108,7 +108,7 @@ function parts() = [
   ["bottom_carrier", [bc[0], bc[1], rail_z - 1.5], [bc1[0], bc1[1], rail_z + sensor_room - boss_h - 4]],
   ["bottom_plug", [bc1[0] - row1 - 1.27, bc[1] + 2.37, rail_z + carrier_t], [bc1[0] - row1 + 1.27, bc1[1] - 2.37, rail_z + carrier_t + hdr + plug]],
   ["middle_wall", [wall + foam_t - 0.5, mid_y, wall], [W - wall - foam_t + 0.5, mid_y + wall, H - wall - foam_t + 0.5]],
-  for (s = screw_xy) ["screw_block", [s[0] - blk / 2, s[1] - blk / 2, wall], [s[0] + blk / 2, s[1] + blk / 2, wall + blk]],
+  for (s = screw_xy) ["screw_block", [s[0] - blk / 2, s[1] - blk / 2 - blk - 0.5, wall], [s[0] + blk / 2, s[1] + blk / 2, wall + blk]],   // with its sloped front
   for (s = back_screw_xz) ["screw_block", [s[0] - blk / 2, D - wall - blk, s[1] - blk / 2], [s[0] + blk / 2, D - wall, s[1] + blk / 2]],
   ["top_slide", [0, tc[1], rail_z - 1.5], [tc1[0], tc1[1], xiao_top]],
   ["bottom_slide", [bc[0], bc[1], rail_z - 1.5], [W, bc1[1], rail_z + sensor_room - boss_h - 4]],
@@ -394,7 +394,7 @@ function sum(v) = len(v) == 0 ? 0 : v[0] + sum([for (i = [1 : 1 : len(v) - 1]) v
 // rectangle [x0, y0, x1, y1]; only stretches 3 mm or longer.
 function free_y(x, ya, yb, blocked) = let(
   b = [for (r = blocked) if (r[0] < x + slot_w && r[2] > x) r],
-  starts = concat([ya], [for (r = b) r[3]]))
+  starts = concat([ya], [for (r = b) if (r[3] > ya && r[3] < yb) r[3]]))
   [for (st = starts) let(e = min(concat([yb], [for (r = b) if (r[1] >= st) r[1]])))
     if (st < yb && len([for (r = b) if (r[1] < st && st < r[3]) 1]) == 0 && e - st >= 3) [st, e]];
 // What the floor slots keep 1 mm (screws: 2 mm) away from: foot pads, screw holes and the front
@@ -406,7 +406,8 @@ floor_blocked = concat(
   [for (q = screw_xy) grow([q[0] - blk / 2 - 0.5, q[1] - blk / 2 - blk - 0.5, q[0] + blk / 2 + 0.5, q[1] + blk / 2], 1)],
   [for (y = [tc[1] - groove, tc1[1]]) grow([wall, y, tc1[0] + guide_t, y + groove], 1)],
   [for (y = [bc[1] - groove, bc1[1]]) grow([bc[0] - guide_t, y, W - wall, y + groove], 1)],
-  [grow([cell_at[0] - 1.2, cell_at[1] - 1.2, cell_at[0] + cell_in[0] + 1.2, cell_at[1] + cell_in[1] + 1.2], 1)]);
+  [grow([cell_at[0] - 1.2, cell_at[1] - 1.2, cell_at[0] + cell_in[0] + 1.2, cell_at[1] + cell_in[1] + 1.2], 1)],
+  [grow([wall, mid_y, W - wall, mid_y + wall], 1)]);
 floor_xs = [for (x = [wall + 4 : slot_pitch : W - wall - 4 - slot_w]) x];
 floor_back = [for (x = floor_xs, iv = free_y(x, mid_y + wall + 1, D - wall - 1, floor_blocked)) [x, iv[0], iv[1]]];   // [x, y0, y1]
 floor_front = [for (x = floor_xs, iv = free_y(x, front_y(H, lean, 0) + 2, mid_y - 1, floor_blocked)) [x, iv[0], iv[1]]];
@@ -451,3 +452,7 @@ cable = [
 for (c = cable) assert(path_len(c[1]) <= path_len(c[2]) + c[3], str(c[0], " cable: ", path_len(c[1]), " mm here, ", path_len(c[2]), " + ", c[3], " in the tall box"));
 // Opening: the hood lifts 3–4 cm with the TFT and button cables still plugged.
 for (c = cable) if (c[0] != "sensor") assert(path_len(c[1]) + 40 <= path_len(c[2]) + c[3], str(c[0], " cable too short to lift the hood 4 cm"));
+
+// Floor slots stay in their own room and keep 1 mm off the middle wall.
+for (v = floor_back) assert(v[1] >= mid_y + wall + 1 && v[2] <= D - wall - 1, str("back floor slot at x ", v[0], " leaves the back room"));
+for (v = floor_front) assert(v[2] <= mid_y - 1, str("front floor slot at x ", v[0], " runs under the middle wall"));

@@ -98,7 +98,8 @@ The front of the box faces the user. X runs to the user's right, Y to the back, 
   sensor room.
 - **Opening:** take out the two screws under the front and the two in the back wall, and lift the hood
   3–4 cm off the tray, which stays on the desk. The TFT and button plugs stand on the top
-  carrier's right edge, so they are in reach through the gap on the right; pull them, then
+  carrier's right edge, about 25 mm in from the left side, so they are in reach through the
+  gap on the left, past the XIAO; pull them, then
   lift the hood away.
   The TFT cable (about 5 cm spare) and the button cable (about 7 cm spare) only need that
   much reach.
