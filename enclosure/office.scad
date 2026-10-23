@@ -64,6 +64,9 @@ assert(window_zc + tft_board[1] / 2 <= H - wall, "TFT board hits the top");
 assert(window_zc + tft_view[1] / 2 + window_bev < H - front_bev - 1, "window bevel runs into the top edge");
 plug_dx = 5.5;             // shelf plug slot centre, right of the top carrier's edge
 assert(plug_dx - 2.5 > guide_c + guide_t + 0.5, "plug slot runs into the top carrier's groove");
+// The sloped groove fronts must stay clear of the front wall (top carrier: on the shelf).
+assert(top_y0 - 1.5 - (boss_h + carrier_t + guide_c) > front_y(H, lean, shelf_z + wall) + 0.2, "top carrier groove runs into the front wall");
+assert(bottom_y0 - 1.5 - (boss_h + carrier_t + guide_c) > front_y(H, lean, wall) + 0.2, "bottom carrier groove runs into the front wall");
 assert(window_zc - tft_board[1] / 2 >= shelf_z + wall, "TFT board hits the shelf");
 assert(pocket_z + 1.2 + 1 + cell[1] <= H - wall - 2, "cell pocket runs into the top");
 
@@ -94,14 +97,24 @@ guide_t = 1.2;             // groove walls, and how far the lip reaches over the
 guide_c = 0.3;             // play round the board in the groove
 // One groove for a board's left edge, the edge at X = 0, the outside at -X. The board
 // runs from y0 to y0 + d and lies on the rail at zb; zf is the floor under the groove.
+// The front end slopes at 45°, floor end first: the body prints front face down and tilted
+// by the lean, and a square front end started in mid-air above the floor (Bambu: floating
+// regions, 2026-10-22).
 module guide(y0, d, zf, zb) {
   t = guide_t;
   c = guide_c;
   top = zb + carrier_t + c;
-  translate([-c - t, y0 - 1.5, zf]) cube([t, d + 1.5, top + t - zf]);   // outer wall
-  translate([-c - t, y0 - 1.5, top]) cube([c + 2 * t, d + 1.5, t]);   // lip over the edge
-  translate([-c - 0.01, y0 - 1.5, zf]) cube([c + t, 1.51, top - zf]);   // front stop
-  translate([-c - 0.01, y0, zf]) cube([c + t, d, zb - zf]);   // rail under the edge
+  ys = y0 - 1.5;                 // front stop face, at the top of the slot
+  yf = ys - (top + t - zf);      // far enough forward for the slope to reach the floor
+  intersection() {
+    union() {
+      translate([-c - t, yf, zf]) cube([t, y0 + d - yf, top + t - zf]);   // outer wall
+      translate([-c - t, yf, top]) cube([c + 2 * t, y0 + d - yf, t]);   // lip over the edge
+      translate([-c - 0.01, yf, zf]) cube([c + t, y0 - yf + 0.01, top - zf]);   // front stop
+      translate([-c - 0.01, y0, zf]) cube([c + t, d, zb - zf]);   // rail under the edge
+    }
+    translate([0, ys, top]) rotate([-45, 0, 0]) translate([-10, 0, -50]) cube([20, 100, 100]);
+  }
 }
 module carrier_guides(w, y0, d, zf) {
   translate([W / 2 - w / 2, 0, 0]) guide(y0, d, zf, zf + boss_h);
