@@ -67,7 +67,7 @@ back_screw_xz = [for (x = [wall + blk / 2, W - wall - blk / 2]) [x, H - wall - b
 // Button board: under the top, just behind the TFT. Switch centres on its second row.
 bb_w = 27.94;
 bb_d = 10.16;
-bb_y = tft_b[1][1] + play + bb_d / 2;
+bb_y = tft_b[1][1] + play + 3.81 + 2.5;   // its post (front row, d 5) reaches past its front edge
 btn_y = bb_y - 1.27;
 bb_top = H - wall - 1 - switch_h;   // board top face
 
@@ -77,12 +77,15 @@ cell_at = [W - wall - play - 1.2 - cell_in[0], screw_xy[1][1] + blk / 2 + play +
 
 // Top carrier, turned: cut edge (USB-C) to the left wall, pad strip and headers to the right.
 // It starts behind the TFT plug, which hangs over the XIAO at this height.
-tc = [wall + clear, tft_p[1][1] + play];
+// Cut edge 1.25 mm off the left wall, as the tall box's off its lid: the XIAO's USB-C reaches
+// past the cut edge. Two tabs on the wall stop it 0.2 mm short of that edge.
+tc = [wall + 1.25, tft_p[1][1] + play];
 tc1 = [tc[0] + carrier[1], tc[1] + carrier[0]];
 usb_y = tc[1] + carrier[0] / 2 + xiao_dx;
 usb_z = rail_z + carrier_t + socket_h + pin_spacer + 1.0 + 1.6;
 
 mid_y = tc1[1] + groove + play;
+notch_x = W / 2 + 7;       // sensor cable notch centre, between the plug columns
 // Bottom carrier, turned the same way: header edge to the right wall, slides in from the right.
 bc = [W - wall - clear - bottom[1], mid_y + wall + groove + play];
 bc1 = [bc[0] + bottom[1], bc[1] + bottom[0]];
@@ -100,6 +103,7 @@ function parts() = [
   ["top_plugs", [tc1[0] - row1 - 1.27, tc[1] + 2.37, rail_z + carrier_t], [tc1[0] - row1 + 1.27, tc1[1] - 2.37, rail_z + carrier_t + hdr + plug]],
   ["button_board", [W / 2 - bb_w / 2, bb_y - bb_d / 2, bb_top - 1.6], [W / 2 + bb_w / 2, bb_y + bb_d / 2, H - wall - 1]],
   ["button_plug", [W / 2 - 3.81, bb_y + 3.81 - 1.27, bb_top - 1.6 - hdr - plug], [W / 2 + 3.81, bb_y + 3.81 + 1.27, bb_top - 1.6]],
+  ["button_post", [W / 2 - 2.5, bb_y - 3.81 - 2.5, H - wall - switch_h - 1], [W / 2 + 2.5, bb_y - 3.81 + 2.5, H - wall]],
   ["cell_pocket", [cell_at[0] - 1.2, cell_at[1] - 1.2, wall], [cell_at[0] + cell_in[0] + 1.2, cell_at[1] + cell_in[1] + 1.2, wall + 1.2 + 1 + cell[1]]],
   ["bottom_carrier", [bc[0], bc[1], rail_z - 1.5], [bc1[0], bc1[1], rail_z + sensor_room - boss_h - 4]],
   ["bottom_plug", [bc1[0] - row1 - 1.27, bc[1] + 2.37, rail_z + carrier_t], [bc1[0] - row1 + 1.27, bc1[1] - 2.37, rail_z + carrier_t + hdr + plug]],
@@ -124,9 +128,9 @@ function in_round(p) = let(cz = H - wall - r_in, xs = [wall + r_in, W - wall - r
   p[2][2] <= cz || ((p[1][0] >= xs[0] || norm([xs[0] - p[1][0], p[2][2] - cz]) <= r_in)
                  && (p[2][0] <= xs[1] || norm([p[2][0] - xs[1], p[2][2] - cz]) <= r_in));
 
-boards = ["tft", "tft_plug", "top_carrier", "top_plugs", "button_board", "button_plug", "cell_pocket", "bottom_carrier", "bottom_plug"];
-front_room = ["tft", "tft_plug", "top_carrier", "top_plugs", "button_board", "button_plug", "cell_pocket"];
-on_board = [["tft", "tft_plug"], ["top_carrier", "top_plugs"], ["button_board", "button_plug"], ["bottom_carrier", "bottom_plug"]];
+boards = ["tft", "tft_plug", "top_carrier", "top_plugs", "button_board", "button_plug", "button_post", "cell_pocket", "bottom_carrier", "bottom_plug"];
+front_room = ["tft", "tft_plug", "top_carrier", "top_plugs", "button_board", "button_plug", "button_post", "cell_pocket"];
+on_board = [["tft", "tft_plug"], ["top_carrier", "top_plugs"], ["button_board", "button_plug"], ["button_board", "button_post"], ["button_plug", "button_post"], ["bottom_carrier", "bottom_plug"]];
 function paired(m, n) = len([for (o = on_board) if ((o[0] == m && o[1] == n) || (o[0] == n && o[1] == m)) 1]) > 0;
 structure = [for (p = parts()) if (p[0] == "middle_wall" || p[0] == "screw_block") p];
 function has(list, n) = len([for (x = list) if (x == n) 1]) > 0;
@@ -230,15 +234,100 @@ module back_block(s) {
   }
 }
 
+// A post with a pilot hole, standing on the origin along +Z (as office.scad).
+module post(h) {
+  difference() {
+    cylinder(d = 5, h = h);
+    translate([0, 0, -1]) cylinder(d = pilot, h = h + 2);
+  }
+}
+// TFT posts: square to the inside of the leaning front, 0.3 mm longer than the glass.
+module tft_posts() {
+  translate([W / 2, front_y(H, lean, window_zc), window_zc]) rotate([-a, 0, 0])
+    for (sx = [-1, 1], sz = [-1, 1])
+      translate([tft_shift + sx * tft_holes[0] / 2, 0, sz * tft_holes[1] / 2])
+        rotate([-90, 0, 0]) post(glass_h + 0.3);
+}
+// Button board post (front row, middle) and two ribs on its free end columns (as office.scad).
+module button_posts() {
+  translate([W / 2, bb_y - 3.81, H - wall]) mirror([0, 0, 1]) post(switch_h + 1);
+  for (sx = [-1, 1])
+    translate([W / 2 + sx * 13.0 - 0.6, btn_y - 3.8, H - wall - switch_h - 1]) cube([1.2, 7.6, switch_h + 1]);
+}
+// Tabs on the left wall: stop the top carrier's cut edge 0.2 mm short of it.
+module carrier_tabs() {
+  for (dy = [-15, 15]) translate([wall - 0.5, tc[1] + carrier[0] / 2 + dy - 2, rail_z + 0.2])
+    cube([tc[0] - 0.2 - (wall - 0.5), 4, carrier_t - 0.4]);
+}
+// USB mark, cut 0.6 mm into the left wall's outside under the port: the USB symbol, then
+// "USB-C", reading left to right for someone looking at the left side (text runs toward the front).
+module usb_symbol() {
+  s = 0.8;
+  translate([-5, 0]) circle(d = 2.2);
+  translate([-5, -s / 2]) square([10, s]);
+  polygon([[5, -1.4], [5, 1.4], [7, 0]]);
+  hull() { translate([-1.5, 0]) circle(d = s); translate([0.5, 2.5]) circle(d = s); }
+  hull() { translate([0.5, 2.5]) circle(d = s); translate([3, 2.5]) circle(d = s); }
+  translate([3, 1.6]) square(1.8);
+  hull() { translate([0.5, 0]) circle(d = s); translate([2.5, -2.5]) circle(d = s); }
+  hull() { translate([2.5, -2.5]) circle(d = s); translate([4.5, -2.5]) circle(d = s); }
+  translate([4.8, -2.5]) circle(d = 1.8);
+}
+module usb_mark() {
+  // text X → −Y (the viewer's right), text Y → +Z, extruded toward −X (out of the wall).
+  translate([0.6, usb_y, 0]) multmatrix([[0, 0, -1, 0], [-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]]) linear_extrude(1) {
+    translate([0.5, usb_z - 7.5]) usb_symbol();
+    translate([0, usb_z - 13]) text("USB-C", size = 3.5, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
+  }
+}
+
 module hood() {
   difference() {
     union() {
       difference() { flat_outer(); cavity_profile(); }
       for (s = screw_xy) front_block(s);
       for (s = back_screw_xz) back_block(s);
+      tft_posts();
+      button_posts();
+      carrier_tabs();
     }
+    front_window(W, H, lean, window_zc, tft_view[0], tft_view[1], bev = window_bev);
+    for (sx = [-1, 1]) translate([W / 2 + sx * btn_dx, btn_y, H - wall - 1]) cylinder(d = cap_d + 0.4, h = wall + 2);
+    translate([-1, usb_y, usb_z]) rotate([0, 90, 0]) hull() for (dy = [-3.5, 3.5]) translate([0, dy, 0]) cylinder(d = 4.5, h = wall + 2);
+    usb_mark();
     translate([-1, -1, -1]) cube([W + 2, D + 2, wall + 1]);   // floor slab: the tray's
     translate([-1, D - wall, -1]) cube([W + 2, wall + 1, H + 2]);   // back slab: the tray's
+  }
+}
+
+// A groove along X for a board edge at Y = ye, the board on the +Y side, from x0 to x1.
+// The tray prints floor down, so the walls grow from the floor and the lip is a 1.5 mm ledge.
+// stop: -1 closes the left end, +1 the right end (a block across the slot, on the floor).
+module groove_x(x0, x1, ye, stop) {
+  t = guide_t;
+  c = guide_c;
+  top = rail_z + carrier_t + c;
+  translate([x0, 0, 0]) {
+    translate([0, ye - c - t, wall - 0.01]) cube([x1 - x0, t, top + t - wall + 0.01]);   // outer wall
+    translate([0, ye - c - t, top]) cube([x1 - x0, c + 2 * t, t]);   // lip over the edge
+    translate([0, ye - c - 0.01, wall - 0.01]) cube([x1 - x0, c + t + 0.01, rail_z - wall + 0.01]);   // rail
+  }
+  sx = stop < 0 ? x0 - t : x1;
+  translate([sx, ye - c - t, wall - 0.01]) cube([t, c + 2 * t, top + t - wall + 0.01]);   // stop
+}
+// Both edges of a board lying from [x0, y0] to [x1, y1].
+module grooves(x0, y0, x1, y1, stop) {
+  groove_x(x0, x1, y0, stop);
+  translate([0, y0 + y1, 0]) mirror([0, 1, 0]) groove_x(x0, x1, y0, stop);
+}
+// Cell pocket: floor, two long sides, low end walls (8 mm, for the wires), open top. The foam
+// goes on the side toward the right wall.
+module cell_pocket() {
+  h = 1.2 + 1 + cell[1];
+  translate([cell_at[0] - 1.2, cell_at[1] - 1.2, wall - 0.01]) difference() {
+    cube([cell_in[0] + 2.4, cell_in[1] + 2.4, h]);
+    translate([1.2, 1.2, 1.2]) cube([cell_in[0], cell_in[1], h]);
+    translate([1.2, -1, 8]) cube([cell_in[0], cell_in[1] + 4.4, h]);
   }
 }
 
@@ -260,7 +349,13 @@ module tray() {
       }
       // Middle wall: the cavity's section less the foam strip, down into the floor.
       translate([wall + f, mid_y, wall / 2]) section_y(W - 2 * (wall + f), H - wall / 2 - wall - f, max(r_in - f, 0.5), 0, wall);
+      // Top carrier: slides in from the left, stop at the right (a USB plug pushes it there).
+      grooves(wall + clear, tc[1], tc1[0], tc1[1], 1);
+      // Bottom carrier: slides in from the right, stop at the left; the hood's right wall closes it.
+      grooves(bc[0], bc[1], W - wall - clear, bc1[1], -1);
+      cell_pocket();
     }
+    translate([notch_x - 2.5, mid_y - 1, wall - 0.01]) cube([5, wall + 2, 12]);   // sensor cable notch
     for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = 2.2, h = wall + 2);
     for (s = back_screw_xz) translate([s[0], D - wall - 1, s[1]]) rotate([-90, 0, 0]) cylinder(d = 2.2, h = wall + 2);
   }
@@ -279,3 +374,11 @@ for (s = screw_xy, p = pad_xy) assert(max(abs(s[0] - p[0]), abs(s[1] - p[1])) >=
 for (s = screw_xy) assert(s[0] - 1.1 >= 1.5 && W - s[0] - 1.1 >= 1.5, "a floor screw hole runs into the side");
 for (s = back_screw_xz) assert(norm([abs(s[0] - W / 2) - (W / 2 - round_r), s[1] - (H - round_r)]) + 1.1 <= round_r - 1.5, "a back screw hole runs into the rounded corner");
 assert(D - wall - (mid_y + wall) >= bottom[0] + 2 * groove + 1, "back room too short for the bottom carrier");
+
+// USB-C hole in the left wall (slot 11.5 × 4.5) and its mark below it, clear of the edges.
+assert(usb_z + 2.25 <= H - round_r && usb_z - 2.25 >= wall + 1, "USB-C hole runs into an edge");
+assert(usb_y - 5.75 >= front_y(H, lean, usb_z + 2.25) + 1 && usb_y + 5.75 <= mid_y - 1, "USB-C hole leaves the front room");
+assert(usb_z - 14.75 >= wall + 1, "USB mark runs into the floor");
+// Sensor cable notch in the middle wall, between the two plug columns.
+assert(notch_x - 2.5 > find("top_plugs")[2][0] && notch_x + 2.5 < find("bottom_plug")[1][0], "notch is not between the plugs");
+assert(notch_x - 2.5 > bc[0] + 0.5, "notch is over the bottom carrier's stop");
