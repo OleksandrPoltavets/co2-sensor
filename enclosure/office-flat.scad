@@ -33,11 +33,15 @@ guide_c = 0.3;
 
 W = 74;
 H = 45;
-lean = H * 12 / 93;        // the tall box's angle
+lean = H * tan(15);        // 15°: a low box is seen from above (user, 2026-10-23; the tall box leans 7.4°)
 a = atan(lean / H);
 rail_z = wall + boss_h;    // carrier underside
-foam_t = 2;                // foam strip on the middle wall's top and side edges
+foam_t = 2;                // foam strip on the middle wall's top edge
+side_gap = 0.4;            // middle wall to the hood's sides; a rib in front closes it
 groove = guide_c + guide_t;
+lip_c = 0.5;               // room over the board under a groove lip, which prints as a flat ledge
+groove_top = rail_z + carrier_t + lip_c;   // underside of the groove lips
+back_gap = 0.3;            // the hood stops this short of the back wall
 hdr = 2.5;                 // male header plastic
 plug = 14 + 5;             // Dupont plug on the pins, plus the wire bend
 row1 = 7.14;               // a carrier's first hole row, from its uncut (pad strip) edge
@@ -61,6 +65,9 @@ tft_p = tilt_box(tft_pin_x - 1.27, tft_pin_x + 1.27, tft_u + 1.6, tft_u + 1.6 + 
 // carrier's way in).
 play = 0.6;                // room between neighbours (the checks want 0.5)
 blk = 6;
+screw_l = 8;               // M2×8 socket cap: the shortest M2 in the user's kit (2026-10-23)
+head_seat = [4.4, 1];      // cut for its 3.8 × 2 head in the tray's outer face: diameter, depth
+pilot_reach = wall + blk + 2;   // how far a pilot hole reaches from the tray's outer face: through the block
 screw_xy = [for (x = [wall + blk / 2, W - wall - blk / 2]) [x, tft_b[1][1] + play + blk + 0.5 + blk / 2]];   // the sloped front clears the TFT too
 back_screw_xz = [for (x = [wall + blk / 2, W - wall - blk / 2]) [x, H - wall - blk / 2]];
 
@@ -69,23 +76,32 @@ bb_w = 27.94;
 bb_d = 10.16;
 bb_y = tft_b[1][1] + play + 3.81 + 2.5;   // its post (front row, d 5) reaches past its front edge
 btn_y = bb_y - 1.27;
-bb_top = H - wall - 1 - switch_h;   // board top face
+cap_flange = 1.0;          // office.scad's cap: the flange under the top
+bb_top = H - wall - cap_flange - 0.4 - switch_h;   // board top face; the cap rides 0.4 free
 
 // The cell on its edge, in a pocket at the right, behind the right front block.
 cell_in = [cell[2] + 2 + 1.2, cell[0] + 2];   // inner X (cell + foam + slack), inner Y
 cell_at = [W - wall - play - 1.2 - cell_in[0], screw_xy[1][1] + blk / 2 + play + 1.2];
+pocket_top = wall + 1.2 + 1 + cell[1];
+// A fin from the top over the cell, 0.6 above its pocket, clear of the wire ends.
+fin = [[cell_at[0] + cell_in[0] / 2 - 0.6, cell_at[1] + 4, pocket_top + 0.6], [cell_at[0] + cell_in[0] / 2 + 0.6, cell_at[1] + cell_in[1] - 4, H - wall]];
 
 // Top carrier, turned: cut edge (USB-C) to the left wall, pad strip and headers to the right.
 // It starts behind the TFT plug, which hangs over the XIAO at this height.
-// Cut edge 1.25 mm off the left wall, as the tall box's off its lid: the XIAO's USB-C reaches
-// past the cut edge. Two tabs on the wall stop it 0.2 mm short of that edge.
-tc = [wall + 1.25, tft_p[1][1] + play];
+usb_out = 1.4;             // USB-C metal past the cut edge (XIAO board about flush with it, user 2026-10-23)
+// The XIAO's USB-C reaches past the cut edge, and the hood's wall comes down past it: the cut
+// edge sits far enough off the wall that the metal clears it. Two tabs on the wall stop the cut
+// edge 0.2 mm short of where it sits.
+tc = [wall + 1.8, tft_p[1][1] + play];
 tc1 = [tc[0] + carrier[1], tc[1] + carrier[0]];
 usb_y = tc[1] + carrier[0] / 2 + xiao_dx;
 usb_z = rail_z + carrier_t + socket_h + pin_spacer + 1.0 + 1.6;
+usb_cb = [13, 7, 1.2];     // recess round the USB-C slot outside, so the plug body sits deeper
 
 mid_y = tc1[1] + groove + play;
-notch_x = W / 2 + 7;       // sensor cable notch centre, between the plug columns
+notch_x = W / 2 + 7;       // sensor cable slot centre, between the plug columns
+notch = [5, 13];           // sensor cable slot, wide × tall: a hole in the middle wall
+notch_z = groove_top + guide_t + 1;   // slot bottom, 1 mm over the back-room groove
 // Bottom carrier, turned the same way: header edge to the right wall, slides in from the right.
 bc = [W - wall - clear - bottom[1], mid_y + wall + groove + play];
 bc1 = [bc[0] + bottom[1], bc[1] + bottom[0]];
@@ -101,13 +117,15 @@ function parts() = [
   ["tft_plug", tft_p[0], tft_p[1]],
   ["top_carrier", [tc[0], tc[1], rail_z - 1.5], [tc1[0], tc1[1], xiao_top]],
   ["top_plugs", [tc1[0] - row1 - 1.27, tc[1] + 2.37, rail_z + carrier_t], [tc1[0] - row1 + 1.27, tc1[1] - 2.37, rail_z + carrier_t + hdr + plug]],
-  ["button_board", [W / 2 - bb_w / 2, bb_y - bb_d / 2, bb_top - 1.6], [W / 2 + bb_w / 2, bb_y + bb_d / 2, H - wall - 1]],
+  ["button_board", [W / 2 - bb_w / 2, bb_y - bb_d / 2, bb_top - 1.6], [W / 2 + bb_w / 2, bb_y + bb_d / 2, bb_top + switch_h]],
   ["button_plug", [W / 2 - 3.81, bb_y + 3.81 - 1.27, bb_top - 1.6 - hdr - plug], [W / 2 + 3.81, bb_y + 3.81 + 1.27, bb_top - 1.6]],
-  ["button_post", [W / 2 - 2.5, bb_y - 3.81 - 2.5, H - wall - switch_h - 1], [W / 2 + 2.5, bb_y - 3.81 + 2.5, H - wall]],
-  ["cell_pocket", [cell_at[0] - 1.2, cell_at[1] - 1.2, wall], [cell_at[0] + cell_in[0] + 1.2, cell_at[1] + cell_in[1] + 1.2, wall + 1.2 + 1 + cell[1]]],
+  ["button_post", [W / 2 - 2.5, bb_y - 3.81 - 2.5, bb_top], [W / 2 + 2.5, bb_y - 3.81 + 2.5, H - wall]],
+  ["cell_pocket", [cell_at[0] - 1.2, cell_at[1] - 1.2, wall], [cell_at[0] + cell_in[0] + 1.2, cell_at[1] + cell_in[1] + 1.2, pocket_top]],
   ["bottom_carrier", [bc[0], bc[1], rail_z - 1.5], [bc1[0], bc1[1], rail_z + sensor_room - boss_h - 4]],
   ["bottom_plug", [bc1[0] - row1 - 1.27, bc[1] + 2.37, rail_z + carrier_t], [bc1[0] - row1 + 1.27, bc1[1] - 2.37, rail_z + carrier_t + hdr + plug]],
-  ["middle_wall", [wall + foam_t - 0.5, mid_y, wall], [W - wall - foam_t + 0.5, mid_y + wall, H - wall - foam_t + 0.5]],
+  ["middle_wall", [wall + side_gap, mid_y, wall], [W - wall - side_gap, mid_y + wall, H - wall - foam_t + 0.5]],
+  ["cell_fin", fin[0], fin[1]],
+  for (x = [wall, W - wall - 1.5]) ["seal_rib", [x, mid_y - side_gap - 1, groove_top + guide_t + 0.5], [x + 1.5, mid_y - side_gap, H - wall - r_in]],
   for (s = screw_xy) ["screw_block", [s[0] - blk / 2, s[1] - blk / 2 - blk - 0.5, wall], [s[0] + blk / 2, s[1] + blk / 2, wall + blk]],   // with its sloped front
   for (s = back_screw_xz) ["screw_block", [s[0] - blk / 2, D - wall - blk, s[1] - blk / 2], [s[0] + blk / 2, D - wall, s[1] + blk / 2]],
   ["top_slide", [0, tc[1], rail_z - 1.5], [tc1[0], tc1[1], xiao_top]],
@@ -117,7 +135,7 @@ function find(n) = [for (p = parts()) if (p[0] == n) p][0];
 function overlap(p, q, gap) = len([for (i = [0 : 2]) if (p[1][i] < q[2][i] + gap && q[1][i] < p[2][i] + gap) i]) == 3;
 // Inside the cavity, less `clear` (screw blocks: none, they join the walls). The TFT boxes lie
 // along the leaning front by construction, so only their sides, top and bottom are checked.
-function inside(p) = let(c = p[0] == "screw_block" ? 0 : clear)
+function inside(p) = let(c = has(["screw_block", "seal_rib"], p[0]) ? 0 : clear)
   p[1][0] >= wall + c && p[2][0] <= W - wall - c
   && p[1][2] >= wall && p[2][2] <= H - wall
   && p[2][1] <= D - wall - c
@@ -131,9 +149,9 @@ function in_round(p) = let(cz = H - wall - r_in, xs = [wall + r_in, W - wall - r
 boards = ["tft", "tft_plug", "top_carrier", "top_plugs", "button_board", "button_plug", "button_post", "cell_pocket", "bottom_carrier", "bottom_plug"];
 front_room = ["tft", "tft_plug", "top_carrier", "top_plugs", "button_board", "button_plug", "button_post", "cell_pocket"];
 on_board = [["tft", "tft_plug"], ["top_carrier", "top_plugs"], ["button_board", "button_plug"], ["button_board", "button_post"], ["button_plug", "button_post"], ["bottom_carrier", "bottom_plug"]];
-function paired(m, n) = len([for (o = on_board) if ((o[0] == m && o[1] == n) || (o[0] == n && o[1] == m)) 1]) > 0;
-structure = [for (p = parts()) if (p[0] == "middle_wall" || p[0] == "screw_block") p];
 function has(list, n) = len([for (x = list) if (x == n) 1]) > 0;
+function paired(m, n) = len([for (o = on_board) if ((o[0] == m && o[1] == n) || (o[0] == n && o[1] == m)) 1]) > 0;
+structure = [for (p = parts()) if (has(["middle_wall", "screw_block", "cell_fin", "seal_rib"], p[0])) p];
 movers = [for (p = parts()) if (has(concat(boards, ["top_slide", "bottom_slide"]), p[0])) p];
 
 // The slide boxes reach out of the box on purpose: they are the way in.
@@ -153,7 +171,7 @@ assert(cap_d / 2 + 1.5 <= btn_y - front_y(H, lean, H - wall), "cap flange runs i
 
 // The checks use straight boxes; the TFT and its plug are drawn tilted, as they sit.
 module boards() {
-  for (p = parts()) if (!has(["top_slide", "bottom_slide", "tft", "tft_plug", "middle_wall", "screw_block", "button_post"], p[0]))
+  for (p = parts()) if (!has(["top_slide", "bottom_slide", "tft", "tft_plug", "middle_wall", "screw_block", "button_post", "cell_fin", "seal_rib"], p[0]))
     translate(p[1]) cube(p[2] - p[1]);
   translate([0, front_y(H, lean, window_zc), window_zc]) rotate([-a, 0, 0]) {
     translate([tft_x - tft_board[0] / 2, 0.3, -tft_board[1] / 2]) cube([tft_board[0], tft_u + 1.3, tft_board[1]]);
@@ -217,7 +235,7 @@ module front_block(s) {
       translate([min(xw, xi), s[1] - blk / 2, wall]) cube([abs(xi - xw), blk, blk]);
       translate([min(xw, xw + sx * 0.01), s[1] - blk / 2 - (blk + 0.5), wall]) cube([0.01, 0.01, blk]);
     }
-    translate([s[0], s[1], wall - 1]) cylinder(d = pilot, h = blk);
+    translate([s[0], s[1], wall - 1]) cylinder(d = pilot, h = pilot_reach - (wall - 1));
   }
 }
 // Back: under the top's back corners, a pilot hole along Y for a screw through the back wall.
@@ -230,7 +248,7 @@ module back_block(s) {
       translate([min(xw, xi), D - wall - blk, s[1] - blk / 2]) cube([abs(xi - xw), blk + 0.01, blk / 2 + wall / 2 + 0.5]);
       translate([xw - 0.005, D - wall - blk - 9, H - wall + 0.5 - 0.01]) cube(0.01);
     }
-    translate([s[0], D - wall - blk + 1, s[1]]) rotate([-90, 0, 0]) cylinder(d = pilot, h = blk + 1);
+    translate([s[0], D - pilot_reach, s[1]]) rotate([-90, 0, 0]) cylinder(d = pilot, h = pilot_reach);
   }
 }
 
@@ -250,14 +268,36 @@ module tft_posts() {
 }
 // Button board post (front row, middle) and two ribs on its free end columns (as office.scad).
 module button_posts() {
-  translate([W / 2, bb_y - 3.81, H - wall]) mirror([0, 0, 1]) post(switch_h + 1);
+  translate([W / 2, bb_y - 3.81, H - wall]) mirror([0, 0, 1]) post(H - wall - bb_top);
   for (sx = [-1, 1])
-    translate([W / 2 + sx * 13.0 - 0.6, btn_y - 3.8, H - wall - switch_h - 1]) cube([1.2, 7.6, switch_h + 1]);
+    translate([W / 2 + sx * 13.0 - 0.6, btn_y - 3.8, bb_top]) cube([1.2, 7.6, H - wall - bb_top]);
 }
-// Tabs on the left wall: stop the top carrier's cut edge 0.2 mm short of it.
+// Tabs on the left wall: stop the top carrier's cut edge 0.2 mm short of it. Each reaches
+// 1.2 mm below the board, its lower inner edge sloped 45°, so a carrier not quite home is
+// pushed home as the hood goes down. Front face sloped 45° for the print (Y up).
 module carrier_tabs() {
-  for (dy = [-15, 15]) translate([wall - 0.5, tc[1] + carrier[0] / 2 + dy - 2, rail_z + 0.2])
-    cube([tc[0] - 0.2 - (wall - 0.5), 4, carrier_t - 0.4]);
+  xw = wall - 0.5;
+  xi = tc[0] - 0.2;
+  zb = rail_z - 1.2;
+  zt = rail_z + carrier_t + 0.5;
+  for (dy = [-15, 15]) translate([0, tc[1] + carrier[0] / 2 + dy - 2, 0]) hull() {
+    translate([0, 4, 0]) rotate([90, 0, 0]) linear_extrude(4)
+      polygon([[xw, zb], [xi - 1, zb], [xi, zb + 1], [xi, zt], [xw, zt]]);
+    translate([xw, -(xi - xw), zb]) cube([0.01, 0.01, zt - zb]);
+  }
+}
+// The right wall's inner bottom edge, at the back room, sloped 1 mm: it pushes the bottom
+// carrier home as the hood goes down.
+module right_chamfer() {
+  translate([0, D, 0]) rotate([90, 0, 0]) linear_extrude(D - mid_y - wall)
+    polygon([[W - wall - 0.01, wall - 0.01], [W - wall + 1, wall - 0.01], [W - wall - 0.01, wall + 1]]);
+}
+// A hole round Z whose top (print up, +Y) closes at 45°, cut flat 0.5 over the circle.
+module teardrop(r) {
+  intersection() {
+    hull() { circle(r = r); translate([0, r * sqrt(2)]) square(0.01, center = true); }
+    translate([-r, -r]) square([2 * r, 2 * r + 0.5]);
+  }
 }
 // USB mark, cut 0.6 mm into the left wall's outside under the port: the USB symbol, then
 // "USB-C", reading left to right for someone looking at the left side (text runs toward the front).
@@ -290,15 +330,23 @@ module hood() {
       tft_posts();
       button_posts();
       carrier_tabs();
+      translate(fin[0]) hull() {   // front end sloped 45° for the print
+        translate([0, fin[1][2] - fin[0][2], 0]) cube([1.2, fin[1][1] - fin[0][1] - (fin[1][2] - fin[0][2]), 0.01]);
+        translate([0, 0, fin[1][2] - fin[0][2] + 0.5]) cube([1.2, fin[1][1] - fin[0][1], 0.01]);
+      }
+      for (p = parts()) if (p[0] == "seal_rib")   // 0.5 into its wall
+        translate([p[1][0] < W / 2 ? p[1][0] - 0.5 : p[1][0], p[1][1], p[1][2]]) cube(p[2] - p[1] + [0.5, 0, 0]);
     }
     front_window(W, H, lean, window_zc, tft_view[0], tft_view[1], bev = window_bev);
-    for (sx = [-1, 1]) translate([W / 2 + sx * btn_dx, btn_y, H - wall - 1]) cylinder(d = cap_d + 0.4, h = wall + 2);
+    for (sx = [-1, 1]) translate([W / 2 + sx * btn_dx, btn_y, H - wall - 1]) linear_extrude(wall + 2) teardrop(cap_d / 2 + 0.2);
+    translate([-1, usb_y, usb_z]) rotate([0, 90, 0]) hull() for (dy = [-1, 1] * (usb_cb[0] - usb_cb[1]) / 2) translate([0, dy, 0]) cylinder(d = usb_cb[1], h = 1 + usb_cb[2]);
+    right_chamfer();
     translate([-1, usb_y, usb_z]) rotate([0, 90, 0]) hull() for (dy = [-3.5, 3.5]) translate([0, dy, 0]) cylinder(d = 4.5, h = wall + 2);
     usb_mark();
     for (v = top_slots) translate([v[0], v[1], H - wall - 1]) cube([slot_w, v[2] - v[1], wall + 2]);
     for (v = side_slots) translate([-1, v[0], v[1]]) cube([W + 2, slot_w, v[2] - v[1]]);
     translate([-1, -1, -1]) cube([W + 2, D + 2, wall + 1]);   // floor slab: the tray's
-    translate([-1, D - wall, -1]) cube([W + 2, wall + 1, H + 2]);   // back slab: the tray's
+    translate([-1, D - wall - back_gap, -1]) cube([W + 2, wall + 1 + back_gap, H + 2]);   // back slab: the tray's
   }
 }
 
@@ -308,11 +356,18 @@ module hood() {
 module groove_x(x0, x1, ye, stop) {
   t = guide_t;
   c = guide_c;
-  top = rail_z + carrier_t + c;
-  translate([x0, 0, 0]) {
-    translate([0, ye - c - t, wall - 0.01]) cube([x1 - x0, t, top + t - wall + 0.01]);   // outer wall
-    translate([0, ye - c - t, top]) cube([x1 - x0, c + 2 * t, t]);   // lip over the edge
-    translate([0, ye - c - 0.01, wall - 0.01]) cube([x1 - x0, c + t + 0.01, rail_z - wall + 0.01]);   // rail
+  top = groove_top;
+  xo = stop < 0 ? x1 : x0;   // open end
+  sd = stop < 0 ? -1 : 1;    // into the groove from it
+  difference() {
+    translate([x0, 0, 0]) {
+      translate([0, ye - c - t, wall - 0.01]) cube([x1 - x0, t, top + t - wall + 0.01]);   // outer wall
+      translate([0, ye - c - t, top]) cube([x1 - x0, c + 2 * t, t]);   // lip over the edge
+      translate([0, ye - c - 0.01, wall - 0.01]) cube([x1 - x0, c + t + 0.01, rail_z - wall + 0.01]);   // rail
+    }
+    // Lead-in: the lip's underside rises 1 mm over its last 2 mm at the open end.
+    translate([0, ye + t + 1, 0]) rotate([90, 0, 0]) linear_extrude(c + 2 * t + 2)
+      polygon([[xo + sd * 0.01, top - 0.01], [xo - sd * 0.01, top + 1], [xo + sd * 2, top - 0.01]]);
   }
   sx = stop < 0 ? x0 - t : x1;
   translate([sx, ye - c - t, wall - 0.01]) cube([t, c + 2 * t, top + t - wall + 0.01]);   // stop
@@ -334,7 +389,7 @@ module cell_pocket() {
 }
 
 module tray() {
-  f = foam_t - 0.5;
+  f = foam_t - 0.5;   // the foam on the top edge, squeezed 0.5
   difference() {
     union() {
       intersection() {
@@ -349,19 +404,21 @@ module tray() {
           translate([lid_bev, D - 0.01, lid_bev]) section_y(W - 2 * lid_bev, H - 2 * lid_bev, round_r - lid_bev, 0.01, 0.01);
         }
       }
-      // Middle wall: the cavity's section less the foam strip, down into the floor.
-      translate([wall + f, mid_y, wall / 2]) section_y(W - 2 * (wall + f), H - wall / 2 - wall - f, max(r_in - f, 0.5), 0, wall);
+      // Middle wall: the cavity's section less the side gap and the top foam, down into the floor.
+      translate([wall + side_gap, mid_y, wall / 2]) section_y(W - 2 * (wall + side_gap), H - wall / 2 - wall - f, r_in - f, 0, wall);
       // Top carrier: slides in from the left, stop at the right (a USB plug pushes it there).
       grooves(wall + clear, tc[1], tc1[0], tc1[1], 1);
       // Bottom carrier: slides in from the right, stop at the left; the hood's right wall closes it.
       grooves(bc[0], bc[1], W - wall - clear, bc1[1], -1);
       cell_pocket();
     }
-    translate([notch_x - 2.5, mid_y - 1, wall - 0.01]) cube([5, wall + 2, 12]);   // sensor cable notch
+    translate([notch_x - notch[0] / 2, mid_y - 1, notch_z]) cube([notch[0], wall + 2, notch[1]]);   // sensor cable slot
     for (v = concat(floor_back, floor_front)) translate([v[0], v[1], -1]) cube([slot_w, v[2] - v[1], wall + 2]);
     for (v = back_slots) translate([v[0], D - wall - 1, v[1]]) cube([slot_w, wall + 2, v[2] - v[1]]);
     for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = 2.2, h = wall + 2);
+    for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = head_seat[0], h = 1 + head_seat[1]);
     for (s = back_screw_xz) translate([s[0], D - wall - 1, s[1]]) rotate([-90, 0, 0]) cylinder(d = 2.2, h = wall + 2);
+    for (s = back_screw_xz) translate([s[0], D - head_seat[1], s[1]]) rotate([-90, 0, 0]) cylinder(d = head_seat[0], h = head_seat[1] + 1);
   }
 }
 
@@ -370,6 +427,20 @@ if (part == "boards") boards();
 if (part == "hood") rotate([90 + a, 0, 0]) hood();
 if (part == "hood_model") hood();
 if (part == "tray") tray();
+// A short piece of the tray at the bottom carrier's open groove ends: print it first, and slide
+// an offcut of the carrier board in.
+if (part == "groove_test") intersection() { tray(); translate([W - 20, bc[1] - 4, -1]) cube([21, bottom[0] + 8, 12]); }
+// Pieces of the hood, turned as the hood prints and cut flat at zc (print up) for the bed.
+module hood_piece(p0, p1, zc) intersection() {
+  rotate([90 + a, 0, 0]) intersection() { hood(); translate(p0) cube(p1 - p0); }
+  translate([-200, -200, zc]) cube(400);
+}
+// The left wall at the USB-C slot, with its two tabs: hold the top carrier on the tabs and
+// plug the cable in.
+if (part == "usb_test") hood_piece([-1, 30, -1], [wall + 3, mid_y - 2, 28], 37 * cos(a));
+// The top at the buttons, with the button board's post and ribs: put the caps in and screw
+// the button board on.
+if (part == "cap_test") hood_piece([W / 2 - 16, 10, 30], [W / 2 + 16, btn_y + 11, H + 1], 18 * cos(a) - H * sin(a));
 if (part == "all") { hood(); tray(); color("orange") boards(); }
 
 // Shape checks: screws clear of the rubber-foot pads and inside the walls; room to slide the
@@ -381,11 +452,17 @@ assert(D - wall - (mid_y + wall) >= bottom[0] + 2 * groove + 1, "back room too s
 
 // USB-C hole in the left wall (slot 11.5 × 4.5) and its mark below it, clear of the edges.
 assert(usb_z + 2.25 <= H - round_r && usb_z - 2.25 >= wall + 1, "USB-C hole runs into an edge");
-assert(usb_y - 5.75 >= front_y(H, lean, usb_z + 2.25) + 1 && usb_y + 5.75 <= mid_y - 1, "USB-C hole leaves the front room");
+assert(usb_y - 5.75 >= front_y(H, lean, usb_z + 2.25) + 1 && usb_y + usb_cb[0] / 2 <= mid_y - 1, "USB-C hole leaves the front room");
 assert(usb_z - 14.75 >= wall + 1, "USB mark runs into the floor");
 // Sensor cable notch in the middle wall, between the two plug columns.
 assert(notch_x - 2.5 > find("top_plugs")[2][0] && notch_x + 2.5 < find("bottom_plug")[1][0], "notch is not between the plugs");
 assert(notch_x - 2.5 > bc[0] + 0.5, "notch is over the bottom carrier's stop");
+// A 4-pin plug (2.54 × 10.16) passes on its side, as through the tall box's 5 × 13 shelf slot.
+assert(notch[0] >= 2.54 + 2 && notch[1] >= 10.16 + 2, "notch too small for the 4-pin plug");
+// The back-room groove runs 0.6 mm behind the wall, so the slot must open above its lip
+// (a notch from the floor up was blocked by it; seen in Bambu Studio, 2026-10-23).
+assert(notch_z >= rail_z + carrier_t + guide_c + guide_t + 1, str("notch bottom ", notch_z, " is behind the bottom carrier's groove"));
+assert(notch_z + notch[1] <= H - wall - foam_t - 3, "notch runs into the middle wall's top");
 
 // Vents. Each family is a list of slot rectangles, cut by the loops in hood() and tray() and
 // summed here, so the area check sees exactly what is cut.
@@ -416,7 +493,7 @@ side_slots = [for (y = [mid_y + wall + 1 : slot_pitch : D - wall - 1 - slot_w]) 
 // Back wall, clear of its two screws, below the top round.
 back_slots = [for (x = [wall + blk + 1 : slot_pitch : W - wall - blk - 1 - slot_w]) [x, wall + 1, H - round_r - 1]];   // [x, z0, z1]
 // Top, over the front room only, behind the buttons: heat out.
-top_slots = [for (x = [wall + 4 : slot_pitch : W - wall - 4 - slot_w]) [x, bb_y + 7, mid_y - 1]];   // [x, y0, y1]
+top_slots = [for (x = [wall + 4 : slot_pitch : W - wall - 4 - slot_w]) if (x + slot_w < fin[0][0] - 1 || x > fin[1][0] + 1) [x, bb_y + 7, mid_y - 1]];   // [x, y0, y1], clear of the cell fin
 back_vent_area = slot_w * (2 * sum([for (s = side_slots) s[2] - s[1]]) + sum([for (s = back_slots) s[2] - s[1]]) + sum([for (s = floor_back) s[2] - s[1]]));
 // The tall box's sensor chamber, from common.scad's body() with office.scad's numbers
 // (W 74, D 46, H 93, lean 12, shelf_z 38.5, round 5, pads at x 12 / 62, y 10 / 36, half 7).
@@ -441,7 +518,7 @@ tc_hdr = function(k) [tc1[0] - row1, tc[1] + col(k), plug_top];   // turned: col
 tft_end = let(t = tilt(tft_u + 1.6 + hdr + 14, 0)) [tft_pin_x, t[0], t[1]];
 cable = [
   // [name, path; for the TFT and button cables the first point is on the hood]
-  ["sensor", [tc_hdr(11.5), [notch_x, mid_y + wall / 2, wall + 6], [bc1[0] - row1, bc[1] + bottom[0] / 2, plug_top]]],
+  ["sensor", [tc_hdr(11.5), [notch_x, mid_y + wall / 2, notch_z + notch[1] / 2], [bc1[0] - row1, bc[1] + bottom[0] / 2, plug_top]]],
   ["TFT", [tft_end, tc_hdr(3)]],
   ["button", [[W / 2, bb_y + 3.81, bb_top - 1.6 - hdr - 14], tc_hdr(8)]],
 ];
@@ -457,3 +534,26 @@ for (c = cable) if (c[0] != "sensor") for (m = moves) let(l = path_len([pose(c[1
 // Floor slots stay in their own room and keep 1 mm off the middle wall.
 for (v = floor_back) assert(v[1] >= mid_y + wall + 1 && v[2] <= D - wall - 1, str("back floor slot at x ", v[0], " leaves the back room"));
 for (v = floor_front) assert(v[2] <= mid_y - 1, str("front floor slot at x ", v[0], " runs under the middle wall"));
+
+// Review fixes, 2026-10-23 (before the first print).
+assert(abs(a - 15) < 0.01, str("screen lean is ", a, "°, not 15°"));
+// The cap's flange rides free between the switch and the top: a tight cap holds A pressed.
+assert(H - wall - (bb_top + switch_h) - cap_flange >= 0.4 - 0.001, "cap flange has no play under the top");
+// Groove lips print as flat ledges and droop: room over the board under them.
+assert(groove_top - (rail_z + carrier_t) >= 0.5 - 0.001, "too little room over the board under a groove lip");
+// The cell cannot fall out when the box is turned over: a fin from the top over its pocket.
+assert(find("cell_fin")[1][2] - find("cell_pocket")[2][2] <= 1, "cell fin too high over the pocket");
+// The hood stops short of the back wall, so it does not scrape on it going down.
+assert(back_gap >= 0.3 - 0.001, "hood touches the back wall");
+// Plug-body recess round the USB-C slot, clear of the mark under it and of the edges.
+assert(usb_z - usb_cb[1] / 2 >= usb_z - 5 + 1, "USB-C recess runs into the mark");
+assert(usb_z + usb_cb[1] / 2 <= H - round_r && usb_y - usb_cb[0] / 2 >= front_y(H, lean, usb_z + usb_cb[1] / 2) + 1, "USB-C recess runs into an edge");
+// Seal ribs on the hood's sides, in front of the middle wall, clear of the top carrier's groove.
+assert(find("seal_rib")[1][2] >= groove_top + guide_t + 0.5, "seal rib runs into the top carrier's groove");
+// The hood comes down from above, so the USB-C metal must end inside the wall's inner face,
+// even with the carrier pushed onto the tabs.
+assert(tc[0] - 0.2 - usb_out >= wall + 0.2 - 0.001, str("USB-C metal ", wall + 0.2 - (tc[0] - 0.2 - usb_out), " mm into the left wall's way"));
+// A tray screw (head on the tray's outer face) ends inside its pilot hole, not in solid plastic.
+assert(pilot_reach >= head_seat[1] + screw_l + 0.5, str("M2×", screw_l, " runs ", head_seat[1] + screw_l + 0.5 - pilot_reach, " mm past the pilot hole"));
+// The head seat leaves 1 mm of wall under the head.
+assert(wall - head_seat[1] >= 1, "too little wall under a screw head");

@@ -75,8 +75,9 @@ The front of the box faces the user. X runs to the user's right, Y to the back, 
   up. The seam runs round the back face, not over the top.
 - **Bottom long edges:** a 45° bevel, not a 5 mm round. The tray prints floor down, and a round
   on the bed edge starts as a flat overhang. The two top long edges keep the 5 mm round.
-- **Height:** 45 mm is a target, not a limit. If the parts need more, H grows. The lean keeps
-  the tall box's angle (12 over 93, about 7.4°).
+- **Height:** 45 mm is a target, not a limit. If the parts need more, H grows. The lean is 15°
+  (user, 2026-10-23, after review: the screen centre is only about 26 mm off the desk, so it
+  is seen from above; first drawn at the tall box's 7.4°).
 - **Top carrier turn:** a quarter turn, so its cut edge (USB-C) faces the left wall. Its front
   row of headers (TFT, button, I²C, in that order from left to right today) then runs along
   its right edge, TFT header nearest the front, I²C header nearest the middle wall. A USB plug
@@ -87,15 +88,20 @@ The front of the box faces the user. X runs to the user's right, Y to the back, 
   the open right side of the tray (the hood is off), the left end of its grooves is a stop,
   and the hood's right wall closes the right end. Unturned, it would have to slide between
   the middle wall and the back wall, which are one printed part with no room to slide.
-- **Sensor cable slot:** a notch in the middle wall, at the right, where the top carrier's
-  I²C header and the bottom carrier's header both are. Both carriers ride on the tray, so the
-  sensor cable never leaves the tray.
+- **Sensor cable slot:** a 5 × 13 mm hole in the middle wall (the tall box's shelf slot size,
+  so the 4-pin plug passes on its side), right of centre, between the top carrier's I²C header
+  and the bottom carrier's header. Its bottom is 1 mm above the back-room groove, which runs
+  0.6 mm behind the wall. (First drawn as a notch from the floor; that groove blocked its lower
+  half. The user saw it in Bambu Studio, 2026-10-23.) Pass the plug through before the bottom
+  carrier slides in. Both carriers ride on the tray, so the sensor cable never leaves the tray.
 - **Tray location and seal:** no lip frame (it would block the carriers sliding in from the
   sides). The middle wall fits the hood's inside and locates the tray side to side; four M2
   screws hold it: two from below at the front, two through the back wall into blocks under the
-  top's back corners (the back room's floor is the bottom carrier's way in). A strip of the cell's foam on the middle wall's top and side edges closes
-  the gap to the hood, so warm air from the top of the front room does not leak into the
-  sensor room.
+  top's back corners (the back room's floor is the bottom carrier's way in). A strip of the cell's foam on the middle wall's top edge closes the gap
+  to the top, so warm air from the top of the front room does not leak into the sensor room.
+  The wall's sides stand 0.4 mm off the hood's sides, and a rib on each hood side, just in
+  front of the wall, closes that gap. (Foam on the sides was first drawn; it would be rubbed
+  off as the hood slides 41 mm down past it.)
 - **Opening:** take out the two screws under the front and the two in the back wall. Lift the
   hood straight up, clear of the tray's walls, and turn it onto its left wall beside the tray,
   open bottom toward it. The TFT and button cables stay plugged; with the hood there, both plugs
@@ -109,6 +115,45 @@ The front of the box faces the user. X runs to the user's right, Y to the back, 
   part.
 - **Front room intake:** floor slots under the front room too, so the top vents draw air
   through it.
+
+## Review fixes (2026-10-23, before the first print)
+
+A fresh reviewer read the model. These changed:
+
+- **Groove lips:** 0.5 mm over the board, not 0.3: a lip prints as a flat 1.5 mm ledge and
+  droops. The lip's underside rises 1 mm over its last 2 mm at the open end, as a lead-in.
+  Print `part="groove_test"` (a 20 mm piece of the tray at the bottom carrier's groove ends)
+  first and slide an offcut of the carrier board in.
+- **TFT screws:** M2×4, not M2×6. The posts are 3.3 mm long with solid wall behind them; a
+  6 mm screw bottoms out. (The tall box has the same posts.)
+- **Button caps:** the board sits 0.4 mm lower, so the cap's 1 mm flange rides free under the
+  top; with no play a small print error holds A pressed. The cap holes close at 45° toward
+  print-up, flat 0.5 mm over the circle, so they do not sag.
+- **Cell:** a fin hangs from the top 0.6 mm over the pocket, so the cell stays in when the box
+  is turned over for the floor screws. Its front end slopes 45° for the print. The top slots
+  skip it.
+- **Tray screws:** M2×8 hex socket, the shortest M2 in the user's kit. Each head sits in a
+  4.4 mm cut, 1 mm deep, in the tray's outer face (user asked); 1 mm of wall stays under it, so
+  the head still stands 1 mm proud. The four pilot holes run through their blocks, so the screw,
+  1 mm deeper now, ends in the hole.
+- **Hood back edge:** 0.3 mm short of the back wall, so it does not scrape going down.
+- **Carriers pushed home:** the XIAO tabs reach 1.2 mm under the board with a 45° lower inner
+  edge, and the right wall's inner bottom edge at the back room slopes 1 mm. Lowering the
+  hood pushes a carrier that is not quite home into place, rather than landing on it.
+- **USB-C:** a 13 × 7 × 1.2 mm recess round the slot outside, so the plug body sits deeper.
+  The XIAO's USB-C sticks out 1.4 mm past the XIAO board, and the XIAO board is about flush
+  with the carrier's cut edge (user, measured). The hood's left wall comes down past that
+  metal, so the cut edge now sits 1.8 mm off the wall (was 1.25: the metal was 0.55 mm in the
+  wall's way). The metal ends 0.2–0.4 mm inside the wall's inner face; the plug body stops
+  about 1.2 mm short of the receptacle face.
+- **Test prints** (user, 2026-10-23: all pass): `groove_test`, `usb_test` (the left wall at the
+  slot, with the tabs: the plug clicks in) and `cap_test` (the top at the buttons: the caps work).
+  The USB-C slot strung in `usb_test` because the piece was printed lying flat, outside face
+  down: the wall over the recess bridged in air. In the hood that wall stands up, so the slot
+  stays round (a teardrop top was tried and taken out).
+- Not changed: the window is the glass size (a misplaced screen shows its glass edge); the
+  side vents print as 33 mm bridges; the sensor cable check runs straight lines (round the
+  sensors it needs 76–89 mm of the 91).
 
 ## Constraints from the parts (all in the parent spec and `enclosure/office.scad`)
 

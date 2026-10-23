@@ -77,12 +77,12 @@ button:focus-visible { outline: 2px solid var(--tray); outline-offset: 2px; }
   </div>
 
   <div class="facts">
-    <div class="fact"><h2>Size</h2><p class="big num">74 × 124 × 45 mm</p><p>Wide × deep × tall. The tall box is 74 × 46 × 93.</p></div>
+    <div class="fact"><h2>Size</h2><p class="big num">74 × 127 × 45 mm</p><p>Wide × deep × tall. The tall box is 74 × 46 × 93.</p></div>
     <div class="fact"><h2>Sensor room vents</h2><p class="big num">3092 mm²</p><p>Back, both sides and floor. The tall box has <span class="num">2131 mm²</span>.</p></div>
     <div class="fact"><h2>Cables (path + 10 mm bends)</h2><ul>
-      <li>Sensor: <span class="num">71</span> of <span class="num">91 mm</span></li>
-      <li>Screen: <span class="num">33</span> of <span class="num">91 mm</span>, <span class="num">60</span> when open</li>
-      <li>Buttons: <span class="num">46</span> of <span class="num">91 mm</span>, <span class="num">67</span> when open</li>
+      <li>Sensor: <span class="num">65</span> of <span class="num">91 mm</span> (up to <span class="num">89</span> round the sensors)</li>
+      <li>Screen: <span class="num">35</span> of <span class="num">91 mm</span>, <span class="num">58</span> when open</li>
+      <li>Buttons: <span class="num">45</span> of <span class="num">91 mm</span>, <span class="num">66</span> when open</li>
     </ul><p>91 mm is the bare wire, measured. "Open" is the hood on its side beside the tray.</p></div>
     <div class="fact"><h2>How it opens</h2><p>Two screws under the front, two in the back wall. Lift the hood off and lay it on its left side beside the tray, plugs still in. Pull the screen and button plugs with both hands. Both boards slide out sideways: XIAO to the left, sensors to the right.</p></div>
   </div>
@@ -114,7 +114,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(150, 300
 const fill = new THREE.DirectionalLight(0xffffff, .5); fill.position.set(-200, 100, -150); scene.add(fill);
 
 // OpenSCAD is Z-up, mm, origin at the front-left-bottom corner; three.js is Y-up.
-const W = 74, D = 123.72, H = 45;
+const W = 74, D = 127.33, H = 45;
 const box = new THREE.Group(); box.rotation.x = -Math.PI / 2; box.position.set(-W / 2, 0, D / 2); scene.add(box);
 const target = new THREE.Vector3(0, H / 2, 0);
 
