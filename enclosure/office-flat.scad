@@ -429,29 +429,30 @@ tall_vent_area = let(tW = 74, tD = 46, tH = 93, tl = 12, sz = wall + 32.5 + 4, v
   slot_w * (sum(fl) + 2 * sides * (sz - 3 - vz0) + fronts * (sz - 3 - vz0) / cos(ta));
 assert(back_vent_area > tall_vent_area, str("sensor room vents ", back_vent_area, " mm² are not more than the tall box's ", tall_vent_area));
 
-// Cable paths, plug end to plug end, as straight runs between the points they pass. The tall
-// box's points come from office.scad's numbers (W 74, D 46, H 93, lean 12, shelf 38.5, top
-// carrier from y 13.95, bottom carrier from y 10, window centre z 70.5, button board y 24); a
+// Cable paths, plug end to plug end, as straight runs between the points they pass. A
 // carrier's 14 hole columns start 3.64 mm in, its header row is `row1` from its pad strip.
 // Header columns along the top carrier's front row: TFT 0–6, button 7–9, I²C 10–13.
+wire = 91;   // each cable's bare wire between its plugs (measured 2026-10-23; 115 over the plugs)
+bend = 10;   // wire taken up by the bends
 function path_len(pts) = sum([for (i = [1 : len(pts) - 1]) norm(pts[i] - pts[i - 1])]);
 col = function(k) 3.64 + 2.54 * k;
 plug_top = rail_z + carrier_t + hdr + 14;
 tc_hdr = function(k) [tc1[0] - row1, tc[1] + col(k), plug_top];   // turned: columns run along Y
-tall_hdr = function(k) [W / 2 - carrier[0] / 2 + col(k), 13.95 + row1, 38.5 + wall + boss_h + carrier_t + hdr + 14];
 tft_end = let(t = tilt(tft_u + 1.6 + hdr + 14, 0)) [tft_pin_x, t[0], t[1]];
-tall_tft_end = [tft_pin_x, wall + 12 * 70.5 / 93 + tft_u + 1.6 + hdr + 14, 70.5];
 cable = [
-  // [name, flat path, tall path, spare today]
-  ["sensor", [tc_hdr(11.5), [notch_x, mid_y + wall / 2, wall + 6], [bc1[0] - row1, bc[1] + bottom[0] / 2, plug_top]],
-             [tall_hdr(11.5), [W / 2 + carrier[0] / 2 + 5.5, 13.95 + 7, 38.5 + wall / 2], [W / 2, 10 + row1, wall + boss_h + carrier_t + hdr + 14]], 10],
-  ["TFT", [tft_end, tc_hdr(3)], [tall_tft_end, tall_hdr(3)], 50],
-  ["button", [[W / 2, bb_y + 3.81, bb_top - 1.6 - hdr - 14], tc_hdr(8)],
-             [[W / 2, 24 + 3.81, 93 - wall - 1 - switch_h - 1.6 - hdr - 14], tall_hdr(8)], 70],
+  // [name, path; for the TFT and button cables the first point is on the hood]
+  ["sensor", [tc_hdr(11.5), [notch_x, mid_y + wall / 2, wall + 6], [bc1[0] - row1, bc[1] + bottom[0] / 2, plug_top]]],
+  ["TFT", [tft_end, tc_hdr(3)]],
+  ["button", [[W / 2, bb_y + 3.81, bb_top - 1.6 - hdr - 14], tc_hdr(8)]],
 ];
-for (c = cable) assert(path_len(c[1]) <= path_len(c[2]) + c[3], str(c[0], " cable: ", path_len(c[1]), " mm here, ", path_len(c[2]), " + ", c[3], " in the tall box"));
-// Opening: the hood lifts 3–4 cm with the TFT and button cables still plugged.
-for (c = cable) if (c[0] != "sensor") assert(path_len(c[1]) + 40 <= path_len(c[2]) + c[3], str(c[0], " cable too short to lift the hood 4 cm"));
+for (c = cable) assert(path_len(c[1]) + bend <= wire, str(c[0], " cable: ", path_len(c[1]), " + ", bend, " mm needed, ", wire, " mm of wire"));
+// Opening: the hood lifts straight up clear of the tray's walls, then turns onto its left wall
+// beside the tray, open bottom toward it, with the TFT and button cables still plugged. Pose:
+// lifted by z, then turned by t about its bottom-left edge, top toward -X.
+pose = function(p, t, z) [p[0] * cos(t) - p[2] * sin(t), p[1], p[0] * sin(t) + p[2] * cos(t) + z];
+moves = concat([for (z = [0 : 5 : H]) [0, z]], [for (t = [0 : 10 : 90]) [t, H * (1 - t / 90)]]);
+for (c = cable) if (c[0] != "sensor") for (m = moves) let(l = path_len([pose(c[1][0], m[0], m[1]), c[1][1]]))
+  assert(l + bend <= wire, str(c[0], " cable too short to open the hood: ", l, " + ", bend, " mm at turn ", m[0], ", lift ", m[1]));
 
 // Floor slots stay in their own room and keep 1 mm off the middle wall.
 for (v = floor_back) assert(v[1] >= mid_y + wall + 1 && v[2] <= D - wall - 1, str("back floor slot at x ", v[0], " leaves the back room"));

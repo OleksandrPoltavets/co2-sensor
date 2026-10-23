@@ -96,13 +96,12 @@ The front of the box faces the user. X runs to the user's right, Y to the back, 
   top's back corners (the back room's floor is the bottom carrier's way in). A strip of the cell's foam on the middle wall's top and side edges closes
   the gap to the hood, so warm air from the top of the front room does not leak into the
   sensor room.
-- **Opening:** take out the two screws under the front and the two in the back wall, and lift the hood
-  3–4 cm off the tray, which stays on the desk. The TFT and button plugs stand on the top
-  carrier's right edge, about 25 mm in from the left side, so they are in reach through the
-  gap on the left, past the XIAO; pull them, then
-  lift the hood away.
-  The TFT cable (about 5 cm spare) and the button cable (about 7 cm spare) only need that
-  much reach.
+- **Opening:** take out the two screws under the front and the two in the back wall. Lift the
+  hood straight up, clear of the tray's walls, and turn it onto its left wall beside the tray,
+  open bottom toward it. The TFT and button cables stay plugged; with the hood there, both plugs
+  on the top carrier's right edge are in reach with both hands. Pull them, then put the hood
+  away. Assembly is the same in reverse. (First written as "lift 3–4 cm and reach in"; the
+  cables measured 2026-10-23 are long enough for the easier way.)
 - **Cell:** on its edge in a pocket on the tray, in the front room, a few mm off the middle wall
   and off the screen. Its wires are long already (parent spec: long enough to lay the old lid
   beside the box).
@@ -127,7 +126,8 @@ The front of the box faces the user. X runs to the user's right, Y to the back, 
   end columns, switch 4.8 mm tall, switches 15.24 mm apart. Its 3-pin header points down.
 - Cell about 31 × 23 × 5.5 mm. Never glued, never pressed, room to swell, 2 mm foam, never
   touches the screen. It must come out without unsoldering.
-- Cable spare today: sensor cable about 1 cm, TFT cable about 5 cm, button cable about 7 cm.
+- Cables, measured 2026-10-23: each one 91 mm of bare wire between its plugs (115 mm over the
+  plugs). 10 mm of that goes into the bends.
 - M2 screws cut their own thread in 1.7 mm pilot holes.
 - `check-stl.py` must give 0 non-manifold edges and 0 floating pieces for every STL.
 
@@ -146,7 +146,8 @@ The front of the box faces the user. X runs to the user's right, Y to the back, 
 2. The tall office and the bedroom STLs are byte for byte the same as before the change.
 3. Each board fits in the model with play: `assert`s for the walls, the top, the middle wall,
    the cell, the plugs and the USB-C hole, as `office.scad` has.
-4. The cable paths in the model are no longer than today's plus the spare above.
+4. The cable paths in the model, plus 10 mm for the bends, are no longer than the 91 mm wire,
+   with the box closed and all the way through opening the hood.
 5. A 3D view the user can turn, with the hood able to hide, published as an artifact.
 6. After printing: the tall box's fit test list (parent plan, Task 6 Step 6), with the tray in
    place of the back lid; then the heat check (parent spec, bring-up step 10: BME280 within
