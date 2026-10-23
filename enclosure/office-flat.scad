@@ -3,7 +3,7 @@
 // the leaning front, the XIAO's USB-C goes out the left wall, the sensors sit in the back room.
 // Size from the parts (2026-10-23): 74 W × 123.7 D × 45 H.
 // Render one part:  openscad -D 'part="boards"' -o build/office-flat-boards.stl enclosure/office-flat.scad
-// part = "boards" | "all" (preview only, not for printing).
+// part = "hood" | "tray" | "boards" | "hood_model" (the hood as it sits, for the 3D page) | "all" (preview only).
 include <common.scad>
 
 part = "all";
@@ -87,6 +87,10 @@ mid_y = tc1[1] + groove + play;
 bc = [W - wall - clear - bottom[1], mid_y + wall + groove + play];
 bc1 = [bc[0] + bottom[1], bc[1] + bottom[0]];
 D = bc1[1] + groove + play + wall;   // as long as the parts need (user: length is free)
+// Rubber-foot pads under the floor (flat, no vents), as office.scad, moved in to clear the
+// front screws.
+pad = 7;                   // half-size
+pad_xy = [for (x = [16, W - 16], y = [10, D - 10]) [x, y]];
 
 // Every board as a box: [name, [x0, y0, z0], [x1, y1, z1]].
 function parts() = [
@@ -143,9 +147,135 @@ assert(window_zc + tft_view[1] / 2 + window_bev <= H - front_bev - 1, "window ru
 assert(window_zc - tft_view[1] / 2 - window_bev >= wall + 1, "window runs into the floor");
 assert(cap_d / 2 + 1.5 <= btn_y - front_y(H, lean, H - wall), "cap flange runs into the front");
 
+// The checks use straight boxes; the TFT and its plug are drawn tilted, as they sit.
 module boards() {
-  for (p = parts()) if (p[0] != "top_slide" && p[0] != "bottom_slide")
+  for (p = parts()) if (!has(["top_slide", "bottom_slide", "tft", "tft_plug", "middle_wall", "screw_block"], p[0]))
     translate(p[1]) cube(p[2] - p[1]);
+  translate([0, front_y(H, lean, window_zc), window_zc]) rotate([-a, 0, 0]) {
+    translate([tft_x - tft_board[0] / 2, 0.3, -tft_board[1] / 2]) cube([tft_board[0], tft_u + 1.3, tft_board[1]]);
+    translate([tft_pin_x - 1.27, tft_u + 1.6, -7.62 - 1.27]) cube([2.54, hdr + plug, 2 * (7.62 + 1.27)]);
+  }
 }
 
-if (part == "boards" || part == "all") boards();
+// Outer section in XZ: the two top long edges rounded r, the two bottom ones a 45° bevel b.
+module section(w, h, r, b) {
+  hull() {
+    for (x = [r, w - r]) translate([x, h - r]) circle(r = r);
+    polygon([[b, 0], [w - b, 0], [w, b], [w, h - r], [0, h - r], [0, b]]);
+  }
+}
+// That section in the XZ plane, from the origin, t thick along +Y.
+module section_y(w, h, r, b, t) {
+  translate([0, t, 0]) rotate([90, 0, 0]) linear_extrude(t) section(w, h, r, b);
+}
+// The half-space behind a plane that leans back by `lean` over H, starting at y0 on the floor.
+module behind_lean(y0) {
+  hull() {
+    translate([-1, y0 - lean / H, -1]) cube([W + 2, D + 10, 0.01]);
+    translate([-1, y0 + lean * (H + 1) / H, H + 1]) cube([W + 2, D + 10, 0.01]);
+  }
+}
+
+// The whole closed box. The front leans back; a 45° bevel round the front face, as shell().
+module flat_outer() {
+  L = H / cos(a);
+  difference() {
+    intersection() {
+      section_y(W, H, round_r, lid_bev, D);
+      behind_lean(0);
+    }
+    rotate([-a, 0, 0]) difference() {
+      translate([-10, -10, -10]) cube([W + 20, 10 + front_bev, L + 20]);
+      hull() {
+        translate([front_bev, -0.01, front_bev]) section_y(W - 2 * front_bev, L - 2 * front_bev, round_r - front_bev, 0.01, 0.01);
+        translate([-0.01, front_bev, -0.01]) section_y(W + 0.02, L + 0.02, round_r, lid_bev, 0.01);
+      }
+    }
+  }
+}
+
+// The inside: square bottom corners, top corners rounded r_in, front on front_y().
+module cavity_profile() {
+  intersection() {
+    translate([wall, -1, wall - 1]) section_y(W - 2 * wall, H - wall + 1 - wall, r_in, 0, D + 2);
+    behind_lean(wall);
+  }
+}
+
+// Screw blocks. Front: on the side walls at the floor, a pilot hole up. Their front face slopes
+// 45° out of the wall: the hood prints with Y up, and a square front would be a flat ledge.
+module front_block(s) {
+  sx = s[0] < W / 2 ? 1 : -1;            // +1: on the left wall
+  xw = s[0] < W / 2 ? wall - 0.5 : W - wall + 0.5;   // in the wall
+  xi = s[0] < W / 2 ? s[0] + blk / 2 : s[0] - blk / 2;   // inner face
+  difference() {
+    hull() {
+      translate([min(xw, xi), s[1] - blk / 2, wall]) cube([abs(xi - xw), blk, blk]);
+      translate([min(xw, xw + sx * 0.01), s[1] - blk / 2 - (blk + 0.5), wall]) cube([0.01, 0.01, blk]);
+    }
+    translate([s[0], s[1], wall - 1]) cylinder(d = pilot, h = blk);
+  }
+}
+// Back: under the top's back corners, a pilot hole along Y for a screw through the back wall.
+// Their front face slopes from the corner, steep enough (rise 9 over a 6√2 run) to print.
+module back_block(s) {
+  xw = s[0] < W / 2 ? wall - 0.5 : W - wall + 0.5;
+  xi = s[0] < W / 2 ? s[0] + blk / 2 : s[0] - blk / 2;
+  difference() {
+    hull() {
+      translate([min(xw, xi), D - wall - blk, s[1] - blk / 2]) cube([abs(xi - xw), blk + 0.01, blk / 2 + wall / 2 + 0.5]);
+      translate([xw - 0.005, D - wall - blk - 9, H - wall + 0.5 - 0.01]) cube(0.01);
+    }
+    translate([s[0], D - wall - blk + 1, s[1]]) rotate([-90, 0, 0]) cylinder(d = pilot, h = blk + 1);
+  }
+}
+
+module hood() {
+  difference() {
+    union() {
+      difference() { flat_outer(); cavity_profile(); }
+      for (s = screw_xy) front_block(s);
+      for (s = back_screw_xz) back_block(s);
+    }
+    translate([-1, -1, -1]) cube([W + 2, D + 2, wall + 1]);   // floor slab: the tray's
+    translate([-1, D - wall, -1]) cube([W + 2, wall + 1, H + 2]);   // back slab: the tray's
+  }
+}
+
+module tray() {
+  f = foam_t - 0.5;
+  difference() {
+    union() {
+      intersection() {
+        flat_outer();
+        translate([-1, -1, -1]) cube([W + 2, D + 2, wall + 1]);
+      }
+      // Back slab, its outer edge bevelled 45°.
+      intersection() {
+        flat_outer();
+        hull() {
+          translate([0, D - wall, 0]) section_y(W, H, round_r, lid_bev, wall - lid_bev);
+          translate([lid_bev, D - 0.01, lid_bev]) section_y(W - 2 * lid_bev, H - 2 * lid_bev, round_r - lid_bev, 0.01, 0.01);
+        }
+      }
+      // Middle wall: the cavity's section less the foam strip, down into the floor.
+      translate([wall + f, mid_y, wall / 2]) section_y(W - 2 * (wall + f), H - wall / 2 - wall - f, max(r_in - f, 0.5), 0, wall);
+    }
+    for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = 2.2, h = wall + 2);
+    for (s = back_screw_xz) translate([s[0], D - wall - 1, s[1]]) rotate([-90, 0, 0]) cylinder(d = 2.2, h = wall + 2);
+  }
+}
+
+if (part == "boards") boards();
+// The hood prints front face down, as office.scad's body.
+if (part == "hood") rotate([90 + a, 0, 0]) hood();
+if (part == "hood_model") hood();
+if (part == "tray") tray();
+if (part == "all") { hood(); tray(); color("orange") boards(); }
+
+// Shape checks: screws clear of the rubber-foot pads and inside the walls; room to slide the
+// bottom carrier in.
+for (s = screw_xy, p = pad_xy) assert(max(abs(s[0] - p[0]), abs(s[1] - p[1])) >= pad + 1.1 + 2, "a floor screw lands on a foot pad");
+for (s = screw_xy) assert(s[0] - 1.1 >= 1.5 && W - s[0] - 1.1 >= 1.5, "a floor screw hole runs into the side");
+for (s = back_screw_xz) assert(norm([abs(s[0] - W / 2) - (W / 2 - round_r), s[1] - (H - round_r)]) + 1.1 <= round_r - 1.5, "a back screw hole runs into the rounded corner");
+assert(D - wall - (mid_y + wall) >= bottom[0] + 2 * groove + 1, "back room too short for the bottom carrier");
