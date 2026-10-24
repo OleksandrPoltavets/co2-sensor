@@ -103,7 +103,7 @@ bb_d = 10.16;
 bb_x = W / 2 - 8.2;
 bb_y = tft_b[1][1] + play + 3.81 + 2.5;
 btn_y = bb_y - 1.27;
-bb_top = H - wall - cap_flange - 0.4 - switch_h;
+bb_top = H - wall - cap_flange - 0.15 - switch_h;   // 0.15 ride: prints as about 0.4 (cap test)
 bb_rib_dx = 13.8;          // rib centre: its inner face on the board's edge strip, 0.4 clear of the cap flanges
 
 // Sensor room: double wall to the left room, its front wall 4 mm behind the TFT, roof over the stack.
@@ -704,7 +704,9 @@ assert(D - wall - (batt_at[1] + batt_in[1]) >= -0.001, "battery pocket runs into
 // A/B caps: a flat on the print-up side (+Y) stops them turning; 0.15 play all round.
 assert(cap_flat == 2.5 && cap_play == 0.15, "cap flat or play changed");
 assert(2 * sqrt(pow(cap_d / 2 + cap_play, 2) - pow(cap_flat + cap_play, 2)) <= 6, "the cap hole's flat bridges more than 6 mm");
-assert(H - wall - (bb_top + switch_h) - cap_flange >= 0.4 - 0.001, "cap flange has no play under the top");
+// Cap test, 2026-10-24: a 0.4 mm ride printed as about 0.65 (photo). The model's ride is now
+// 0.15, so the print gives about 0.4: less rattle, still free (a tight cap holds A pressed).
+assert(abs(H - wall - (bb_top + switch_h) - cap_flange - 0.15) < 0.001, "cap ride is not 0.15 mm");
 // USB-C: the hole fits the cable plug's metal (8.3 × 2.4) with 0.25 a side, standing as the
 // receptacle stands; the plug body's recess round it; clear of the edges.
 assert(usb_hole == [8.3 + 0.5, 2.4 + 0.5], "USB-C hole is not the plug metal + 0.25 a side");
