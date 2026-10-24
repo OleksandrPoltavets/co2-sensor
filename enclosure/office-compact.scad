@@ -84,6 +84,10 @@ xiao_d = socket_h + pin_spacer + 1.0 + 2;   // board front face to the XIAO's fr
 usb_z = xc_z0 + carrier[0] / 2 + xiao_dx;
 usb_y = xc_y - (socket_h + pin_spacer + 1.0 + 1.6);
 solder = 1.5;              // kept free behind the board for its solder joints
+usb_hole = [8.3 + 0.5, 2.4 + 0.5];   // the cable plug's metal + 0.25 a side: Z by Y (standing)
+sleeve_in = [3.26 + 0.2, 8.94 + 0.2];   // inside the sleeve: the receptacle + 0.1 a side, Y by Z
+cap_flat = 2.5;            // the cap stem's flat, from its centre, on +Y
+cap_play = 0.15;
 
 // Battery: on its edge behind the carrier, 23 across, 32 tall, foam behind it.
 batt_at = [3.5, xc_y + carrier_t + solder + 1.2, wall];   // pocket inside, front-left-bottom
@@ -464,6 +468,70 @@ module xc_holder() {
   }
 }
 
+// A/B cap: office.scad's cap with a flat on its stem (+Y, the letter's top), so it cannot turn.
+module keyed_cap(letter) {
+  cylinder(d = cap_d + 3, h = 1);
+  intersection() {
+    cylinder(d = cap_d, h = 1 + wall + 1.5);
+    translate([-cap_d, -cap_d, 0]) cube([2 * cap_d, cap_d + cap_flat, 1 + wall + 1.5]);
+  }
+  translate([0, 0, 1 + wall + 1.5]) linear_extrude(0.5)
+    text(letter, size = 4, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
+}
+// Its hole: the stem + cap_play, the flat on the print-up side (a short bridge).
+module keyed_hole() {
+  r = cap_d / 2 + cap_play;
+  intersection() { circle(r = r); translate([-r, -r]) square([2 * r, r + cap_flat + cap_play]); }
+}
+// USB-C: a stadium round X, Z by Y.
+module stadium_x(zy, depth) {
+  rotate([0, 90, 0]) hull() for (dz = [-1, 1] * (zy[0] - zy[1]) / 2) translate([-dz, 0, 0]) cylinder(d = zy[1], h = depth);
+}
+// The sleeve round the XIAO's USB-C on the left wall's inside, open at the bottom; its front
+// (−Y) face sloped 45° for the print.
+module usb_sleeve() {
+  b = find("usb_sleeve");
+  difference() {
+    hull() {
+      translate(b[1]) cube(b[2] - b[1]);
+      translate([b[1][0], b[1][1] - (b[2][0] - b[1][0]), b[1][2]]) cube([0.01, 0.01, b[2][2] - b[1][2]]);
+    }
+    translate([b[1][0] - 1, usb_y - sleeve_in[0] / 2, b[1][2] - 1]) cube([b[2][0] - b[1][0] + 2, sleeve_in[0], usb_z + sleeve_in[1] / 2 - b[1][2] + 1]);
+  }
+}
+// Tabs on the left wall stop the carrier's cut edge 0.2 short of it (the plug pulled out).
+module usb_tabs() {
+  for (p = parts()) if (p[0] == "usb_tab") hull() {
+    translate(p[1]) cube(p[2] - p[1]);
+    translate([p[1][0], p[1][1] - (p[2][0] - p[1][0]), p[1][2]]) cube([0.01, 0.01, p[2][2] - p[1][2]]);
+  }
+}
+// USB mark, cut 0.6 mm into the left wall's outside under the port (as office-flat.scad).
+module usb_symbol() {
+  s = 0.8;
+  translate([-5, 0]) circle(d = 2.2);
+  translate([-5, -s / 2]) square([10, s]);
+  polygon([[5, -1.4], [5, 1.4], [7, 0]]);
+  hull() { translate([-1.5, 0]) circle(d = s); translate([0.5, 2.5]) circle(d = s); }
+  hull() { translate([0.5, 2.5]) circle(d = s); translate([3, 2.5]) circle(d = s); }
+  translate([3, 1.6]) square(1.8);
+  hull() { translate([0.5, 0]) circle(d = s); translate([2.5, -2.5]) circle(d = s); }
+  hull() { translate([2.5, -2.5]) circle(d = s); translate([4.5, -2.5]) circle(d = s); }
+  translate([4.8, -2.5]) circle(d = 1.8);
+}
+module usb_mark() {
+  m0 = usb_z - usb_cb[0] / 2;
+  translate([0.6, usb_y, 0]) multmatrix([[0, 0, -1, 0], [-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]]) linear_extrude(1) {
+    translate([0.5, m0 - 3.5]) usb_symbol();
+    translate([0, m0 - 9]) text("USB-C", size = 3.5, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
+  }
+}
+// Pieces of the hood, turned as the hood prints and cut flat at zc (print up) for the bed.
+module hood_piece(p0, p1, zc) intersection() {
+  rotate([90 + a, 0, 0]) intersection() { hood(); translate(p0) cube(p1 - p0); }
+  translate([-200, -200, zc]) cube(400);
+}
+
 module hood() {
   difference() {
     union() {
@@ -475,7 +543,13 @@ module hood() {
       xc_holder();
       let(f = find("batt_fin")) hanger(f[1][0], f[2][0], f[1][1], f[2][1], f[1][2]);
       let(f = find("roof_press")) hanger(f[1][0], f[2][0], f[1][1], f[2][1], f[1][2]);
+      usb_sleeve();
+      usb_tabs();
     }
+    for (sx = [-1, 1]) translate([bb_x + sx * btn_dx, btn_y, H - wall - 1]) linear_extrude(wall + 2) keyed_hole();
+    translate([-1, usb_y, usb_z]) stadium_x([usb_cb[0], usb_cb[1]], 1 + usb_cb[2]);
+    translate([-1, usb_y, usb_z]) stadium_x(usb_hole, wall + 2);
+    usb_mark();
     front_window(W, H, lean, window_zc, tft_view[0], tft_view[1], bev = window_bev);
     translate([-1, -1, -1]) cube([W + 2, D + 2, wall + 1]);   // floor slab: the tray's
     translate([-1, D - wall - back_gap, -1]) cube([W + 2, wall + 1 + back_gap, H + 2]);   // back slab: the tray's
@@ -516,7 +590,13 @@ if (part == "hood") rotate([90 + a, 0, 0]) hood();
 if (part == "hood_model") hood();
 if (part == "tray") tray();
 if (part == "roof") roof();   // prints flat as it lies
-if (part == "all") { hood(); tray(); roof(); color("orange") boards(); }
+if (part == "cap") { keyed_cap("A"); translate([cap_d + 6, 0, 0]) keyed_cap("B"); }
+// The top round the caps, with the button post and ribs: put the caps in, screw the board on.
+if (part == "cap_test") hood_piece([bb_x - 16, btn_y - 13.2, 38], [bb_x + 16, btn_y + 11, H + 1], (btn_y - 5.2) * cos(a) - H * sin(a));
+// The left wall at the USB-C, with the sleeve and the tabs: hold the carrier on the tabs, plug in.
+if (part == "usb_test") hood_piece([-1, usb_y - 12, -1], [xc_x0 - 0.1, xc_y + 4, 44], 24);
+if (part == "all") { hood(); tray(); roof(); color("orange") boards();
+  for (sx = [-1, 1]) translate([bb_x + sx * btn_dx, btn_y, H - wall - 1]) keyed_cap(sx < 0 ? "A" : "B"); }
 
 // Rooms and holders (Task 3).
 // The roof plate lies on the double wall's right skin, the sensor room's front wall and a ledge
@@ -529,3 +609,18 @@ assert(xc_groove_stop[0] >= xc_x1 && xc_groove_stop[0] - xc_x1 <= 0.3, "the floo
 // The battery pocket fits the battery with its foam, with room to swell.
 assert(batt_in[0] - cell[1] >= 0.5 - 0.001 && batt_in[1] - cell[2] - foam_t >= 0.5 - 0.001 && batt_in[2] >= cell[0], "battery pocket too small");
 assert(D - wall - (batt_at[1] + batt_in[1]) >= -0.001, "battery pocket runs into the back wall");
+
+// Caps and USB-C (Task 4; the first print's faults 2 and 3).
+// A/B caps: a flat on the print-up side (+Y) stops them turning; 0.15 play all round.
+assert(cap_flat == 2.5 && cap_play == 0.15, "cap flat or play changed");
+assert(2 * sqrt(pow(cap_d / 2 + cap_play, 2) - pow(cap_flat + cap_play, 2)) <= 6, "the cap hole's flat bridges more than 6 mm");
+assert(H - wall - (bb_top + switch_h) - cap_flange >= 0.4 - 0.001, "cap flange has no play under the top");
+// USB-C: the hole fits the cable plug's metal (8.3 × 2.4) with 0.25 a side, standing as the
+// receptacle stands; the plug body's recess round it; clear of the edges.
+assert(usb_hole == [8.3 + 0.5, 2.4 + 0.5], "USB-C hole is not the plug metal + 0.25 a side");
+assert(usb_z + usb_cb[0] / 2 <= H - round_r && usb_z - usb_cb[0] / 2 >= wall + 1, "USB-C recess runs into an edge");
+assert(usb_y - usb_cb[1] / 2 >= front_y(H, lean, usb_z + usb_cb[0] / 2) + 1, "USB-C recess runs into the front");
+assert(usb_z - usb_cb[0] / 2 - 11 >= wall + 1, "USB mark runs into the floor");
+// The sleeve round the XIAO's USB-C: 0.1 a side, open at the bottom, 1.6 deep, 0.2 short of the
+// carrier's cut edge.
+assert(sleeve_in == [3.26 + 0.2, 8.94 + 0.2] && find("usb_sleeve")[2][0] - wall <= 1.6 + 0.001, "USB-C sleeve size");
