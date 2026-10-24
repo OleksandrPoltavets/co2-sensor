@@ -284,6 +284,52 @@ function stop_x0(s) = s < 0 ? wall + stop_gap : W - wall - stop_gap - skin;
 function stop_box(t) = [0, [stop_x0(t[0]), t[1], wall], [stop_x0(t[0]) + skin, t[2], t[3]]];
 pad_xy = [for (x = [16, W - 16], y = [18.5, D - 10]) [x, y]];
 
+// Vent slot lists: each family is cut from its list and summed from it (as office-flat.scad).
+function sum(v) = len(v) == 0 ? 0 : v[0] + sum([for (i = [1 : 1 : len(v) - 1]) v[i]]);
+function free_y(x, ya, yb, blocked) = let(
+  b = [for (r = blocked) if (r[0] < x + slot_w && r[2] > x) r],
+  starts = concat([ya], [for (r = b) if (r[3] > ya && r[3] < yb) r[3]]))
+  [for (st = starts) let(e = min(concat([yb], [for (r = b) if (r[1] >= st) r[1]])))
+    if (st < yb && len([for (r = b) if (r[1] < st && st < r[3]) 1]) == 0 && e - st >= 3) [st, e]];
+grow = function(r, m) [r[0] - m, r[1] - m, r[2] + m, r[3] + m];
+// What the floor slots keep 1 mm (screws: 2 mm) away from, as [x0, y0, x1, y1].
+floor_blocked = concat(
+  [for (p = pad_xy) grow([p[0] - pad, p[1] - pad, p[0] + pad, p[1] + pad], 1)],
+  [for (q = screw_xy) grow([q[0] - head_seat[0] / 2, q[1] - head_seat[0] / 2, q[0] + head_seat[0] / 2, q[1] + head_seat[0] / 2], 2)],
+  [for (y = [bc[1] - groove, bc1[1]]) grow([bc[0] - guide_t, y, W - wall, y + groove], 1)],
+  [for (t = stops) let(b = stop_box(t)) grow([b[1][0], b[1][1], b[2][0], b[2][1]], 1)],
+  [grow([dw[0], front_y(H, lean, wall), dw[1] + skin, D - wall], 1)],
+  [grow([dw[1], sr_front, W - wall, sr_front + skin], 1)],
+  [grow([wall, xc_y - groove, xc_groove_stop[1], xc_y + carrier_t + groove], 1)],
+  [grow([batt_at[0] - skin, batt_at[1] - skin, batt_at[0] + batt_in[0] + skin, D - wall], 1)]);
+floor_xs = [for (x = [wall + 4 : slot_pitch : W - wall - 4 - slot_w]) x];
+sr_floor_slots = [for (x = floor_xs, iv = x >= dw[1] + skin + 1 ? free_y(x, sr_front + skin + 1, D - wall - 1, floor_blocked) : []) [x, iv[0], iv[1]]];
+ch_floor_slots = [for (x = floor_xs, iv = x >= dw[1] + skin + 1 ? free_y(x, front_y(H, lean, 0) + 2, sr_front - 1, floor_blocked) : []) [x, iv[0], iv[1]]];
+warm_floor_slots = [for (x = floor_xs, iv = x + slot_w <= dw[0] - 1 ? free_y(x, front_y(H, lean, 0) + 2, xc_y - groove - 1, floor_blocked) : []) [x, iv[0], iv[1]]];
+// Sensor room's right wall (hood): rows along Y, in pieces of 10 with 2 mm webs, above its floor rib.
+sr_side_y = [sr_front + skin + 1, D - wall - back_gap - 1];
+sr_side_slots = [for (z = [rail_z - 0.5 + 1 : slot_pitch : sr_roof - 1 - slot_w], y = [sr_side_y[0] : 12 : sr_side_y[1] - 3]) [y, min(y + 10, sr_side_y[1]), z]];
+// Sensor room's back wall (tray), under the roof ledge.
+sr_back_slots = [for (x = [dw[1] + skin + 1 : slot_pitch : W - wall - 1 - slot_w]) [x, wall + 1, sr_roof - 2.5]];
+// Top: over the air channel; over the left room (in front of and behind the carrier holder);
+// over the sensor room's roof.
+ch_top_slots = [for (x = [dw[1] + skin + 0.5 : slot_pitch : W - wall - r_in - 1 - slot_w]) [x, front_y(H, lean, H) - wall + front_bev + 1.5, sr_front - 0.5]];
+holder_y0 = find("xc_holder")[1][1];
+warm_top_slots = concat(
+  [for (x = [wall + 4 : slot_pitch : dw[0] - 1 - slot_w]) [x, bb_y + 7, holder_y0 - 1]],
+  [for (x = [wall + blk + 1.5 : slot_pitch : dw[0] - 1 - slot_w]) if (abs(x + slot_w / 2 - find("batt_fin")[1][0] - 0.6) > 2.5) [x, xc_y + carrier_t + groove + 1, D - wall - 1.5]],
+  [for (x = [dw[1] + skin + 0.5 : slot_pitch : W - wall - blk - 1.5 - slot_w]) if (abs(x + slot_w / 2 - find("roof_press")[1][0] - 0.6) > 2.5)
+    [x, x > bb_x + bb_w / 2 + 1 ? sr_front + 1.5 : bb_y + 7, D - wall - 1.5]]);
+sr_vent_area = slot_w * (sum([for (v = sr_floor_slots) v[2] - v[1]]) + sum([for (v = sr_side_slots) v[1] - v[0]]) + sum([for (v = sr_back_slots) v[2] - v[1]]));
+// The tall box's sensor chamber (as office-flat.scad).
+tall_vent_area = let(tW = 74, tD = 46, tH = 93, tl = 12, sz = wall + 32.5 + 4, vz0 = max(wall + 3, 5 + 1),
+  fy0 = wall + 4, fy1 = fy0 + tD - wall - 14, ta = atan(tl / tH),
+  fl = [for (x = [wall + 4 : slot_pitch : tW - wall - 4 - slot_w]) let(hit = [for (px = [12, tW - 12]) if (abs(x + slot_w / 2 - px) < 7 + slot_w / 2) 1])
+    len(hit) > 0 ? min(fy1, tD - 10 - 7) - max(fy0, 10 + 7) : fy1 - fy0],
+  sides = len([for (y = [wall + tl * sz / tH + 4 : slot_pitch : tD - lip - 6]) 1]),
+  fronts = len([for (x = [5 + 4 : slot_pitch : tW - 5 - 4 - slot_w]) 1]))
+  slot_w * (sum(fl) + 2 * sides * (sz - 3 - vz0) + fronts * (sz - 3 - vz0) / cos(ta));
+
 // Outer section in XZ: the two top long edges rounded r, the two bottom ones a 45° bevel b
 // (as office-flat.scad).
 module section(w, h, r, b) {
@@ -387,12 +433,14 @@ module grooves(x0, y0, x1, y1, stop) {
 // The double wall: two skins with 2 mm of air, closed at the front. Its front edge follows the
 // TFT's back, `play` behind it, so the hood's TFT passes it on the way down.
 module double_wall() {
-  front = [for (z = [wall, sr_roof]) [tft_back(z) + play, z]];
+  zt = tft_b[0][2] - play;   // under the TFT's lowest edge the wall runs forward to the front wall
+  front = [for (z = [zt, sr_roof]) [tft_back(z) + play, z]];
   difference() {
     translate([dw[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(dw[1] + skin - dw[0])
-      polygon([[front[0][0], wall - 0.01], [D - wall + 0.01, wall - 0.01], [D - wall + 0.01, sr_roof], [front[1][0], sr_roof]]);
+      polygon([[front_y(H, lean, wall) + clear, wall - 0.01], [D - wall + 0.01, wall - 0.01], [D - wall + 0.01, sr_roof], [front[1][0], sr_roof],
+               [front[0][0], zt], [front_y(H, lean, zt) + clear, zt]]);
     translate([dw[0] + skin, 0, wall]) rotate([90, 0, 90]) linear_extrude(dw[1] - dw[0] - skin)
-      polygon([[front[0][0] + skin / cos(a), 0], [D - wall - skin, 0], [D - wall - skin, sr_roof], [front[1][0] + skin / cos(a), sr_roof]]);
+      polygon([[front[0][0] + skin / cos(a), zt - wall], [D - wall - skin, zt - wall], [D - wall - skin, sr_roof], [front[1][0] + skin / cos(a), sr_roof]]);
   }
 }
 // The standing carrier's floor groove: a rail under its bottom edge, walls each side, closed at
@@ -550,6 +598,8 @@ module hood() {
     translate([-1, usb_y, usb_z]) stadium_x([usb_cb[0], usb_cb[1]], 1 + usb_cb[2]);
     translate([-1, usb_y, usb_z]) stadium_x(usb_hole, wall + 2);
     usb_mark();
+    for (v = concat(ch_top_slots, warm_top_slots)) translate([v[0], v[1], H - wall - 1]) cube([slot_w, v[2] - v[1], wall + 2]);
+    for (v = sr_side_slots) translate([W - wall - 1, v[0], v[2]]) cube([wall + 2, v[1] - v[0], slot_w]);
     front_window(W, H, lean, window_zc, tft_view[0], tft_view[1], bev = window_bev);
     translate([-1, -1, -1]) cube([W + 2, D + 2, wall + 1]);   // floor slab: the tray's
     translate([-1, D - wall - back_gap, -1]) cube([W + 2, wall + 1 + back_gap, H + 2]);   // back slab: the tray's
@@ -578,6 +628,8 @@ module tray() {
       xc_floor_groove();
       batt_pocket();
     }
+    for (v = concat(sr_floor_slots, ch_floor_slots, warm_floor_slots)) translate([v[0], v[1], -1]) cube([slot_w, v[2] - v[1], wall + 2]);
+    for (v = sr_back_slots) translate([v[0], D - wall - 1, v[1]]) cube([slot_w, wall + 2, v[2] - v[1]]);
     for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = 2.2, h = wall + 2);
     for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = head_seat[0], h = 1 + head_seat[1]);
     for (s = back_screw_xz) translate([s[0], D - wall - 1, s[1]]) rotate([-90, 0, 0]) cylinder(d = 2.2, h = wall + 2);
@@ -624,3 +676,21 @@ assert(usb_z - usb_cb[0] / 2 - 11 >= wall + 1, "USB mark runs into the floor");
 // The sleeve round the XIAO's USB-C: 0.1 a side, open at the bottom, 1.6 deep, 0.2 short of the
 // carrier's cut edge.
 assert(sleeve_in == [3.26 + 0.2, 8.94 + 0.2] && find("usb_sleeve")[2][0] - wall <= 1.6 + 0.001, "USB-C sleeve size");
+
+// Vents (Task 5). Families: floor slots [x, y0, y1]; side slots [y0, y1, z] (along Y, slot_w
+// tall); back slots [x, z0, z1]; top slots [x, y0, y1].
+// The sensor room's vents open only into the sensor room.
+for (v = sr_floor_slots) assert(v[0] >= dw[1] + skin + 1 && v[0] + slot_w <= W - wall - 1 && v[1] >= sr_front + skin + 1 && v[2] <= D - wall - 1, str("sensor floor slot at x ", v[0], " leaves the sensor room"));
+for (v = sr_side_slots) assert(v[0] >= sr_front + skin + 1 && v[1] <= D - wall - back_gap - 1 && v[2] >= rail_z - 0.5 + 1 && v[2] + slot_w <= sr_roof - 1, str("sensor side slot at z ", v[2], " leaves the sensor room or meets its floor rib"));
+for (v = sr_back_slots) assert(v[0] >= dw[1] + skin + 1 && v[0] + slot_w <= W - wall - 1 && v[2] <= sr_roof - 1.5 - 1, str("sensor back slot at x ", v[0], " leaves the sensor room or meets the roof ledge"));
+// The air channel's vents stay in front of the sensor room's front wall.
+for (v = ch_floor_slots) assert(v[0] >= dw[1] + skin + 1 && v[2] <= sr_front - 1, str("channel floor slot at x ", v[0], " runs under the sensor room"));
+for (v = ch_top_slots) assert(v[0] >= dw[1] + skin && v[2] <= sr_front - 0.5, str("channel top slot at x ", v[0], " runs over the sensor room"));
+// Side slots run along Y in pieces no longer than 12 mm, so the wall between them stays stiff
+// and each slot's top prints as a slot_w bridge (the first print's sagging side vents).
+for (v = sr_side_slots) assert(v[1] - v[0] <= 12 + 0.001, "a side slot is longer than 12 mm");
+// More vent area per room volume than the tall box's sensor chamber (the room is half that
+// chamber's size; the flat box compared plain areas).
+sr_volume = (W - wall - dw[1] - skin) * (D - wall - sr_front - skin) * (sr_roof - wall);
+tall_volume = (74 - 2 * wall) * (46 - wall - lip) * (wall + 32.5 + 4 - wall);
+assert(sr_vent_area / sr_volume > tall_vent_area / tall_volume, str("sensor room vents ", sr_vent_area, " mm² for ", sr_volume / 1000, " cm³; the tall box has ", tall_vent_area, " for ", tall_volume / 1000));
