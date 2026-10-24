@@ -1,0 +1,236 @@
+// Office box, compact variant (spec: docs/superpowers/specs/2026-10-24-office-compact-box-design.md).
+// A hood (front, top, both sides) over a tray (floor, back wall, the rooms' walls). The TFT sits
+// on the leaning front; behind it the XIAO carrier stands on its edge at the left, the battery
+// stands behind it, and the sensors have their own sealed room at the back right.
+// Size from the parts (2026-10-24): 74 W × 69 D × 49.5 H.
+// Render one part:  openscad -D 'part="boards"' -o build/office-compact-boards.stl enclosure/office-compact.scad
+// part = "boards" (preview only, not for printing).
+include <common.scad>
+
+part = "boards";
+
+// As office-flat.scad (calipers, see office.scad).
+tft_view = [43.4, 33.6];
+tft_board = [62.3, 37.2];
+tft_shift = 2.25;
+tft_holes = [57.5, 27.8];
+glass_h = 3.0;
+switch_h = 4.8;
+sensor_room = 32.5;
+carrier = [40.3, 28.8];
+bottom = [40.3, 31.3];
+xiao_dx = 1.27;
+boss_h = 3.0;
+round_r = 5;
+front_bev = 1.5;
+window_bev = 1.6;
+lid_bev = 1;
+btn_dx = 7.62;
+cap_d = 7.0;
+pilot = 1.7;
+guide_t = 1.2;
+guide_c = 0.3;
+play = 0.6;
+blk = 6;
+screw_l = 8;
+head_seat = [4.4, 1];
+hdr = 2.5;
+plug = 14 + 5;
+row1 = 7.14;
+usb_out = 1.4;
+usb_cb = [13, 7, 1.2];
+cap_flange = 1.0;
+foam_t = 2;
+lip_c = 0.5;
+back_gap = 0.3;
+wire = 91;
+bend = 10;
+
+cell = [32, 23, 5.9];      // the battery, measured by the user 2026-10-24
+W = 74;
+H = 49.5;
+D = 69;
+lean = H * tan(15);        // 15°, as office-flat.scad
+a = atan(lean / H);
+groove = guide_c + guide_t;
+rail_z = wall + boss_h;    // bottom carrier underside
+
+// The TFT: glass centred in the window, board on posts square to the leaning front.
+// u: depth into the box from the inside front face, v: up along it. The window sits above the
+// front's centre, so the front screw blocks fit under the TFT.
+window_zc = 28.3;
+function tilt(u, v) = [front_y(H, lean, window_zc) + u * cos(a) + v * sin(a), window_zc - u * sin(a) + v * cos(a)];
+tft_u = glass_h + 0.3;     // board front face
+tft_x = W / 2 + tft_shift;
+tft_pin_x = tft_x - 28.65;
+function tilt_box(x0, x1, u0, u1, v0, v1) = let(c = [for (u = [u0, u1], v = [v0, v1]) tilt(u, v)])
+  [[x0, min([for (p = c) p[0]]), min([for (p = c) p[1]])], [x1, max([for (p = c) p[0]]), max([for (p = c) p[1]])]];
+tft_b = tilt_box(tft_x - tft_board[0] / 2, tft_x + tft_board[0] / 2, 0.3, tft_u + 1.6, -tft_board[1] / 2, tft_board[1] / 2);
+tft_p = tilt_box(tft_pin_x - 1.27, tft_pin_x + 1.27, tft_u + 1.6, tft_u + 1.6 + hdr + plug, -7.62 - 1.27, 7.62 + 1.27);
+// The TFT board's back face, Y at height z.
+function tft_back(z) = front_y(H, lean, window_zc) + (tft_u + 1.6) / cos(a) + (z - window_zc) * tan(a);
+// TFT post axes: from the board's back face, straight back and down by `a`.
+post_dir = [0, cos(a), -sin(a)];
+tft_posts_at = [for (sx = [-1, 1], sz = [-1, 1]) let(t = tilt(tft_u + 1.6, sz * tft_holes[1] / 2)) [tft_x + sx * tft_holes[0] / 2, t[0], t[1]]];
+
+// XIAO carrier, standing on its edge, parallel to the front, the XIAO and the header plugs
+// facing forward. Cut edge (USB-C) toward the left wall, as office-flat.scad's 1.8 mm.
+xc_x0 = wall + 1.8;
+xc_x1 = xc_x0 + carrier[1];
+xc_y = 54.2;               // board front face
+xc_z0 = wall + 1;          // bottom edge, 1 mm over the floor
+xc_z1 = xc_z0 + carrier[0];
+xiao_d = socket_h + pin_spacer + 1.0 + 2;   // board front face to the XIAO's front, + 2 for its parts
+usb_z = xc_z0 + carrier[0] / 2 + xiao_dx;
+usb_y = xc_y - (socket_h + pin_spacer + 1.0 + 1.6);
+solder = 1.5;              // kept free behind the board for its solder joints
+
+// Battery: on its edge behind the carrier, 23 across, 32 tall, foam behind it.
+batt_at = [3.5, xc_y + carrier_t + solder + 1.2, wall];   // pocket inside, front-left-bottom
+batt_in = [cell[1] + 0.5, cell[2] + foam_t + 0.5, cell[0] + 0.5];
+
+// Button board under the top, behind the TFT, moved left so its plug stays out of the sensor room.
+bb_w = 27.94;
+bb_d = 10.16;
+bb_x = W / 2 - 8.2;
+bb_y = tft_b[1][1] + play + 3.81 + 2.5;
+btn_y = bb_y - 1.27;
+bb_top = H - wall - cap_flange - 0.4 - switch_h;
+
+// Sensor room: double wall to the left room, its front wall 4 mm behind the TFT, roof over the stack.
+dw = [33.2, 36.4];         // the two skins' left faces, 1.2 thick, 2 mm of air between
+skin = 1.2;
+sr_roof = wall + sensor_room;   // roof underside: rails, stack and 4 mm of air, as office-flat.scad
+sr_front = tft_back(sr_roof) + 4;
+dw_y0 = tft_back(sr_roof) + play;   // the double wall's front end (above it, its front slopes with the TFT)
+bc = [dw[1] + skin + guide_t, sr_front + skin + groove + play];   // bottom carrier, front-left
+bc1 = [bc[0] + bottom[1], bc[1] + bottom[0]];
+bme_y = bc1[1] - 6;        // the BME280 at the carrier's back end (photo 19, board turned 180°)
+
+// Tray screws: two from below at the front, under the TFT; two through the back wall.
+screw_xy = [for (x = [18, W - 18]) [x, front_y(H, lean, wall + blk) + blk / 2]];
+back_screw_xz = [for (x = [wall + blk / 2, W - wall - blk / 2]) [x, H - wall - blk / 2]];
+
+// Every part as a box: [name, [x0, y0, z0], [x1, y1, z1], side]; side "board", "tray" or "hood".
+function parts() = [
+  ["tft", tft_b[0], tft_b[1], "hood"],
+  ["tft_plug", tft_p[0], tft_p[1], "hood"],
+  ["xiao_carrier", [xc_x0, xc_y, xc_z0], [xc_x1, xc_y + carrier_t, xc_z1], "board"],
+  ["xiao", [xc_x0, xc_y - xiao_d, usb_z - 8.9], [xc_x0 + 21, xc_y, usb_z + 8.9], "board"],
+  // The USB-C receptacle: standing, its 8.94 runs up (Z), its 3.26 across (Y).
+  ["xiao_usb", [xc_x0 - usb_out, usb_y - 1.63, usb_z - 4.47], [xc_x0 - usb_out + 7.35, usb_y + 1.63, usb_z + 4.47], "board"],
+  ["xiao_plugs", [xc_x1 - row1 - 1.27, xc_y - hdr - plug, xc_z0 + 2.37], [xc_x1 - row1 + 1.27, xc_y, xc_z1 - 2.37], "board"],
+  ["battery", batt_at, batt_at + [cell[1], cell[2] + foam_t, cell[0]], "board"],
+  ["button_board", [bb_x - bb_w / 2, bb_y - bb_d / 2, bb_top - 1.6], [bb_x + bb_w / 2, bb_y + bb_d / 2, bb_top + switch_h], "board"],
+  ["button_plug", [bb_x - 3.81, bb_y + 3.81 - 1.27, bb_top - 1.6 - hdr - plug], [bb_x + 3.81, bb_y + 3.81 + 1.27, bb_top - 1.6], "board"],
+  ["bottom_carrier", [bc[0], bc[1], rail_z], [bc1[0], bc1[1], rail_z + carrier_t], "board"],
+  ["sensor_stack", [bc[0] + row1 + 1.27 + 0.6, bc[1], rail_z + carrier_t], [bc1[0], bc1[1], rail_z + sensor_room - boss_h - 4], "board"],
+  ["bme280", [bc1[0] - 15, bme_y - 5, rail_z + carrier_t], [bc1[0] - 2, bme_y + 5, rail_z + carrier_t + 6], "board"],
+  ["bottom_plug", [bc[0] + row1 - 1.27, bc[1] + 2.37, rail_z + carrier_t], [bc[0] + row1 + 1.27, bc1[1] - 2.37, rail_z + carrier_t + hdr + plug], "board"],
+  // Tray structure.
+  ["dw_left", [dw[0], dw_y0, wall], [dw[0] + skin, D - wall, sr_roof], "tray"],
+  ["dw_right", [dw[1], dw_y0, wall], [dw[1] + skin, D - wall, sr_roof], "tray"],
+  ["channel_closure", [dw[0], dw_y0, wall], [dw[1] + skin, dw_y0 + skin, sr_roof], "tray"],
+  ["sr_front_wall", [dw[1] + skin, sr_front, wall], [W - wall - clear, sr_front + skin, sr_roof], "tray"],
+  ["batt_pocket_front", [batt_at[0] - skin, batt_at[1] - skin, wall], [batt_at[0] + batt_in[0] + skin, batt_at[1], wall + cell[0] / 2], "tray"],
+  ["batt_pocket_ends", [batt_at[0] + batt_in[0], batt_at[1], wall], [batt_at[0] + batt_in[0] + skin, D - wall, wall + cell[0] / 2], "tray"],
+  // Hood structure.
+  for (p = tft_posts_at) ["tft_post", [p[0] - 2.5, tft_back(p[2]) - 4.9 / cos(a), p[2] - 2.5], [p[0] + 2.5, tft_back(p[2]), p[2] + 2.5], "hood"],
+  ["button_post", [bb_x - 2.5, bb_y - 3.81 - 2.5, bb_top], [bb_x + 2.5, bb_y - 3.81 + 2.5, H - wall], "hood"],
+  for (s = screw_xy) ["front_block", [s[0] - blk / 2, s[1] - blk / 2, wall], [s[0] + blk / 2, s[1] + blk / 2, wall + blk], "hood"],
+  for (s = back_screw_xz) ["back_block", [s[0] - blk / 2, D - wall - blk, s[1] - blk / 2], [s[0] + blk / 2, D - wall, s[1] + blk / 2], "hood"],
+  ["xc_holder", [xc_x0, xc_y - guide_c - guide_t, xc_z1 - guide_t], [xc_x1, xc_y + carrier_t + guide_c + guide_t, H - wall], "hood"],
+  ["batt_fin", [batt_at[0] + batt_in[0] / 2 - 0.6, batt_at[1] + 1, batt_at[2] + cell[0] + 0.6], [batt_at[0] + batt_in[0] / 2 + 0.6, batt_at[1] + cell[2] - 1, H - wall], "hood"],
+  ["roof_press", [W - wall - 12, sr_front + 4, sr_roof + 1.5], [W - wall - 10.8, D - wall - 4, H - wall], "hood"],
+  ["usb_sleeve", [wall, usb_y - 1.63 - 0.1 - 1.2, usb_z - 4.47 - 0.5], [xc_x0 - 0.2, usb_y + 1.63 + 0.1 + 1.2, usb_z + 4.47 + 0.1 + 1.2], "hood"],
+  for (z = [xc_z0 + 3, xc_z1 - 7]) ["usb_tab", [wall, xc_y - 1, z], [xc_x0 - 0.2, xc_y + carrier_t + 1, z + 4], "hood"],
+  // The ways in, with the hood off.
+  ["xc_slide", [0, xc_y - xiao_d, xc_z0], [xc_x1, xc_y + carrier_t, xc_z1], "slide"],
+  ["bc_slide", [bc[0], bc[1], rail_z], [W, bc1[1], rail_z + sensor_room - boss_h - 4], "slide"],
+];
+function find(n) = [for (p = parts()) if (p[0] == n) p][0];
+function has(list, n) = len([for (x = list) if (x == n) 1]) > 0;
+function overlap(p, q, gap) = len([for (i = [0 : 2]) if (p[1][i] < q[2][i] + gap && q[1][i] < p[2][i] + gap) i]) == 3;
+// Inside the cavity, less `clear` (parts that join a wall: none). The TFT boxes lie along the
+// leaning front by construction, so only their sides, top and bottom are checked.
+joined = ["front_block", "back_block", "usb_sleeve", "usb_tab", "xc_holder", "batt_fin", "roof_press", "button_post", "tft_post", "batt_pocket_front", "batt_pocket_ends", "dw_left", "dw_right", "channel_closure", "sr_front_wall"];
+function inside(p) = let(c = has(joined, p[0]) ? 0 : clear)
+  p[1][0] >= wall + c && p[2][0] <= W - wall - c
+  && p[1][2] >= wall && p[2][2] <= H - wall
+  && p[2][1] <= D - wall - c
+  && (has(["tft", "tft_plug", "tft_post", "front_block"], p[0]) || p[1][1] >= front_y(H, lean, p[2][2]) + clear);
+r_in = round_r - wall;
+function in_round(p) = let(cz = H - wall - r_in, xs = [wall + r_in, W - wall - r_in])
+  p[2][2] <= cz || ((p[1][0] >= xs[0] || norm([xs[0] - p[1][0], p[2][2] - cz]) <= r_in)
+                 && (p[2][0] <= xs[1] || norm([p[2][0] - xs[1], p[2][2] - cz]) <= r_in));
+// The hood comes down from above: hood box p passes tray or board box q when they overlap in
+// X and Y and q reaches above p's bottom.
+function descends_clear(p, q, gap) = !(p[1][0] < q[2][0] + gap && q[1][0] < p[2][0] + gap
+  && p[1][1] < q[2][1] + gap && q[1][1] < p[2][1] + gap && q[2][2] > p[1][2] - gap);
+// A straight screwdriver from p0 along unit dir, out of the box (Z < 0 or Y > D), keeps r off
+// every box.
+function box_dist(pt, b) = norm([for (i = [0 : 2]) max(b[1][i] - pt[i], 0, pt[i] - b[2][i])]);
+function path_clear(p0, dir, r, boxes) = let(
+  t_end = min(dir[2] < 0 ? p0[2] / -dir[2] : 200, dir[1] > 0 ? (D - p0[1]) / dir[1] : 200))
+  len([for (t = [0 : 1 : t_end], b = boxes) if (box_dist(p0 + t * dir, b) < r) 1]) == 0;
+
+boards = [for (p = parts()) if (p[3] == "board") p];
+trays = [for (p = parts()) if (p[3] == "tray") p];
+hoods = [for (p = parts()) if (p[3] == "hood") p];
+slides = [for (p = parts()) if (p[3] == "slide") p];
+on_board = [["xiao_carrier", "xiao"], ["xiao_carrier", "xiao_plugs"], ["xiao", "xiao_plugs"], ["xiao", "xiao_usb"],
+  ["xiao_carrier", "xiao_usb"], ["button_board", "button_plug"], ["bottom_carrier", "sensor_stack"],
+  ["bottom_carrier", "bme280"], ["bottom_carrier", "bottom_plug"], ["sensor_stack", "bme280"]];
+function paired(m, n) = len([for (o = on_board) if ((o[0] == m && o[1] == n) || (o[0] == n && o[1] == m)) 1]) > 0;
+// Hood parts built to touch a tray or board part as the hood comes down.
+contacts = [["xc_holder", "xiao_carrier"], ["batt_fin", "battery"], ["usb_sleeve", "xiao_usb"], ["usb_sleeve", "xiao"], ["usb_tab", "xiao_carrier"], ["usb_tab", "xiao"],
+  ["roof_press", "sr_front_wall"], ["button_post", "button_board"]];
+function touches(m, n) = len([for (o = contacts) if (o[0] == m && o[1] == n) 1]) > 0;
+assert(xc_x0 - find("usb_sleeve")[2][0] >= 0.2 - 0.001, "USB-C sleeve reaches the carrier's cut edge");
+// Battery and its pocket: built round it.
+function pocketed(m, n) = m == "battery" && (n == "batt_pocket_front" || n == "batt_pocket_ends");
+
+for (p = parts()) if (p[3] != "slide") assert(inside(p), str(p[0], " is not inside the cavity"));
+for (p = boards) assert(in_round(p), str(p[0], " runs into a rounded top corner"));
+for (i = [0 : len(boards) - 1], j = [0 : len(boards) - 1]) if (i < j && !paired(boards[i][0], boards[j][0]))
+  assert(!overlap(boards[i], boards[j], 0.5), str(boards[i][0], " hits ", boards[j][0]));
+for (b = concat(boards, slides), s = concat(trays, hoods)) if (!pocketed(b[0], s[0]) && !touches(s[0], b[0])
+    && !(b[3] == "slide" && s[3] == "hood") && !(b[0] == "xc_slide" && s[0] == "batt_pocket_front"))
+  assert(!overlap(b, s, 0.5), str(b[0], " hits ", s[0]));
+for (p = hoods, q = concat(trays, boards)) if (!touches(p[0], q[0]) && !(p[0] == "tft_plug" || p[0] == "tft"))
+  assert(descends_clear(p, q, 0.5), str(p[0], " hits ", q[0], " as the hood comes down"));
+// The TFT and its plug, as they really pass: below the double wall's top they stay in front of it.
+assert(tft_back(sr_roof) + play <= dw_y0 + 0.001, "the TFT hits the double wall as the hood comes down");
+for (q = concat(trays, boards)) if (overlap([0, [tft_p[0][0], 0, 0], [tft_p[1][0], D, H]], [0, q[1], q[2]], 0.5))
+  assert(q[1][1] >= tft_p[1][1] + 0.5 || q[2][2] < tft_p[0][2], str("the TFT plug hits ", q[0], " as the hood comes down"));
+// The slide-in carrier passes the battery pocket's front wall behind its own solder room.
+assert(batt_at[1] - skin - (xc_y + carrier_t) >= solder - 0.001, "no room for the XIAO carrier's solder joints");
+
+// Only the bottom carrier and its stack in the sensor room.
+sr_box = [0, [dw[1] + skin, sr_front + skin, wall], [W - wall, D - wall, sr_roof]];
+for (p = boards) if (!has(["bottom_carrier", "sensor_stack", "bme280", "bottom_plug"], p[0]))
+  assert(!overlap(p, sr_box, 0), str(p[0], " is in the sensor room"));
+// Heat gaps: 2 mm of air in the double wall; the air channel behind the TFT 4 mm; BME280 at the back.
+assert(dw[1] - (dw[0] + skin) >= 2 - 0.001, "double wall air gap under 2 mm");
+assert(sr_front - tft_back(sr_roof) >= 4 - 0.001, "air channel behind the TFT under 4 mm");
+assert(bme_y > (bc[1] + bc1[1]) / 2, "BME280 is not at the sensor room's back");
+// Screwdriver paths: 6 mm wide, clear of every hood part but the post itself.
+// The TFT plug runs along the same tilted axis: checked in the TFT's frame (v), not as its box.
+assert(tft_holes[1] / 2 - (7.62 + 1.27) >= 3, "a TFT post's screwdriver path runs into the TFT plug");
+for (p = tft_posts_at) assert(path_clear(p, post_dir, 3, [for (h = hoods) if (!has(["tft_post", "tft", "tft_plug"], h[0])) h]),
+  str("TFT post at x ", p[0], ", z ", p[2], ": screwdriver path blocked"));
+assert(path_clear([bb_x, bb_y - 3.81, bb_top], [0, 0, -1], 3, [for (h = hoods) if (h[0] != "button_post") h]), "button post: screwdriver path blocked");
+// Front screw blocks under the TFT, 1 mm clear of it.
+for (s = screw_xy) assert(tft_b[0][2] >= wall + blk + 1 - 0.001, str("the TFT's bottom edge is ", tft_b[0][2] - wall - blk, " mm over the front screw blocks"));
+// Size rule (spec): desk space first.
+assert(D <= 70 && H <= 52, str("box is ", W, " × ", D, " × ", H, ": ask the user before it grows"));
+
+module boards() {
+  for (p = boards) translate(p[1]) cube(p[2] - p[1]);
+  translate([0, front_y(H, lean, window_zc), window_zc]) rotate([-a, 0, 0]) {
+    translate([tft_x - tft_board[0] / 2, 0.3, -tft_board[1] / 2]) cube([tft_board[0], tft_u + 1.3, tft_board[1]]);
+    translate([tft_pin_x - 1.27, tft_u + 1.6, -7.62 - 1.27]) cube([2.54, hdr + plug, 2 * (7.62 + 1.27)]);
+  }
+}
+
+if (part == "boards") boards();
