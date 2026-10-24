@@ -89,6 +89,7 @@ usb_hole = [8.3 + 0.5, 2.4 + 0.5];   // the cable plug's metal + 0.25 a side: Z 
 sleeve_in = [3.26 + 0.2, 8.94 + 0.2];   // inside the sleeve: the receptacle + 0.1 a side, Y by Z
 cap_flat = 2.5;            // the cap stem's flat, from its centre, on +Y
 cap_play = 0.15;
+cap_flange_print = cap_flange + 0.45;   // the printed cap's flange: 0.45 thicker takes up dead travel (cap test)
 
 // Battery: on its edge behind the carrier, 23 across, 32 tall, foam behind it.
 batt_at = [3.5, xc_y + carrier_t + solder + 1.2, wall];   // pocket inside, front-left-bottom
@@ -551,12 +552,12 @@ module xc_holder() {
 
 // A/B cap: office.scad's cap with a flat on its stem (+Y, the letter's top), so it cannot turn.
 module keyed_cap(letter) {
-  cylinder(d = cap_d + 3, h = 1);
+  cylinder(d = cap_d + 3, h = cap_flange_print);
   intersection() {
-    cylinder(d = cap_d, h = 1 + wall + 1.5);
-    translate([-cap_d, -cap_d, 0]) cube([2 * cap_d, cap_d + cap_flat, 1 + wall + 1.5]);
+    cylinder(d = cap_d, h = cap_flange_print + wall + 1.5);
+    translate([-cap_d, -cap_d, 0]) cube([2 * cap_d, cap_d + cap_flat, cap_flange_print + wall + 1.5]);
   }
-  translate([0, 0, 1 + wall + 1.5]) linear_extrude(0.5)
+  translate([0, 0, cap_flange_print + wall + 1.5]) linear_extrude(0.5)
     text(letter, size = 4, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
 }
 // Its hole: the stem + cap_play, the flat on the print-up side (a short bridge).
@@ -686,7 +687,7 @@ if (part == "cap_test") hood_piece([bb_x - 16, btn_y - 13.2, 38], [bb_x + 16, bt
 // The left wall at the USB-C, with the sleeve and the tabs: hold the carrier on the tabs, plug in.
 if (part == "usb_test") hood_piece([-1, usb_y - 12, -1], [xc_x0 - 0.1, xc_y + 4, 44], 24);
 if (part == "all") { hood(); tray(); roof(); color("orange") boards();
-  for (sx = [-1, 1]) translate([bb_x + sx * btn_dx, btn_y, H - wall - 1]) keyed_cap(sx < 0 ? "A" : "B"); }
+  for (sx = [-1, 1]) translate([bb_x + sx * btn_dx, btn_y, H - wall - cap_flange_print]) keyed_cap(sx < 0 ? "A" : "B"); }
 
 // Rooms and holders (Task 3).
 // The roof plate lies on the double wall's right skin, the sensor room's front wall and a ledge
@@ -704,9 +705,12 @@ assert(D - wall - (batt_at[1] + batt_in[1]) >= -0.001, "battery pocket runs into
 // A/B caps: a flat on the print-up side (+Y) stops them turning; 0.15 play all round.
 assert(cap_flat == 2.5 && cap_play == 0.15, "cap flat or play changed");
 assert(2 * sqrt(pow(cap_d / 2 + cap_play, 2) - pow(cap_flat + cap_play, 2)) <= 6, "the cap hole's flat bridges more than 6 mm");
-// Cap test, 2026-10-24: a 0.4 mm ride printed as about 0.65 (photo). The model's ride is now
-// 0.15, so the print gives about 0.4: less rattle, still free (a tight cap holds A pressed).
-assert(abs(H - wall - (bb_top + switch_h) - cap_flange - 0.15) < 0.001, "cap ride is not 0.15 mm");
+// Cap ride (cap test, 2026-10-24): a 0.4 mm ride in the model printed as about 1 mm (user,
+// measured), so the print adds about 0.6. The printed ride should come out near 0.3: free, so
+// A is never held pressed, but little dead travel before the click.
+print_ride_add = 0.6;
+cap_ride_printed = H - wall - (bb_top + switch_h) - cap_flange_print + print_ride_add;
+assert(cap_ride_printed >= 0.2 && cap_ride_printed <= 0.45, str("the caps' printed ride would be ", cap_ride_printed, " mm"));
 // USB-C: the hole fits the cable plug's metal (8.3 × 2.4) with 0.25 a side, standing as the
 // receptacle stands; the plug body's recess round it; clear of the edges.
 assert(usb_hole == [8.3 + 0.5, 2.4 + 0.5], "USB-C hole is not the plug metal + 0.25 a side");
