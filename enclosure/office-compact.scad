@@ -105,7 +105,10 @@ sr_front = tft_back(sr_roof) + 4;
 dw_y0 = tft_back(sr_roof) + play;   // the double wall's front end (above it, its front slopes with the TFT)
 bc = [dw[1] + skin + guide_t, sr_front + skin + groove + play];   // bottom carrier, front-left
 bc1 = [bc[0] + bottom[1], bc[1] + bottom[0]];
-bme_y = bc1[1] - 6;        // the BME280 at the carrier's back end (photo 19, board turned 180°)
+bme_y = bc1[1] - 6;
+roof_t = 1.5;              // the sensor room's roof plate, a separate part
+groove_top = rail_z + carrier_t + lip_c;   // under the bottom carrier's groove lips
+xc_groove_stop = [xc_x1 + 0.2, xc_x1 + 0.2 + guide_t];   // the standing carrier's floor groove: closed at its right end        // the BME280 at the carrier's back end (photo 19, board turned 180°)
 
 // Tray screws: two from below at the front, under the TFT; two through the back wall.
 screw_xy = [for (x = [18, W - 18]) [x, front_y(H, lean, wall + blk) + blk / 2]];
@@ -133,15 +136,18 @@ function parts() = [
   ["channel_closure", [dw[0], dw_y0, wall], [dw[1] + skin, dw_y0 + skin, sr_roof], "tray"],
   ["sr_front_wall", [dw[1] + skin, sr_front, wall], [W - wall - clear, sr_front + skin, sr_roof], "tray"],
   ["batt_pocket_front", [batt_at[0] - skin, batt_at[1] - skin, wall], [batt_at[0] + batt_in[0] + skin, batt_at[1], wall + cell[0] / 2], "tray"],
+  ["roof", [dw[1], sr_front, sr_roof], [W - wall - clear, D - wall - clear, sr_roof + roof_t], "tray"],
+  ["roof_ledge", [dw[1] + skin, D - wall - 1.5, sr_roof - 1.5], [W - wall - clear, D - wall, sr_roof], "tray"],
+  ["xc_floor_groove", [wall + clear, xc_y - guide_c - guide_t, wall], [xc_groove_stop[1], xc_y + carrier_t + guide_c + guide_t, xc_z0 + 1.5], "tray"],
   ["batt_pocket_ends", [batt_at[0] + batt_in[0], batt_at[1], wall], [batt_at[0] + batt_in[0] + skin, D - wall, wall + cell[0] / 2], "tray"],
   // Hood structure.
   for (p = tft_posts_at) ["tft_post", [p[0] - 2.5, tft_back(p[2]) - 4.9 / cos(a), p[2] - 2.5], [p[0] + 2.5, tft_back(p[2]), p[2] + 2.5], "hood"],
   ["button_post", [bb_x - 2.5, bb_y - 3.81 - 2.5, bb_top], [bb_x + 2.5, bb_y - 3.81 + 2.5, H - wall], "hood"],
   for (s = screw_xy) ["front_block", [s[0] - blk / 2, s[1] - blk / 2, wall], [s[0] + blk / 2, s[1] + blk / 2, wall + blk], "hood"],
   for (s = back_screw_xz) ["back_block", [s[0] - blk / 2, D - wall - blk, s[1] - blk / 2], [s[0] + blk / 2, D - wall, s[1] + blk / 2], "hood"],
-  ["xc_holder", [xc_x0, xc_y - guide_c - guide_t, xc_z1 - guide_t], [xc_x1, xc_y + carrier_t + guide_c + guide_t, H - wall], "hood"],
+  ["xc_holder", [xc_x0, xc_y - guide_c - guide_t - (H - wall - xc_z1 + guide_t), xc_z1 - guide_t], [xc_x1, xc_y + carrier_t + guide_c + guide_t, H - wall], "hood"],
   ["batt_fin", [batt_at[0] + batt_in[0] / 2 - 0.6, batt_at[1] + 1, batt_at[2] + cell[0] + 0.6], [batt_at[0] + batt_in[0] / 2 + 0.6, batt_at[1] + cell[2] - 1, H - wall], "hood"],
-  ["roof_press", [W - wall - 12, sr_front + 4, sr_roof + 1.5], [W - wall - 10.8, D - wall - 4, H - wall], "hood"],
+  ["roof_press", [W - wall - 12, sr_front + 4, sr_roof + roof_t], [W - wall - 10.8, D - wall - 4, H - wall], "hood"],
   ["usb_sleeve", [wall, usb_y - 1.63 - 0.1 - 1.2, usb_z - 4.47 - 0.5], [xc_x0 - 0.2, usb_y + 1.63 + 0.1 + 1.2, usb_z + 4.47 + 0.1 + 1.2], "hood"],
   for (z = [xc_z0 + 3, xc_z1 - 7]) ["usb_tab", [wall, xc_y - 1, z], [xc_x0 - 0.2, xc_y + carrier_t + 1, z + 4], "hood"],
   // The ways in, with the hood off.
@@ -153,7 +159,7 @@ function has(list, n) = len([for (x = list) if (x == n) 1]) > 0;
 function overlap(p, q, gap) = len([for (i = [0 : 2]) if (p[1][i] < q[2][i] + gap && q[1][i] < p[2][i] + gap) i]) == 3;
 // Inside the cavity, less `clear` (parts that join a wall: none). The TFT boxes lie along the
 // leaning front by construction, so only their sides, top and bottom are checked.
-joined = ["front_block", "back_block", "usb_sleeve", "usb_tab", "xc_holder", "batt_fin", "roof_press", "button_post", "tft_post", "batt_pocket_front", "batt_pocket_ends", "dw_left", "dw_right", "channel_closure", "sr_front_wall"];
+joined = ["front_block", "back_block", "usb_sleeve", "usb_tab", "xc_holder", "batt_fin", "roof_press", "button_post", "tft_post", "batt_pocket_front", "batt_pocket_ends", "dw_left", "dw_right", "channel_closure", "sr_front_wall", "roof_ledge", "xc_floor_groove"];
 function inside(p) = let(c = has(joined, p[0]) ? 0 : clear)
   p[1][0] >= wall + c && p[2][0] <= W - wall - c
   && p[1][2] >= wall && p[2][2] <= H - wall
@@ -184,11 +190,12 @@ on_board = [["xiao_carrier", "xiao"], ["xiao_carrier", "xiao_plugs"], ["xiao", "
 function paired(m, n) = len([for (o = on_board) if ((o[0] == m && o[1] == n) || (o[0] == n && o[1] == m)) 1]) > 0;
 // Hood parts built to touch a tray or board part as the hood comes down.
 contacts = [["xc_holder", "xiao_carrier"], ["batt_fin", "battery"], ["usb_sleeve", "xiao_usb"], ["usb_sleeve", "xiao"], ["usb_tab", "xiao_carrier"], ["usb_tab", "xiao"],
-  ["roof_press", "sr_front_wall"], ["button_post", "button_board"]];
+  ["roof_press", "roof"], ["button_post", "button_board"]];
 function touches(m, n) = len([for (o = contacts) if (o[0] == m && o[1] == n) 1]) > 0;
 assert(xc_x0 - find("usb_sleeve")[2][0] >= 0.2 - 0.001, "USB-C sleeve reaches the carrier's cut edge");
 // Battery and its pocket: built round it.
-function pocketed(m, n) = m == "battery" && (n == "batt_pocket_front" || n == "batt_pocket_ends");
+function pocketed(m, n) = (m == "battery" && (n == "batt_pocket_front" || n == "batt_pocket_ends"))
+  || ((m == "xiao_carrier" || m == "xc_slide") && n == "xc_floor_groove") || (m == "bottom_carrier" && n == "roof");
 
 for (p = parts()) if (p[3] != "slide") assert(inside(p), str(p[0], " is not inside the cavity"));
 for (p = boards) assert(in_round(p), str(p[0], " runs into a rounded top corner"));
@@ -349,13 +356,127 @@ module wall_stop(t) {
                      : [[x0, wall - 0.01], [x0 + skin, wall - 0.01], [x0 + skin, t[3] - skin], [x0 + skin - 0.01, t[3] - skin + 0.01], [x0, t[3]]]);
 }
 
+// A groove along X for a board edge at Y = ye, the board on the +Y side, from x0 to x1, closed at
+// one end (stop -1: left, +1: right). As office-flat.scad.
+module groove_x(x0, x1, ye, stop) {
+  t = guide_t;
+  c = guide_c;
+  top = groove_top;
+  xo = stop < 0 ? x1 : x0;
+  sd = stop < 0 ? -1 : 1;
+  difference() {
+    translate([x0, 0, 0]) {
+      translate([0, ye - c - t, wall - 0.01]) cube([x1 - x0, t, top + t - wall + 0.01]);
+      translate([0, ye - c - t, top]) cube([x1 - x0, c + 2 * t, t]);
+      translate([0, ye - c - 0.01, wall - 0.01]) cube([x1 - x0, c + t + 0.01, rail_z - wall + 0.01]);
+    }
+    translate([0, ye + t + 1, 0]) rotate([90, 0, 0]) linear_extrude(c + 2 * t + 2)
+      polygon([[xo + sd * 0.01, top - 0.01], [xo - sd * 0.01, top + 1], [xo + sd * 2, top - 0.01]]);
+  }
+  sx = stop < 0 ? x0 - t : x1;
+  translate([sx, ye - c - t, wall - 0.01]) cube([t, c + 2 * t, top + t - wall + 0.01]);
+}
+module grooves(x0, y0, x1, y1, stop) {
+  groove_x(x0, x1, y0, stop);
+  translate([0, y0 + y1, 0]) mirror([0, 1, 0]) groove_x(x0, x1, y0, stop);
+}
+// The double wall: two skins with 2 mm of air, closed at the front. Its front edge follows the
+// TFT's back, `play` behind it, so the hood's TFT passes it on the way down.
+module double_wall() {
+  front = [for (z = [wall, sr_roof]) [tft_back(z) + play, z]];
+  difference() {
+    translate([dw[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(dw[1] + skin - dw[0])
+      polygon([[front[0][0], wall - 0.01], [D - wall + 0.01, wall - 0.01], [D - wall + 0.01, sr_roof], [front[1][0], sr_roof]]);
+    translate([dw[0] + skin, 0, wall]) rotate([90, 0, 90]) linear_extrude(dw[1] - dw[0] - skin)
+      polygon([[front[0][0] + skin / cos(a), 0], [D - wall - skin, 0], [D - wall - skin, sr_roof], [front[1][0] + skin / cos(a), sr_roof]]);
+  }
+}
+// The standing carrier's floor groove: a rail under its bottom edge, walls each side, closed at
+// the right end, a lead-in at the open left end.
+module xc_floor_groove() {
+  t = guide_t;
+  c = guide_c;
+  x0 = wall + clear;
+  top = xc_z0 + 1.5;
+  difference() {
+    union() {
+      translate([x0, xc_y - c - t, wall - 0.01]) cube([xc_groove_stop[1] - x0, t, top - wall + 0.01]);
+      translate([x0, xc_y + carrier_t + c, wall - 0.01]) cube([xc_groove_stop[1] - x0, t, top - wall + 0.01]);
+      translate([x0, xc_y - c - 0.01, wall - 0.01]) cube([xc_groove_stop[1] - x0, carrier_t + 2 * c + 0.02, xc_z0 - wall + 0.01]);
+      translate([xc_groove_stop[0], xc_y - c - t, wall - 0.01]) cube([guide_t, carrier_t + 2 * (c + t), top - wall + 0.01]);
+    }
+    // lead-in: the walls' inner top edges at the left end opened 45° over 1.5 mm
+    for (y = [xc_y - c, xc_y + carrier_t + c]) translate([x0 - 1, y, top]) rotate([0, 90, 0]) cylinder(r = 1, h = 3, $fn = 4);
+  }
+}
+// Battery pocket: front wall and right end to half the battery's height; the left wall is a wall
+// stop; the back is the tray's back wall.
+module batt_pocket() {
+  h = cell[0] / 2;
+  translate([batt_at[0] - skin, batt_at[1] - skin, wall - 0.01]) cube([batt_in[0] + 2 * skin, skin, h + 0.01]);
+  translate([batt_at[0] + batt_in[0], batt_at[1] - skin, wall - 0.01]) cube([skin, D - wall - batt_at[1] + skin + 0.01, h + 0.01]);
+}
+// The sensor room's front wall, and the ledge on the back wall that carries the roof plate (its
+// underside 45°, for the tray's floor-down print).
+module sensor_room() {
+  translate([dw[1] + skin - 0.01, sr_front, wall - 0.01]) cube([W - wall - clear - dw[1] - skin + 0.01, skin, sr_roof - wall + 0.01]);
+  translate([dw[1] + skin - 0.01, D - wall + 0.01, 0]) rotate([90, 0, 90]) linear_extrude(W - wall - clear - dw[1] - skin + 0.01)
+    polygon([[0, sr_roof - 1.5], [0, sr_roof], [-1.5, sr_roof]]);
+}
+module roof() { translate([dw[1], sr_front, sr_roof]) cube([W - wall - clear - dw[1], D - wall - clear - sr_front, roof_t]); }
+
+// A post with a pilot hole, standing on the origin along +Z (as office.scad).
+module post(h) {
+  difference() {
+    cylinder(d = 5, h = h);
+    translate([0, 0, -1]) cylinder(d = pilot, h = h + 2);
+  }
+}
+module tft_posts() {
+  translate([W / 2, front_y(H, lean, window_zc), window_zc]) rotate([-a, 0, 0])
+    for (sx = [-1, 1], sz = [-1, 1])
+      translate([tft_shift + sx * tft_holes[0] / 2, 0, sz * tft_holes[1] / 2])
+        rotate([-90, 0, 0]) post(glass_h + 0.3);
+}
+// Button board post (front row, middle) and two ribs on its free end columns (as office.scad).
+module button_posts() {
+  translate([bb_x, bb_y - 3.81, H - wall]) mirror([0, 0, 1]) post(H - wall - bb_top);
+  for (sx = [-1, 1])
+    translate([bb_x + sx * 13.0 - 0.6, btn_y - 3.8, bb_top]) cube([1.2, 7.6, H - wall - bb_top]);
+}
+// Hood parts that hang from the top: their front (−Y) faces slope 45°, as the hood prints Y up.
+// A slab from (y0 at z0) back to y1, up to the top, its front sloped.
+module hanger(x0, x1, y0, y1, z0) {
+  rise = H - wall + 0.5 - z0;
+  translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0)
+    polygon([[y0, z0], [y1, z0], [y1, H - wall + 0.5], [y0 - rise, H - wall + 0.5]]);
+}
+// The standing carrier's top holder: a groove over its top edge, open over x 26–30 for the
+// battery wires.
+module xc_holder() {
+  c = guide_c;
+  t = guide_t;
+  z0 = xc_z1 - t;
+  difference() {
+    hanger(xc_x0, xc_x1, xc_y - c - t, xc_y + carrier_t + c + t, z0);
+    translate([xc_x0 - 1, xc_y - c, z0 - 1]) cube([xc_x1 - xc_x0 + 2, carrier_t + 2 * c, xc_z1 + lip_c - z0 + 1]);
+    translate([26, 0, z0 - 1]) cube([4, D, xc_z1 + 3 - z0 + 1]);
+  }
+}
+
 module hood() {
   difference() {
     union() {
       difference() { flat_outer(); cavity_profile(); }
       for (s = screw_xy) front_block(s);
       for (s = back_screw_xz) back_block(s);
+      tft_posts();
+      button_posts();
+      xc_holder();
+      let(f = find("batt_fin")) hanger(f[1][0], f[2][0], f[1][1], f[2][1], f[1][2]);
+      let(f = find("roof_press")) hanger(f[1][0], f[2][0], f[1][1], f[2][1], f[1][2]);
     }
+    front_window(W, H, lean, window_zc, tft_view[0], tft_view[1], bev = window_bev);
     translate([-1, -1, -1]) cube([W + 2, D + 2, wall + 1]);   // floor slab: the tray's
     translate([-1, D - wall - back_gap, -1]) cube([W + 2, wall + 1 + back_gap, H + 2]);   // back slab: the tray's
   }
@@ -377,6 +498,11 @@ module tray() {
         }
       }
       for (t = stops) wall_stop(t);
+      double_wall();
+      sensor_room();
+      grooves(bc[0], bc[1], W - wall - clear, bc1[1], -1);
+      xc_floor_groove();
+      batt_pocket();
     }
     for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = 2.2, h = wall + 2);
     for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = head_seat[0], h = 1 + head_seat[1]);
@@ -389,4 +515,17 @@ module tray() {
 if (part == "hood") rotate([90 + a, 0, 0]) hood();
 if (part == "hood_model") hood();
 if (part == "tray") tray();
-if (part == "all") { hood(); tray(); color("orange") boards(); }
+if (part == "roof") roof();   // prints flat as it lies
+if (part == "all") { hood(); tray(); roof(); color("orange") boards(); }
+
+// Rooms and holders (Task 3).
+// The roof plate lies on the double wall's right skin, the sensor room's front wall and a ledge
+// on the back wall; a hood rib presses it down.
+assert(roof_t >= 1.5 && find("roof")[1][2] == sr_roof && find("roof_press")[1][2] == sr_roof + roof_t, "roof plate not on its walls, or the hood rib not on it");
+// The standing carrier: its top edge 1.2 mm inside the hood holder's groove, its bottom edge in a
+// floor groove whose right end is closed (the USB-C plug pushes it there).
+assert(xc_z1 - find("xc_holder")[1][2] >= guide_t - 0.001 && find("xc_holder")[1][2] < xc_z1, "the holder does not reach over the carrier's top edge");
+assert(xc_groove_stop[0] >= xc_x1 && xc_groove_stop[0] - xc_x1 <= 0.3, "the floor groove has no stop at the carrier's right end");
+// The battery pocket fits the battery with its foam, with room to swell.
+assert(batt_in[0] - cell[1] >= 0.5 - 0.001 && batt_in[1] - cell[2] - foam_t >= 0.5 - 0.001 && batt_in[2] >= cell[0], "battery pocket too small");
+assert(D - wall - (batt_at[1] + batt_in[1]) >= -0.001, "battery pocket runs into the back wall");
