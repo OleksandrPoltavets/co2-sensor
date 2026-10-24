@@ -348,6 +348,10 @@ Each box has two chambers:
 - Office, flat variant (2026-10-23, `enclosure/office-flat.scad`): 74 × 124 × 45 mm, a hood over a
   tray, sensors in a back room, USB-C on the left. Design: `docs/superpowers/specs/2026-10-23-office-flat-box-design.md`;
   3D view: https://claude.ai/artifact/ENTKCSHKoPtVenHVCZxZXs (`docs/co2-flat-3d.html`).
+- Office, compact variant (2026-10-24, `enclosure/office-compact.scad`): 74 × 69 × 49.5 mm, the XIAO
+  carrier standing, the battery behind it, sensors in a sealed room at the back right. Design:
+  `docs/superpowers/specs/2026-10-24-office-compact-box-design.md`; 3D view:
+  https://claude.ai/artifact/NbzGTAN3hBdn9ZF7ApxRb2 (`docs/co2-compact-3d.html`).
 - Bedroom: small cube, OLED on the front, USB-C hole at the back.
 - Two parts per box (body + removable back lid), printable without supports, PLA or PETG, light
   colour.

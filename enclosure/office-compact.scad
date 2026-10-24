@@ -110,6 +110,8 @@ dw_y0 = tft_back(sr_roof) + play;   // the double wall's front end (above it, it
 bc = [dw[1] + skin + guide_t, sr_front + skin + groove + play];   // bottom carrier, front-left
 bc1 = [bc[0] + bottom[1], bc[1] + bottom[0]];
 bme_y = bc1[1] - 6;
+notch = [5, 13];           // sensor cable slot through the double wall: Y by Z
+notch_c = [(dw[0] + dw[1] + skin) / 2, 33, 22];   // its centre: in front of the XIAO, over the carrier's groove
 roof_t = 1.5;              // the sensor room's roof plate, a separate part
 groove_top = rail_z + carrier_t + lip_c;   // under the bottom carrier's groove lips
 xc_groove_stop = [xc_x1 + 0.2, xc_x1 + 0.2 + guide_t];   // the standing carrier's floor groove: closed at its right end        // the BME280 at the carrier's back end (photo 19, board turned 180°)
@@ -468,6 +470,13 @@ module batt_pocket() {
   translate([batt_at[0] - skin, batt_at[1] - skin, wall - 0.01]) cube([batt_in[0] + 2 * skin, skin, h + 0.01]);
   translate([batt_at[0] + batt_in[0], batt_at[1] - skin, wall - 0.01]) cube([skin, D - wall - batt_at[1] + skin + 0.01, h + 0.01]);
 }
+// The sensor cable's slot through the double wall, a tube joining the skins round it.
+module cable_slot_tube() {
+  translate([dw[0], notch_c[1] - notch[0] / 2 - skin, notch_c[2] - notch[1] / 2 - skin]) cube([dw[1] + skin - dw[0], notch[0] + 2 * skin, notch[1] + 2 * skin]);
+}
+module cable_slot() {
+  translate([dw[0] - 1, notch_c[1] - notch[0] / 2, notch_c[2] - notch[1] / 2]) cube([dw[1] + skin - dw[0] + 2, notch[0], notch[1]]);
+}
 // The sensor room's front wall, and the ledge on the back wall that carries the roof plate (its
 // underside 45°, for the tray's floor-down print).
 module sensor_room() {
@@ -623,6 +632,7 @@ module tray() {
       }
       for (t = stops) wall_stop(t);
       double_wall();
+      cable_slot_tube();
       sensor_room();
       grooves(bc[0], bc[1], W - wall - clear, bc1[1], -1);
       xc_floor_groove();
@@ -630,6 +640,7 @@ module tray() {
     }
     for (v = concat(sr_floor_slots, ch_floor_slots, warm_floor_slots)) translate([v[0], v[1], -1]) cube([slot_w, v[2] - v[1], wall + 2]);
     for (v = sr_back_slots) translate([v[0], D - wall - 1, v[1]]) cube([slot_w, wall + 2, v[2] - v[1]]);
+    cable_slot();
     for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = 2.2, h = wall + 2);
     for (s = screw_xy) translate([s[0], s[1], -1]) cylinder(d = head_seat[0], h = 1 + head_seat[1]);
     for (s = back_screw_xz) translate([s[0], D - wall - 1, s[1]]) rotate([-90, 0, 0]) cylinder(d = 2.2, h = wall + 2);
@@ -694,3 +705,31 @@ for (v = sr_side_slots) assert(v[1] - v[0] <= 12 + 0.001, "a side slot is longer
 sr_volume = (W - wall - dw[1] - skin) * (D - wall - sr_front - skin) * (sr_roof - wall);
 tall_volume = (74 - 2 * wall) * (46 - wall - lip) * (wall + 32.5 + 4 - wall);
 assert(sr_vent_area / sr_volume > tall_vent_area / tall_volume, str("sensor room vents ", sr_vent_area, " mm² for ", sr_volume / 1000, " cm³; the tall box has ", tall_vent_area, " for ", tall_volume / 1000));
+
+// Cables (Task 6). The sensor cable's slot through the double wall: a 4-pin plug (2.54 × 10.16)
+// passes on its side, as the earlier boxes' 5 × 13 slots; a short tube joins the two skins
+// round it, so the 2 mm gap stays closed.
+assert(notch[0] >= 2.54 + 2 && notch[1] >= 10.16 + 2, "cable slot too small for the 4-pin plug");
+assert(notch_c[1] - notch[0] / 2 - skin >= sr_front + skin + 1 && notch_c[2] - notch[1] / 2 - skin >= groove_top + guide_t + 1, "cable slot runs into the sensor room's front wall or the carrier's groove");
+assert(notch_c[2] + notch[1] / 2 + skin <= sr_roof - 1, "cable slot runs into the roof");
+// Each cable, plug end to plug end, as straight runs; a carrier's 14 hole columns start 3.64 in.
+// Standing carrier: TFT header on columns 0–6 (lowest), buttons 7–9, I²C 10–13.
+function path_len(pts) = sum([for (i = [1 : len(pts) - 1]) norm(pts[i] - pts[i - 1])]);
+col = function(k) 3.64 + 2.54 * k;
+xc_hdr = function(k) [xc_x1 - row1, xc_y - hdr - 14, xc_z0 + col(k)];
+tft_end = let(t = tilt(tft_u + 1.6 + hdr + 14, 0)) [tft_pin_x, t[0], t[1]];
+cable = [
+  ["sensor", [[bc[0] + row1, (bc[1] + bc1[1]) / 2, rail_z + carrier_t + hdr + 14], notch_c, xc_hdr(11.5)]],
+  ["TFT", [tft_end, xc_hdr(3)]],
+  ["button", [[bb_x, bb_y + 3.81, bb_top - 1.6 - hdr - 14], xc_hdr(8)]],
+];
+for (c = cable) assert(path_len(c[1]) + bend <= wire, str(c[0], " cable: ", path_len(c[1]), " + ", bend, " mm needed, ", wire, " mm of wire"));
+// Opening: the hood lifts straight up clear of the tray's walls, then turns onto its left wall
+// beside the tray, with the TFT and button cables still plugged (as office-flat.scad).
+pose = function(p, t, z) [p[0] * cos(t) - p[2] * sin(t), p[1], p[0] * sin(t) + p[2] * cos(t) + z];
+moves = concat([for (z = [0 : 5 : H]) [0, z]], [for (t = [0 : 10 : 90]) [t, H * (1 - t / 90)]]);
+for (c = cable) if (c[0] != "sensor") for (m = moves) let(l = path_len([pose(c[1][0], m[0], m[1]), c[1][1]]))
+  assert(l + bend <= wire, str(c[0], " cable too short to open the hood: ", l, " + ", bend, " mm at turn ", m[0], ", lift ", m[1]));
+// The button board and its plug ride on the hood: they come down with it too.
+for (n = ["button_board", "button_plug"], q = concat(trays, boards)) if (!has(["button_board", "button_plug"], q[0]))
+  assert(descends_clear(find(n), q, 0.5), str(n, " hits ", q[0], " as the hood comes down"));
