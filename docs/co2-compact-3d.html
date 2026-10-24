@@ -133,7 +133,7 @@ new MutationObserver(themeColors).observe(document.documentElement, { attributes
 
 const meshes = {};
 // ASCII STLs, published as .txt (the artifact host serves no .stl).
-const files = { hood: 'office-compact-hood_model.stl.txt', tray: 'office-compact-tray.stl.txt', roof: 'office-compact-roof.stl.txt', boards: 'office-compact-boards.stl.txt' };
+const files = { hood: 'office-compact-hood_model-r2.stl.txt', tray: 'office-compact-tray-r2.stl.txt', roof: 'office-compact-roof-r2.stl.txt', boards: 'office-compact-boards-r2.stl.txt' };
 const loader = new STLLoader();
 Promise.all(Object.entries(files).map(([k, f]) => loader.loadAsync(f).then(g => {
   g.computeVertexNormals();
