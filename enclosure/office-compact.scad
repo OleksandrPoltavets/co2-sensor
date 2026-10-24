@@ -104,6 +104,7 @@ bb_x = W / 2 - 8.2;
 bb_y = tft_b[1][1] + play + 3.81 + 2.5;
 btn_y = bb_y - 1.27;
 bb_top = H - wall - cap_flange - 0.4 - switch_h;
+bb_rib_dx = 13.8;          // rib centre: its inner face on the board's edge strip, 0.4 clear of the cap flanges
 
 // Sensor room: double wall to the left room, its front wall 4 mm behind the TFT, roof over the stack.
 dw = [33.2, 36.4];         // the two skins' left faces, 1.2 thick, 2 mm of air between
@@ -526,7 +527,7 @@ module tft_posts() {
 module button_posts() {
   translate([bb_x, bb_y - 3.81, H - wall]) mirror([0, 0, 1]) post(H - wall - bb_top);
   for (sx = [-1, 1])
-    translate([bb_x + sx * 13.0 - 0.6, btn_y - 3.8, bb_top]) cube([1.2, 7.6, H - wall - bb_top]);
+    translate([bb_x + sx * bb_rib_dx - 0.6, btn_y - 3.8, bb_top]) cube([1.2, 7.6, H - wall - bb_top]);
 }
 // Hood parts that hang from the top: their front (−Y) faces slope 45°, as the hood prints Y up.
 // A slab from (y0 at z0) back to y1, up to the top, its front sloped.
@@ -764,3 +765,7 @@ for (n = ["button_board", "button_plug"], q = concat(trays, boards)) if (!has(["
 // hood's right wall stop it the other ways.
 assert(roof_lip_gap <= 0.3 && roof_lip_d >= 1.5, "the roof plate is not located by its lips");
 assert(sr_roof - roof_lip_d >= rail_z + sensor_room - boss_h - 4 + 1, "a roof lip reaches the sensors");
+// The button board's ribs stay 0.4 clear of the caps' flanges (cap test, 2026-10-24: the
+// flanges rubbed on ribs at 13.0 and the caps stuck).
+assert(bb_rib_dx - 0.6 - btn_dx >= (cap_d + 3) / 2 + cap_play + 0.4 - 0.001, str("button ribs ", bb_rib_dx - 0.6 - btn_dx - (cap_d + 3) / 2, " mm from the cap flanges"));
+assert(bb_rib_dx - 0.6 < bb_w / 2 - 0.5, "button ribs miss the board's edge");
