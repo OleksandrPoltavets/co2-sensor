@@ -192,6 +192,13 @@ static void test_room_humidity() {
   CHECK(std::isnan(co2::room_humidity(40, NAN, NAN)));
 }
 
+static void test_bedroom_history() {
+  co2::bedroom_history().push(500);
+  co2::bedroom_history().push(NAN);
+  CHECK(co2::bedroom_history().count() == 1);
+  CHECK(static_cast<void *>(&co2::bedroom_history()) != static_cast<void *>(&co2::office_history()));
+}
+
 int main() {
   test_levels();
   test_battery();
@@ -205,6 +212,7 @@ int main() {
   test_wake();
   test_history();
   test_room_humidity();
+  test_bedroom_history();
   if (failures == 0) std::printf("all passed\n");
   return failures == 0 ? 0 : 1;
 }

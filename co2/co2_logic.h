@@ -194,4 +194,10 @@ inline History<72> &temperature_history() {
   return h;
 }
 
+// The bedroom graph page's history, the same way.
+inline History<72> &bedroom_history() {
+  static History<72> h;
+  return h;
+}
+
 }  // namespace co2

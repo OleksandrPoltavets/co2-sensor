@@ -1,0 +1,195 @@
+# Bedroom CO2 sensor: XIAO ESP32-C6 + SCD41 + BME280 + white 0.96" SSD1306 OLED
+# (GME12864) + two buttons. USB power only.
+# Button A shows the next of three pages; button B turns the screen off and on, the same
+# as the "Screen" switch in HA (spec: docs/superpowers/specs/2026-10-25-bedroom-compact-box-design.md).
+# The OLED has no backlight: "off" is the SSD1306's display-off command, no power switch.
+
+substitutions:
+  name: co2-bedroom
+  friendly_name: CO2 bedroom
+
+packages:
+  common: !include co2/common.yaml
+
+api:
+  encryption:
+    key: !secret co2_bedroom_api_key
+
+# Wi-Fi power save off, as office.yaml: with it on, the Wi-Fi driver reads the chip's
+# temperature sensor each time the radio sleeps; that sensor shares the SAR ADC with the
+# buttons (read every 50 ms), and the read could hang until the interrupt watchdog reset
+# the chip (office, 2026-10-21).
+wifi:
+  power_save_mode: none
+
+globals:
+  # Screen page: 0 CO2, 1 BME280, 2 Graph (co2::next_page).
+  - id: page
+    type: int
+    initial_value: "0"
+
+sensor:
+  - id: !extend scd41
+    ambient_pressure_compensation_source: bme_pressure
+
+  - platform: bme280_i2c
+    address: 0x76
+    update_interval: 30s
+    temperature:
+      id: bme_temperature
+      name: "Temperature"
+    humidity:
+      id: bme_humidity
+      name: "Humidity"
+    pressure:
+      id: bme_pressure
+      name: "Pressure"
+
+  # Both buttons on D2 through a resistor ladder (co2::button_for), as office.yaml. Read
+  # every 50 ms; the delta filter passes only a change of button, so the log stays quiet.
+  - platform: adc
+    id: buttons_adc
+    internal: true
+    pin: GPIO2
+    attenuation: 12db
+    update_interval: 50ms
+    filters:
+      - lambda: return static_cast<float>(co2::button_for(x));
+      - delta: 0.5
+
+binary_sensor:
+  # A press counts after 100 ms, two readings in a row.
+  - platform: template
+    id: page_button
+    internal: true
+    lambda: return id(buttons_adc).state == static_cast<float>(co2::Button::PAGE);
+    filters:
+      - delayed_on: 100ms
+    on_press:
+      # With the screen off, A does nothing; only B turns it back on.
+      - if:
+          condition:
+            switch.is_on: screen
+          then:
+            - lambda: id(page) = co2::next_page(id(page));
+            - component.update: oled
+            - script.execute: page_return
+
+  # B (the right button, the office's snooze): the screen off and on, through the switch, so
+  # HA sees the change.
+  - platform: template
+    id: screen_button
+    internal: true
+    lambda: return id(buttons_adc).state == static_cast<float>(co2::Button::SNOOZE);
+    filters:
+      - delayed_on: 100ms
+    on_press:
+      - switch.toggle: screen
+
+switch:
+  # Also turned by HA's "CO2: bedroom screen night" (off 22:00, on 07:00). On after every
+  # restart, so a restarted node always shows it is alive.
+  - platform: template
+    id: screen
+    name: "Screen"
+    optimistic: true
+    restore_mode: ALWAYS_ON
+    turn_on_action:
+      - lambda: id(oled).turn_on();
+      - component.update: oled
+    turn_off_action:
+      - lambda: id(oled).turn_off();
+
+script:
+  # Back to page 1 one minute after the last press.
+  - id: page_return
+    mode: restart
+    then:
+      - delay: 60s
+      - lambda: id(page) = 0;
+      - if:
+          condition:
+            switch.is_on: screen
+          then:
+            - component.update: oled
+
+# One reading every 5 minutes for the graph page's 6-hour minimum and maximum.
+interval:
+  - interval: 5min
+    then:
+      - lambda: co2::bedroom_history().push(id(co2_ppm).state);
+
+graph:
+  - id: co2_graph
+    sensor: co2_ppm
+    duration: 6h
+    width: 128
+    height: 48
+    x_grid: 1h
+    y_grid: 400
+    min_value: 400
+    min_range: 800
+
+font:
+  - file: "gfonts://Roboto@500"
+    id: f_big
+    size: 34                # 4 digits about 76 px, clear of the level word from x 79
+    glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-"]
+  - file: "gfonts://Roboto@500"
+    id: f_mid
+    size: 18
+    # glyphs alone would replace the default set, so name both.
+    glyphsets: [GF_Latin_Kernel]
+    glyphs: ["°"]
+  - file: "gfonts://Roboto"
+    id: f_small
+    size: 12
+    glyphsets: [GF_Latin_Kernel]
+    glyphs: ["°"]
+
+display:
+  - platform: ssd1306_i2c
+    id: oled
+    model: "SSD1306 128x64"
+    address: 0x3C
+    update_interval: 5s
+    lambda: |-
+      float ppm = id(co2_ppm).state;
+      bool have = !std::isnan(ppm);
+      auto level = co2::level_for(have ? ppm : 0.0f, id(ok_limit).state, id(high_limit).state);
+
+      if (id(page) == 1) {
+        // BME280, large.
+        if (std::isnan(id(bme_temperature).state)) {
+          it.print(0, 0, id(f_mid), "--");
+          return;
+        }
+        it.printf(0, 0, id(f_mid), "%.1f°C", id(bme_temperature).state);
+        it.printf(0, 22, id(f_mid), "%.0f%%", id(bme_humidity).state);
+        it.printf(0, 44, id(f_mid), "%.0f hPa", id(bme_pressure).state);
+        return;
+      }
+
+      if (id(page) == 2) {
+        // Graph: the last 6 hours; it starts empty after a restart.
+        it.graph(0, 0, id(co2_graph));
+        auto &h = co2::bedroom_history();
+        if (h.count() > 0)
+          it.printf(0, 51, id(f_small), TextAlign::TOP_LEFT, "min %.0f  max %.0f", h.min(), h.max());
+        else
+          it.print(0, 51, id(f_small), TextAlign::TOP_LEFT, "6 h");
+        return;
+      }
+
+      // Page 1: CO2 large with its level word; BME280 temperature and humidity small.
+      if (!have) {
+        it.print(0, 0, id(f_big), "--");
+      } else {
+        it.printf(0, 0, id(f_big), "%.0f", ppm);
+        it.print(127, 4, id(f_mid), TextAlign::TOP_RIGHT, co2::level_word(level));
+        it.print(127, 26, id(f_small), TextAlign::TOP_RIGHT, "ppm");
+      }
+      if (std::isnan(id(bme_temperature).state))
+        it.print(0, 50, id(f_small), "--");
+      else
+        it.printf(0, 50, id(f_small), "%.1f°C  %.0f%%", id(bme_temperature).state, id(bme_humidity).state);
