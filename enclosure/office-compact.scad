@@ -340,9 +340,11 @@ floor_xs = [for (x = [wall + 4 : slot_pitch : W - wall - 4 - slot_w]) x];
 sr_floor_slots = [for (x = floor_xs, iv = x >= dw[1] + skin + 1 ? free_y(x, sr_front + skin + 1, D - wall - 1, floor_blocked) : []) [x, iv[0], iv[1]]];
 ch_floor_slots = [for (x = floor_xs, iv = x >= dw[1] + skin + 1 ? free_y(x, front_y(H, lean, 0) + 2, sr_front - 1, floor_blocked) : []) [x, iv[0], iv[1]]];
 warm_floor_slots = [for (x = floor_xs, iv = x + slot_w <= dw[0] - 1 ? free_y(x, front_y(H, lean, 0) + 2, xc_y - groove - 1, floor_blocked) : []) [x, iv[0], iv[1]]];
-// Sensor room's right wall (hood): rows along Y, in pieces of 10 with 2 mm webs, above its floor rib.
+// Sensor room's right wall (hood): slots up, in pieces of 8 with 2 mm webs, above its floor rib.
 sr_side_y = [sr_front + skin + 1, D - wall - back_gap - 1];
-sr_side_slots = [for (z = [rail_z - 0.5 + 1 : slot_pitch : sr_roof - 1 - slot_w], y = [sr_side_y[0] : 12 : sr_side_y[1] - 3]) [y, min(y + 10, sr_side_y[1]), z]];
+sr_side_z = [rail_z - 0.5 + 1, sr_roof - 1];
+side_piece = 8;
+sr_side_slots = [for (y = [sr_side_y[0] : slot_pitch : sr_side_y[1] - slot_w], z = [sr_side_z[0] : side_piece + 2 : sr_side_z[1] - side_piece + 0.001]) [y, z, z + side_piece]];
 // Sensor room's back wall (tray), under the roof ledge.
 sr_back_slots = [for (x = [dw[1] + skin + 1 : slot_pitch : W - wall - 1 - slot_w]) [x, wall + 1, sr_roof - 2.5]];
 // Top: over the air channel; over the left room (in front of and behind the carrier holder);
@@ -354,7 +356,7 @@ warm_top_slots = concat(
   [for (x = [wall + blk + 1.5 : slot_pitch : dw[0] - 1 - slot_w]) if (abs(x + slot_w / 2 - find("batt_fin")[1][0] - 0.6) > 2.5) [x, xc_y + carrier_t + groove + 1, D - wall - 1.5]],
   [for (x = [dw[1] + skin + 0.5 : slot_pitch : W - wall - blk - 1.5 - slot_w]) if (abs(x + slot_w / 2 - find("roof_press")[1][0] - 0.6) > 2.5)
     [x, x > bb_x + bb_w / 2 + 1 ? sr_front + 1.5 : bb_y + 7, D - wall - 1.5]]);
-sr_vent_area = slot_w * (sum([for (v = sr_floor_slots) v[2] - v[1]]) + sum([for (v = sr_side_slots) v[1] - v[0]]) + sum([for (v = sr_back_slots) v[2] - v[1]]));
+sr_vent_area = slot_w * (sum([for (v = sr_floor_slots) v[2] - v[1]]) + sum([for (v = sr_side_slots) v[2] - v[1]]) + sum([for (v = sr_back_slots) v[2] - v[1]]));
 // The tall box's sensor chamber (as office-flat.scad).
 tall_vent_area = let(tW = 74, tD = 46, tH = 93, tl = 12, sz = wall + 32.5 + 4, vz0 = max(wall + 3, 5 + 1),
   fy0 = wall + 4, fy1 = fy0 + tD - wall - 14, ta = atan(tl / tH),
@@ -649,7 +651,7 @@ module hood() {
     translate([-1, usb_y, usb_z]) stadium_x(usb_hole, wall + 2);
     usb_mark();
     for (v = concat(ch_top_slots, warm_top_slots)) translate([v[0], v[1], H - wall - 1]) cube([slot_w, v[2] - v[1], wall + 2]);
-    for (v = sr_side_slots) translate([W - wall - 1, v[0], v[2]]) cube([wall + 2, v[1] - v[0], slot_w]);
+    for (v = sr_side_slots) translate([W - wall - 1, v[0], v[1]]) cube([wall + 2, slot_w, v[2] - v[1]]);
     front_window(W, H, lean, window_zc, tft_view[0], tft_view[1], bev = window_bev);
     translate([-1, -1, -1]) cube([W + 2, D + 2, wall + 1]);   // floor slab: the tray's
     translate([-1, D - wall - back_gap, -1]) cube([W + 2, wall + 1 + back_gap, H + 2]);   // back slab: the tray's
@@ -741,18 +743,19 @@ assert(usb_z - usb_cb[0] / 2 - 11 >= wall + 1, "USB mark runs into the floor");
 assert(sleeve_in[0] == usb_w[1] + 0.2 && find("usb_sleeve")[2][0] - wall <= 1.6 + 0.001, "USB-C sleeve size");
 assert(sleeve_top >= usb_z + usb_w[0] / 2 + usb_z_tol + 0.1 - 0.001, "the USB-C sleeve's roof lands on the metal");
 
-// Vents (Task 5). Families: floor slots [x, y0, y1]; side slots [y0, y1, z] (along Y, slot_w
-// tall); back slots [x, z0, z1]; top slots [x, y0, y1].
+// Vents (Task 5). Families: floor slots [x, y0, y1]; side slots [y, z0, z1] (up Z, slot_w
+// wide); back slots [x, z0, z1]; top slots [x, y0, y1].
 // The sensor room's vents open only into the sensor room.
 for (v = sr_floor_slots) assert(v[0] >= dw[1] + skin + 1 && v[0] + slot_w <= W - wall - 1 && v[1] >= sr_front + skin + 1 && v[2] <= D - wall - 1, str("sensor floor slot at x ", v[0], " leaves the sensor room"));
-for (v = sr_side_slots) assert(v[0] >= sr_front + skin + 1 && v[1] <= D - wall - back_gap - 1 && v[2] >= rail_z - 0.5 + 1 && v[2] + slot_w <= sr_roof - 1, str("sensor side slot at z ", v[2], " leaves the sensor room or meets its floor rib"));
+for (v = sr_side_slots) assert(v[0] >= sr_front + skin + 1 && v[0] + slot_w <= D - wall - back_gap - 1 && v[1] >= rail_z - 0.5 + 1 && v[2] <= sr_roof - 1, str("sensor side slot at y ", v[0], " leaves the sensor room or meets its floor rib"));
 for (v = sr_back_slots) assert(v[0] >= dw[1] + skin + 1 && v[0] + slot_w <= W - wall - 1 && v[2] <= sr_roof - 1.5 - 1, str("sensor back slot at x ", v[0], " leaves the sensor room or meets the roof ledge"));
 // The air channel's vents stay in front of the sensor room's front wall.
 for (v = ch_floor_slots) assert(v[0] >= dw[1] + skin + 1 && v[2] <= sr_front - 1, str("channel floor slot at x ", v[0], " runs under the sensor room"));
 for (v = ch_top_slots) assert(v[0] >= dw[1] + skin && v[2] <= sr_front - 0.5, str("channel top slot at x ", v[0], " runs over the sensor room"));
-// Side slots run along Y in pieces no longer than 12 mm, so the wall between them stays stiff
-// and each slot's top prints as a slot_w bridge (the first print's sagging side vents).
-for (v = sr_side_slots) assert(v[1] - v[0] <= 12 + 0.001, "a side slot is longer than 12 mm");
+// Side slots run up, as the top's and the back's (user, 2026-10-25), in pieces no longer than
+// 12 mm: the hood prints front face down, so each slot lies along the bed and its top prints as a
+// bridge as long as the slot (the first print's sagging side vents).
+for (v = sr_side_slots) assert(v[2] - v[1] > slot_w && v[2] - v[1] <= 12 + 0.001, str("side slot at y ", v[0], " does not run up, or is longer than 12 mm"));
 // More vent area per room volume than the tall box's sensor chamber (the room is half that
 // chamber's size; the flat box compared plain areas).
 sr_volume = (W - wall - dw[1] - skin) * (D - wall - sr_front - skin) * (sr_roof - wall);
