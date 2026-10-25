@@ -15,6 +15,7 @@ tft_board = [62.3, 37.2];
 tft_shift = 2.25;
 tft_holes = [57.5, 27.8];
 glass_h = 3.0;
+tft_parts = 2.0;           // SMD parts on the TFT board's back (Q1, resistors; the first full print hit them)
 switch_h = 4.8;
 sensor_room = 32.5 + 2;    // as office-flat.scad, + 2 for the higher rails
 carrier = [40.4, 28.8];    // the XIAO carrier: 40.4 measured by the user 2026-10-25
@@ -119,7 +120,7 @@ dw = [33.2, 36.4];         // the two skins' left faces, 1.2 thick, 2 mm of air 
 skin = 1.2;
 sr_roof = wall + sensor_room;   // roof underside: rails, stack and 4 mm of air, as office-flat.scad
 sr_front = tft_back(sr_roof) + 4;
-dw_y0 = tft_back(sr_roof) + play;   // the double wall's front end (above it, its front slopes with the TFT)
+dw_y0 = tft_back(sr_roof) + tft_parts + play;   // the double wall's front end (above it, its front slopes with the TFT)
 bc = [dw[1] + skin + guide_t, sr_front + skin + groove + play];   // bottom carrier, front-left
 bc1 = [bc[0] + bottom[1], bc[1] + bottom[0]];
 bme_y = bc1[1] - 6;
@@ -244,7 +245,7 @@ for (p = hoods, q = concat(trays, boards)) if (!touches(p[0], q[0]) && !(p[0] ==
 for (h = hoods) if (!has(["tft", "tft_plug", "tft_post", "front_block"], h[0]))
   assert(!overlap(h, find("tft"), 0.5), str(h[0], " runs into the TFT"));
 // The TFT and its plug, as they really pass: below the double wall's top they stay in front of it.
-assert(tft_back(sr_roof) + play <= dw_y0 + 0.001, "the TFT hits the double wall as the hood comes down");
+assert(tft_back(sr_roof) + tft_parts + play <= dw_y0 + 0.001, "the TFT's back parts hit the double wall as the hood comes down");
 for (q = concat(trays, boards)) if (overlap([0, [tft_p[0][0], 0, 0], [tft_p[1][0], D, H]], [0, q[1], q[2]], 0.5))
   assert(q[1][1] >= tft_p[1][1] + 0.5 || q[2][2] < tft_p[0][2], str("the TFT plug hits ", q[0], " as the hood comes down"));
 // The slide-in carrier passes the battery pocket's front wall behind its own solder room.
@@ -464,10 +465,10 @@ module grooves(x0, y0, x1, y1, stop) {
   translate([0, y0 + y1, 0]) mirror([0, 1, 0]) groove_x(x0, x1, y0, stop);
 }
 // The double wall: two skins with 2 mm of air, closed at the front. Its front edge follows the
-// TFT's back, `play` behind it, so the hood's TFT passes it on the way down.
+// TFT's back, `play` behind its back parts, so the hood's TFT passes it on the way down.
 module double_wall() {
   zt = tft_b[0][2] - play;   // under the TFT's lowest edge the wall runs forward to the front wall
-  front = [for (z = [zt, sr_roof]) [tft_back(z) + play, z]];
+  front = [for (z = [zt, sr_roof]) [tft_back(z) + tft_parts + play, z]];
   difference() {
     translate([dw[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(dw[1] + skin - dw[0])
       polygon([[front_y(H, lean, wall) + clear, wall - 0.01], [D - wall + 0.01, wall - 0.01], [D - wall + 0.01, sr_roof], [front[1][0], sr_roof],
