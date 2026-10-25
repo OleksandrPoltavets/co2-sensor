@@ -16,11 +16,11 @@ tft_shift = 2.25;
 tft_holes = [57.5, 27.8];
 glass_h = 3.0;
 switch_h = 4.8;
-sensor_room = 32.5;
+sensor_room = 32.5 + 2;    // as office-flat.scad, + 2 for the higher rails
 carrier = [40.3, 28.8];
 bottom = [40.3, 31.3];
 xiao_dx = 1.27;
-boss_h = 3.0;
+boss_h = 3.0 + 2;          // the bottom carrier's rails: + 2 over office-flat.scad for the wires under it
 round_r = 5;
 front_bev = 1.5;
 window_bev = 1.6;
@@ -40,13 +40,14 @@ row1 = 7.14;
 usb_out = 1.4;
 usb_cb = [13, 7, 1.2];
 cap_flange = 1.0;
-foam_t = 2;
+foam_t = 0;                // no foam behind the battery (user, 2026-10-25)
 lip_c = 0.5;
 back_gap = 0.3;
 wire = 91;
 bend = 10;
 
 cell = [32, 23, 5.9];      // the battery, measured by the user 2026-10-24
+bc_under = 3.0;            // wires and pins under the bottom carrier (user, 2026-10-25)
 W = 74;
 H = 49.5;
 D = 69;
@@ -91,9 +92,10 @@ cap_flat = 2.5;            // the cap stem's flat, from its centre, on +Y
 cap_play = 0.15;
 cap_flange_print = cap_flange + 0.15;   // the printed cap's flange: 0.15 thicker takes up dead travel (cap test; 0.45 held B pressed)
 
-// Battery: on its edge behind the carrier, 23 across, 32 tall, foam behind it.
-batt_at = [3.5, xc_y + carrier_t + solder + 1.2, wall];   // pocket inside, front-left-bottom
+// Battery: on its edge behind the carrier, 23 across, 32 tall, its pocket on the back wall so
+// the carrier's wire side gets the rest.
 batt_in = [cell[1] + 0.5, cell[2] + foam_t + 0.5, cell[0] + 0.5];
+batt_at = [3.5, D - wall - batt_in[1], wall];   // pocket inside, front-left-bottom
 fin_x = batt_at[0] + batt_in[0] / 2;
 fin_y = [batt_at[1] + cell[2] - 2, batt_at[1] + cell[2]];   // over the battery's back 2 mm
 fin_z0 = batt_at[2] + cell[0] + 0.6;
@@ -278,10 +280,10 @@ for (s = [-1, 1]) let(l = sorted_y(concat([for (t = stops) if (t[0] == s) t], si
   for (i = [1 : len(l) - 1]) assert(l[i][1] - l[i - 1][2] <= 25, str("side ", s, ": ", l[i][1] - l[i - 1][2], " mm between stops at y ", l[i - 1][2]));
   assert(l[len(l) - 1][2] >= D - wall - 3, str("side ", s, ": no stop at the back corner"));
 }
-for (t = stops) assert(t[3] - wall >= 4 || (t[0] > 0 && t[1] >= sr_front && t[3] <= rail_z - 0.5),
+for (t = stops) assert(t[3] - wall >= 4 || (t[0] > 0 && t[1] >= sr_front && t[3] <= rail_z - bc_under - 0.5),
   str("stop at y ", t[1], " too low, or the sensor room rib too high for the bottom carrier"));
 // Stops never in a carrier's way in (with the hood off).
-for (t = stops, sl = slides) assert(!overlap(stop_box(t), sl, 0.5) || (sl[0] == "bc_slide" && t[3] <= rail_z - 0.5),
+for (t = stops, sl = slides) assert(!overlap(stop_box(t), sl, 0.5) || (sl[0] == "bc_slide" && t[3] <= rail_z - bc_under - 0.5),
   str("stop at y ", t[1], " is in ", sl[0], "'s way"));
 // Stops clear of the hood parts that come down past them.
 for (t = stops, h = hoods) assert(descends_clear(h, stop_box(t), 0.5), str("stop at y ", t[1], " hit by ", h[0]));
@@ -296,10 +298,10 @@ assert(wall - head_seat[1] >= 1, "too little wall under a screw head");
 for (p = pad_xy) assert(p[0] - pad >= lid_bev + 0.5 && p[1] - pad >= front_y(H, lean, 0) + 0.5 && p[1] + pad <= D - lid_bev - 0.5, "a foot pad runs off the floor");
 
 stops = [
-  for (y = [4, 17, 30]) [-1, y, y + 3, wall + 4],
+  for (y = [4, 17, 34]) [-1, y, y + 3, wall + 4],               // 34: within 25 of the battery pocket on the back wall
   [-1, batt_at[1] - skin, D - wall, wall + cell[0] / 2],    // the battery pocket's left wall
   [1, 4, 7, wall + 4],
-  [1, sr_front + skin, D - wall, rail_z - 0.5],             // floor rib: the bottom carrier slides in over it
+  [1, sr_front + skin, D - wall, rail_z - bc_under - 0.5],  // floor rib: the bottom carrier slides in over it
 ];
 function stop_x0(s) = s < 0 ? wall + stop_gap : W - wall - stop_gap - skin;
 function stop_box(t) = [0, [stop_x0(t[0]), t[1], wall], [stop_x0(t[0]) + skin, t[2], t[3]]];
@@ -771,6 +773,9 @@ for (c = cable) if (c[0] != "sensor") for (m = moves) let(l = path_len([pose(c[1
 // The button board and its plug ride on the hood: they come down with it too.
 for (n = ["button_board", "button_plug"], q = concat(trays, boards)) if (!has(["button_board", "button_plug"], q[0]))
   assert(descends_clear(find(n), q, 0.5), str(n, " hits ", q[0], " as the hood comes down"));
+// The bottom carrier's wires and pins underneath clear the floor as it slides in (the first full
+// print's fault 4: 3 mm of them on 3 mm of rail).
+assert(rail_z - wall >= bc_under + 0.5, str("the bottom carrier's underside is ", rail_z - wall, " mm over the floor"));
 // The roof plate is located (review fix): lips under it drop inside the sensor room's front wall
 // and the double wall's right skin, so it cannot slide forward or left; the back wall and the
 // hood's right wall stop it the other ways.
