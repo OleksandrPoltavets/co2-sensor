@@ -12,6 +12,8 @@ Two ESPHome CO2 sensors (office, bedroom). Spec: `docs/superpowers/specs/2026-10
 - The office node's USB serial log goes to the journal on `axp-rpi` (`serial-log/`): `ssh axp-rpi journalctl -u co2-serial-log`.
 - `co2/clock_guard.h` restarts the node when its timer goes back or stops (2026-10-21 stall); HA then shows "Reboot request from clock guard".
 - OTA from the Mac: macOS blocks the uv Python from the LAN ("No route to host"), so `esphome upload` fails. Send `firmware.ota.bin` with `/opt/homebrew/bin/python3` and `esphome.espota2.run_ota` (PYTHONPATH = the esphome uv site-packages).
+- Live values from the Mac: `bench/api-states.py` reads them over the API through an `nc` relay (same LAN block). The serial log does not show them: ESPHome logs sensor values only at VERBOSE.
+- The box heats its own air. The SCD41 already subtracts ESPHome's default `temperature_offset` of 4 °C; the BME280 subtracts nothing. See the "Box heat" row below.
 
 ## Bring-up log
 | Step | Date | Result |
@@ -21,3 +23,4 @@ Two ESPHome CO2 sensors (office, bedroom). Spec: `docs/superpowers/specs/2026-10
 | 3 BME280 | 2026-10-11 | Pass at `0x76`, humidity 40 %. Needs CSB→3V3 and SDO→GND, or it is not on the bus |
 | 4 TFT | 2026-10-11 | Pass: ST7789V 320 × 240, `invert_colors: true`, `color_order: bgr`, `rotation: 90`; no backlight pad, so a high-side switch stays (`screen_pin_inverted: "true"`; 2026-10-12: `Y2` PNP + 2.7 kΩ, not the AO3401; 2026-10-18: base resistor 2.2 kΩ through-hole) |
 | TFT shimmer | 2026-10-15 | The TFT light dimmed for 2 s in every 5 s, in step with the SCD41 reading; it stopped with the SCD41 unplugged. Cause: most likely a bad Dupont contact on 3V3 or GND, which drops voltage on each SCD41 current peak; the TFT light runs straight off 3V3. After the wires were moved, no shimmer even without a capacitor (SCD41 measuring after a restart). A 470 µF electrolytic across 3V3–GND at the SCD41 socket also removed it. A 330 µF 25 V polymer capacitor goes there as a margin |
+| Box heat | 2026-10-25 | Open. Office box assembled (FINAL print, hot glue inside), 28 min on USB at 97 % cell: BME280 24.2 °C 41.9 %, SCD41 24.2 °C 51.1 % (after its 4 °C offset), CO2 1348 ppm; an IKEA sensor beside it 21.4 °C 52.7 %. Both sensors agree, so no fault: the box air is about 3 °C warm, and 52.7 % at 21.4 °C is about 44 % at 24.2 °C. Overnight soak on a plain USB charger beside the IKEA, then set firmware offsets (BME280 temperature, humidity recomputed for room temperature; SCD41 `temperature_offset`) from the steady difference |
