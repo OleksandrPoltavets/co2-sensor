@@ -89,7 +89,7 @@ usb_hole = [8.3 + 0.5, 2.4 + 0.5];   // the cable plug's metal + 0.25 a side: Z 
 sleeve_in = [3.26 + 0.2, 8.94 + 0.2];   // inside the sleeve: the receptacle + 0.1 a side, Y by Z
 cap_flat = 2.5;            // the cap stem's flat, from its centre, on +Y
 cap_play = 0.15;
-cap_flange_print = cap_flange + 0.45;   // the printed cap's flange: 0.45 thicker takes up dead travel (cap test)
+cap_flange_print = cap_flange + 0.15;   // the printed cap's flange: 0.15 thicker takes up dead travel (cap test; 0.45 held B pressed)
 
 // Battery: on its edge behind the carrier, 23 across, 32 tall, foam behind it.
 batt_at = [3.5, xc_y + carrier_t + solder + 1.2, wall];   // pocket inside, front-left-bottom
@@ -680,7 +680,10 @@ module tray() {
 if (part == "hood") rotate([90 + a, 0, 0]) hood();
 if (part == "hood_model") hood();
 if (part == "tray") tray();
-if (part == "roof") translate([0, 0, sr_roof + roof_t]) mirror([0, 0, 1]) roof();   // prints upside down, lips up
+// The roof prints upside down, lips up: turned over about X, not mirrored, so a hand turn over
+// puts the lips back where they belong (the first full print's mirrored roof, 2026-10-25).
+module roof_print() translate([0, D, sr_roof + roof_t]) rotate([180, 0, 0]) roof();
+if (part == "roof") roof_print();
 if (part == "cap") { keyed_cap("A"); translate([cap_d + 6, 0, 0]) keyed_cap("B"); }
 // The top round the caps, with the button post and ribs: put the caps in, screw the board on.
 if (part == "cap_test") hood_piece([bb_x - 16, btn_y - 13.2, 38], [bb_x + 16, btn_y + 11, H + 1], (btn_y - 5.2) * cos(a) - H * sin(a));
@@ -708,7 +711,9 @@ assert(2 * sqrt(pow(cap_d / 2 + cap_play, 2) - pow(cap_flat + cap_play, 2)) <= 6
 // Cap ride (cap test, 2026-10-24): a 0.4 mm ride in the model printed as about 1 mm (user,
 // measured), so the print adds about 0.6. The printed ride should come out near 0.3: free, so
 // A is never held pressed, but little dead travel before the click.
-print_ride_add = 0.6;
+// First full print (2026-10-25): a −0.3 model ride held B pressed once the board was screwed on,
+// so the print adds at most 0.3 there; plan with 0.3.
+print_ride_add = 0.3;
 cap_ride_printed = H - wall - (bb_top + switch_h) - cap_flange_print + print_ride_add;
 assert(cap_ride_printed >= 0.2 && cap_ride_printed <= 0.45, str("the caps' printed ride would be ", cap_ride_printed, " mm"));
 // USB-C: the hole fits the cable plug's metal (8.3 × 2.4) with 0.25 a side, standing as the
