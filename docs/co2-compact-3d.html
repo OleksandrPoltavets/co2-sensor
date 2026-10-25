@@ -55,14 +55,14 @@ button:focus-visible { outline: 2px solid var(--tray); outline-offset: 2px; }
 <div class="wrap">
   <header>
     <h1>Compact office box</h1>
-    <p class="sub">The third design for the office CO₂ sensor: the XIAO board stands on its edge, the battery stands behind it, and the sensors have their own sealed room at the back right. Drag to turn, scroll or pinch to zoom.</p>
+    <p class="sub">The third design for the office CO₂ sensor: the XIAO board stands on its edge in the hood, its USB-C in the left wall; the battery stands behind it, and the sensors have their own sealed room at the back right. Drag to turn, scroll or pinch to zoom.</p>
   </header>
 
   <div class="stage" id="stage"><div class="status" id="status">Loading the model…</div></div>
 
   <div class="bar" role="group" aria-label="Parts">
     <span class="label">Parts</span>
-    <button id="t-hood" aria-pressed="true"><span class="sw hood"></span>Hood</button>
+    <button id="t-hood" aria-pressed="true"><span class="sw hood"></span>Hood and button caps</button>
     <button id="t-glass" aria-pressed="false"><span class="sw hood"></span>See-through hood</button>
     <button id="t-tray" aria-pressed="true"><span class="sw tray"></span>Tray and sensor room roof</button>
     <button id="t-boards" aria-pressed="true"><span class="sw boards"></span>Boards (as boxes)</button>
@@ -78,13 +78,14 @@ button:focus-visible { outline: 2px solid var(--tray); outline-offset: 2px; }
 
   <div class="facts">
     <div class="fact"><h2>Size</h2><p class="big num">74 × 69 × 49.5 mm</p><p>Wide × deep × tall. The flat box is 74 × 127 × 45; the tall box 74 × 46 × 93.</p></div>
-    <div class="fact"><h2>Sensor room vents</h2><p class="big num">1212 mm²</p><p>Floor, right wall and back, for a <span class="num">51 cm³</span> room: <span class="num">24 mm²</span> per cm³. The tall box has <span class="num">20</span>. A 2 mm double wall and a 4 mm air channel behind the screen keep the heat out.</p></div>
+    <div class="fact"><h2>Sensor room vents</h2><p class="big num">1226 mm²</p><p>Floor, right wall and back, for a <span class="num">53 cm³</span> room: <span class="num">23 mm²</span> per cm³. The tall box has <span class="num">20</span>. A 2 mm double wall and a 4 mm air channel behind the screen keep the heat out.</p></div>
     <div class="fact"><h2>Cables (path + 10 mm bends)</h2><ul>
-      <li>Sensor: <span class="num">43</span> of <span class="num">91 mm</span></li>
-      <li>Screen: <span class="num">29</span> of <span class="num">91 mm</span>, <span class="num">70</span> when open</li>
-      <li>Buttons: <span class="num">19</span> of <span class="num">91 mm</span>, <span class="num">59</span> when open</li>
-    </ul><p>91 mm is the bare wire, measured. "Open" is the hood on its side beside the tray.</p></div>
-    <div class="fact"><h2>How it opens</h2><p>Two screws under the front, two in the back wall. Lift the hood off and lay it on its left side beside the tray, plugs still in. Lift the sensor room's roof off. The XIAO board slides out to the left, the sensor board to the right.</p></div>
+      <li>Sensor: <span class="num">44</span> of <span class="num">91 mm</span>, <span class="num">71</span> when open</li>
+      <li>Battery: <span class="num">44</span> of <span class="num">88 mm</span>, <span class="num">65</span> when open</li>
+      <li>Screen: <span class="num">28</span> of <span class="num">91 mm</span></li>
+      <li>Buttons: <span class="num">19</span> of <span class="num">91 mm</span></li>
+    </ul><p>The wire lengths are measured. "Open" is the hood lifted <span class="num">30 mm</span>. The screen and button cables stay in the hood.</p></div>
+    <div class="fact"><h2>How it opens</h2><p>Two screws under the front, two in the back wall. Lift the hood <span class="num">30 mm</span>. Reach in and unplug the sensor cable and the battery from the XIAO carrier. The hood then comes away with the XIAO, the screen and the buttons. Lift the sensor room's roof off. The sensor board slides out to the right.</p></div>
   </div>
 </div>
 
@@ -133,15 +134,16 @@ new MutationObserver(themeColors).observe(document.documentElement, { attributes
 
 const meshes = {};
 // ASCII STLs, published as .txt (the artifact host serves no .stl).
-const files = { hood: 'office-compact-hood_model-r2.stl.txt', tray: 'office-compact-tray-r2.stl.txt', roof: 'office-compact-roof-r2.stl.txt', boards: 'office-compact-boards-r2.stl.txt' };
+const files = { hood: 'office-compact-hood_model-r3.stl.txt', caps: 'office-compact-caps-r3.stl.txt', tray: 'office-compact-tray-r3.stl.txt', roof: 'office-compact-roof-r3.stl.txt', boards: 'office-compact-boards-r3.stl.txt' };
+const matOf = { roof: 'tray', caps: 'hood' };
 const loader = new STLLoader();
 Promise.all(Object.entries(files).map(([k, f]) => loader.loadAsync(f).then(g => {
   g.computeVertexNormals();
-  meshes[k] = new THREE.Mesh(g, mats[k === 'roof' ? 'tray' : k]); box.add(meshes[k]);
+  meshes[k] = new THREE.Mesh(g, mats[matOf[k] ?? k]); box.add(meshes[k]);
 }))).then(() => { $('status').hidden = true; }).catch(e => { $('status').textContent = 'The model did not load: ' + e.message; });
 
 function toggle(id, on) { const b = $(id); const v = on ?? b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); return v; }
-$('t-hood').onclick = () => { const v = toggle('t-hood'); if (meshes.hood) meshes.hood.visible = v; };
+$('t-hood').onclick = () => { const v = toggle('t-hood'); for (const k of ['hood', 'caps']) if (meshes[k]) meshes[k].visible = v; };
 $('t-tray').onclick = () => { const v = toggle('t-tray'); for (const k of ['tray', 'roof']) if (meshes[k]) meshes[k].visible = v; };
 $('t-boards').onclick = () => { const v = toggle('t-boards'); if (meshes.boards) meshes.boards.visible = v; };
 $('t-glass').onclick = () => {
