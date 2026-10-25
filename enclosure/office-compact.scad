@@ -42,6 +42,9 @@ usb_out = 1.5;              // the USB-C metal past the carrier's cut edge (user
 xiao_out = 1.0;            // the XIAO board past the carrier's cut edge (user, 2026-10-25)
 usb_w = [9.0, 3.3];        // the USB-C metal: Z by Y, standing (user, 2026-10-25)
 usb_z_tol = 0.3;           // its height, ±: measured from the bottom edge 22.3, from the top 21.7
+xc_play = 0.15;            // the XIAO carrier's play left and right, each way
+xiao_pocket = 0.3;         // the XIAO board's end sits in the left wall's inside face this deep
+usb_chan = 0.7;            // the USB-C metal's channel in it: through where it meets the outside recess
 usb_cb = [13, 7, 1.2];
 cap_flange = 1.0;
 foam_t = 0;                // no foam behind the battery (user, 2026-10-25)
@@ -79,8 +82,9 @@ post_dir = [0, cos(a), -sin(a)];
 tft_posts_at = [for (sx = [-1, 1], sz = [-1, 1]) let(t = tilt(tft_u + 1.6, sz * tft_holes[1] / 2)) [tft_x + sx * tft_holes[0] / 2, t[0], t[1]]];
 
 // XIAO carrier, standing on its edge, parallel to the front, the XIAO and the header plugs
-// facing forward. Cut edge (USB-C) toward the left wall, as office-flat.scad's 1.8 mm.
-xc_x0 = wall + 1.8;
+// facing forward. Cut edge (USB-C) toward the left wall: on the tabs, the XIAO board's end 0.2 off
+// its pocket's floor in the wall.
+xc_x0 = wall - xiao_pocket + 0.2 + xiao_out + xc_play;
 xc_x1 = xc_x0 + carrier[1];
 xc_y = 54.2;               // board front face
 xc_z0 = wall + 1;          // bottom edge, 1 mm over the floor
@@ -130,7 +134,7 @@ roof_t = 1.5;              // the sensor room's roof plate, a separate part
 roof_lip_d = 2;            // lips under it, inside the room's front wall and the double wall's right skin
 roof_lip_gap = 0.2;
 groove_top = rail_z + carrier_t + lip_c;   // under the bottom carrier's groove lips
-xc_groove_stop = [xc_x1 + 0.2, xc_x1 + 0.2 + guide_t];   // the standing carrier's floor groove: closed at its right end        // the BME280 at the carrier's back end (photo 19, board turned 180°)
+xc_groove_stop = [xc_x1 + xc_play, xc_x1 + xc_play + guide_t];   // the standing carrier's floor groove: closed at its right end        // the BME280 at the carrier's back end (photo 19, board turned 180°)
 
 // Tray screws: two from below at the front, under the TFT; two through the back wall.
 screw_xy = [for (x = [18, W - 18]) [x, front_y(H, lean, wall + blk) + blk / 2]];
@@ -141,8 +145,10 @@ function parts() = [
   ["tft", tft_b[0], tft_b[1], "hood"],
   ["tft_plug", tft_p[0], tft_p[1], "hood"],
   ["xiao_carrier", [xc_x0, xc_y, xc_z0], [xc_x1, xc_y + carrier_t, xc_z1], "board"],
-  // The XIAO on its sockets, and its parts (2 mm) in front of it behind the USB-C.
-  ["xiao", [xc_x0 - xiao_out, usb_y + usb_w[1] / 2, usb_z - 8.9], [xc_x0 - xiao_out + 21, xc_y, usb_z + 8.9], "board"],
+  // The XIAO board, its pins and sockets behind it (they start inside the carrier's cut edge), and
+  // its parts (2 mm) in front of it behind the USB-C.
+  ["xiao", [xc_x0 - xiao_out, usb_y + usb_w[1] / 2, usb_z - 8.9], [xc_x0 - xiao_out + 21, usb_y + usb_w[1] / 2 + 1.0, usb_z + 8.9], "board"],
+  ["xiao_pins", [xc_x0, usb_y + usb_w[1] / 2 + 1.0, usb_z - 8.9], [xc_x0 - xiao_out + 21, xc_y, usb_z + 8.9], "board"],
   ["xiao_parts", [xc_x0 - usb_out + 7.35, xc_y - xiao_d, usb_z - 8.9], [xc_x0 - xiao_out + 21, usb_y + usb_w[1] / 2, usb_z + 8.9], "board"],
   // The USB-C receptacle: standing, its 9.0 runs up (Z), its 3.3 across (Y).
   ["xiao_usb", [xc_x0 - usb_out, usb_y - usb_w[1] / 2, usb_z - usb_w[0] / 2], [xc_x0 - usb_out + 7.35, usb_y + usb_w[1] / 2, usb_z + usb_w[0] / 2], "board"],
@@ -181,7 +187,10 @@ function parts() = [
   // No wall on the XIAO side, and it ends at the metal's middle: the XIAO board sticks out past the
   // cut edge there, its buttons beside the metal.
   ["usb_sleeve", [wall, usb_y - sleeve_in[0] / 2 - 1.2, usb_z - usb_w[0] / 2 - 0.5], [xc_x0 - 0.2, usb_y, sleeve_top + 1.2], "hood"],
-  for (z = [xc_z0 + 3, xc_z1 - 7]) ["usb_tab", [wall, xc_y - 1, z], [xc_x0 - 0.2, xc_y + carrier_t + 1, z + 4], "hood"],
+  for (z = [xc_z0 + 3, xc_z1 - 7]) ["usb_tab", [wall, xc_y - 1, z], [xc_x0 - xc_play, xc_y + carrier_t + 1, z + 4], "hood"],
+  // The carrier's top-right stop, hung from the top over the double wall: with the floor stop it
+  // keeps the plug from tilting the carrier.
+  ["xc_stop", [xc_x1 + xc_play, hanger_y0(xc_y - guide_c - guide_t, sr_roof + 1), sr_roof + 1], [xc_x1 + xc_play + guide_t, xc_y + carrier_t + guide_c + guide_t, H - wall], "hood"],
   // The ways in, with the hood off.
   ["xc_slide", [0, xc_y - xiao_d, xc_z0], [xc_x1, xc_y + carrier_t, xc_z1], "slide"],
   ["bc_slide", [bc[0], bc[1], rail_z], [W, bc1[1], rail_z + sensor_room - boss_h - 4], "slide"],
@@ -189,11 +198,12 @@ function parts() = [
 function find(n) = [for (p = parts()) if (p[0] == n) p][0];
 function has(list, n) = len([for (x = list) if (x == n) 1]) > 0;
 function overlap(p, q, gap) = len([for (i = [0 : 2]) if (p[1][i] < q[2][i] + gap && q[1][i] < p[2][i] + gap) i]) == 3;
-// Inside the cavity, less `clear` (parts that join a wall: none). The TFT boxes lie along the
+// Inside the cavity, less `clear` (parts that join a wall: none; the XIAO's end and its USB-C
+// metal: in their slots in the left wall). The TFT boxes lie along the
 // leaning front by construction, so only their sides, top and bottom are checked.
 joined = ["front_block", "back_block", "usb_sleeve", "usb_tab", "xc_holder", "batt_fin", "roof_press", "button_post", "tft_post", "batt_pocket_front", "batt_pocket_ends", "dw_left", "dw_right", "channel_closure", "sr_front_wall", "roof_ledge", "xc_floor_groove"];
 function inside(p) = let(c = has(joined, p[0]) ? 0 : clear)
-  p[1][0] >= wall + c && p[2][0] <= W - wall - c
+  p[1][0] >= (p[0] == "xiao_usb" ? wall - usb_chan + 0.1 : p[0] == "xiao" ? wall - xiao_pocket + 0.1 : wall + c) && p[2][0] <= W - wall - c
   && p[1][2] >= wall && p[2][2] <= H - wall
   && p[2][1] <= D - wall - c
   && (has(["tft", "tft_plug", "tft_post", "front_block"], p[0]) || p[1][1] >= front_y(H, lean, p[2][2]) + clear);
@@ -220,11 +230,12 @@ hoods = [for (p = parts()) if (p[3] == "hood") p];
 slides = [for (p = parts()) if (p[3] == "slide") p];
 on_board = [["xiao_carrier", "xiao"], ["xiao_carrier", "xiao_plugs"], ["xiao", "xiao_plugs"], ["xiao", "xiao_usb"],
   ["xiao", "xiao_parts"], ["xiao_parts", "xiao_usb"], ["xiao_parts", "xiao_plugs"],
+  ["xiao_pins", "xiao_carrier"], ["xiao_pins", "xiao"], ["xiao_pins", "xiao_plugs"], ["xiao_pins", "xiao_parts"],
   ["xiao_carrier", "xiao_usb"], ["button_board", "button_plug"], ["bottom_carrier", "sensor_stack"],
   ["bottom_carrier", "bme280"], ["bottom_carrier", "bottom_plug"], ["sensor_stack", "bme280"]];
 function paired(m, n) = len([for (o = on_board) if ((o[0] == m && o[1] == n) || (o[0] == n && o[1] == m)) 1]) > 0;
 // Hood parts built to touch a tray or board part as the hood comes down.
-contacts = [["xc_holder", "xiao_carrier"], ["batt_fin", "battery"], ["usb_sleeve", "xiao_usb"], ["usb_tab", "xiao_carrier"], ["usb_tab", "xiao"],
+contacts = [["xc_holder", "xiao_carrier"], ["xc_stop", "xiao_carrier"], ["batt_fin", "battery"], ["usb_sleeve", "xiao_usb"], ["usb_tab", "xiao_carrier"], ["usb_tab", "xiao"], ["usb_tab", "xiao_pins"],
   ["roof_press", "roof"], ["button_post", "button_board"]];
 function touches(m, n) = len([for (o = contacts) if (o[0] == m && o[1] == n) 1]) > 0;
 assert(xc_x0 - find("usb_sleeve")[2][0] >= 0.2 - 0.001, "USB-C sleeve reaches the carrier's cut edge");
@@ -553,14 +564,14 @@ module hanger(x0, x1, y0, y1, z0) {
     polygon([[y0, z0], [y1, z0], [y1, H - wall + 0.5], [y0 - rise, H - wall + 0.5]]);
 }
 // The standing carrier's top holder: a groove over its top edge, open over x 26–30 for the
-// battery wires.
+// battery wires, joined at its right end to the carrier's top-right stop.
 module xc_holder() {
   c = guide_c;
   t = guide_t;
   z0 = xc_z1 - t;
   difference() {
-    hanger(xc_x0, xc_x1, xc_y - c - t, xc_y + carrier_t + c + t, z0);
-    translate([xc_x0 - 1, xc_y - c, z0 - 1]) cube([xc_x1 - xc_x0 + 2, carrier_t + 2 * c, xc_z1 + lip_c - z0 + 1]);
+    hanger(xc_x0, xc_x1 + xc_play, xc_y - c - t, xc_y + carrier_t + c + t, z0);
+    translate([xc_x0 - 1, xc_y - c, z0 - 1]) cube([xc_x1 + xc_play - xc_x0 + 1, carrier_t + 2 * c, xc_z1 + lip_c - z0 + 1]);
     translate([26, 0, z0 - 1]) cube([4, D, xc_z1 + 3 - z0 + 1]);
   }
 }
@@ -638,6 +649,7 @@ module hood() {
       tft_posts();
       button_posts();
       xc_holder();
+      let(f = find("xc_stop")) hanger(f[1][0], f[2][0], xc_y - guide_c - guide_t, f[2][1], f[1][2]);
       difference() {
         hanger(fin_x - 0.6, fin_x + 0.6, fin_y[0], fin_y[1], fin_z0);
         translate([fin_x - 1, xc_env[0], 0]) cube([2, xc_env[1] - xc_env[0], xc_z1 + lip_c]);
@@ -649,6 +661,14 @@ module hood() {
     for (sx = [-1, 1]) translate([bb_x + sx * btn_dx, btn_y, H - wall - 1]) linear_extrude(wall + 2) keyed_hole();
     translate([-1, usb_y, usb_z]) stadium_x([usb_cb[0], usb_cb[1]], 1 + usb_cb[2]);
     translate([-1, usb_y, usb_z]) stadium_x(usb_hole, wall + 2);
+    // The XIAO board's end and the USB-C metal sit in the wall's inside face: slots open at the
+    // bottom, as the hood comes down over them; the metal's goes through where it meets the recess.
+    translate([wall - xiao_pocket, usb_y - sleeve_in[0] / 2, -1]) cube([xiao_pocket + 0.01, sleeve_in[0] / 2 + usb_w[1] / 2 + 1.0 + 0.1, usb_z + 8.9 + usb_z_tol + 0.1 + 1]);
+    translate([wall - usb_chan, usb_y - sleeve_in[0] / 2, -1]) cube([usb_chan + 0.01, sleeve_in[0], sleeve_top + 1]);
+    intersection() {
+      translate([-1, usb_y - sleeve_in[0] / 2, -1]) cube([wall + 1.01, sleeve_in[0], sleeve_top + 1]);
+      translate([-1, usb_y, usb_z]) stadium_x([usb_cb[0], usb_cb[1]], wall + 2);
+    }
     usb_mark();
     for (v = concat(ch_top_slots, warm_top_slots)) translate([v[0], v[1], H - wall - 1]) cube([slot_w, v[2] - v[1], wall + 2]);
     for (v = sr_side_slots) translate([W - wall - 1, v[0], v[1]]) cube([wall + 2, slot_w, v[2] - v[1]]);
@@ -789,6 +809,16 @@ for (c = cable) if (c[0] != "sensor") for (m = moves) let(l = path_len([pose(c[1
 // The button board and its plug ride on the hood: they come down with it too.
 for (n = ["button_board", "button_plug"], q = concat(trays, boards)) if (!has(["button_board", "button_plug"], q[0]))
   assert(descends_clear(find(n), q, 0.5), str(n, " hits ", q[0], " as the hood comes down"));
+// The carrier cannot tilt or slide (the first full print's flaky USB-C): on the left the tabs, on
+// the right a floor stop and a hood stop at the top, xc_play each way.
+assert(xc_x0 - find("usb_tab")[2][0] <= xc_play + 0.001 && xc_groove_stop[0] - xc_x1 <= xc_play + 0.001, "the XIAO carrier slides more than xc_play each way");
+assert(len([for (p = parts()) if (p[0] == "xc_stop") 1]) == 1 && find("xc_stop")[1][0] - xc_x1 <= xc_play + 0.001 && xc_z1 - find("xc_stop")[1][2] >= 4, "no hood stop at the XIAO carrier's top-right corner");
+// The USB-C metal sits in the left wall, the XIAO board's end in a pocket: with the carrier on the
+// tabs (its closest), 0.1 off the channel's floor and 0.2 off the pocket's.
+tab_x = find("usb_tab")[2][0];
+assert(wall - (tab_x - usb_out) >= 0.5 - 0.001, str("the USB-C metal is ", wall - (tab_x - usb_out), " mm in the wall"));
+assert(tab_x - usb_out - (wall - usb_chan) >= 0.1 - 0.001 && tab_x - xiao_out - (wall - xiao_pocket) >= 0.2 - 0.001, "the USB-C metal or the XIAO board's end hits its slot's floor");
+assert(wall - usb_chan >= 1.2 && wall - usb_cb[2] - xiao_pocket >= 0.5, "the USB-C slots leave the left wall too thin");
 // The bottom carrier's wires and pins underneath clear the floor as it slides in (the first full
 // print's fault 4: 3 mm of them on 3 mm of rail).
 assert(rail_z - wall >= bc_under + 0.5, str("the bottom carrier's underside is ", rail_z - wall, " mm over the floor"));
