@@ -94,7 +94,6 @@ usb_z = xc_z0 + 22.0;      // the USB-C metal's centre over the carrier's bottom
 usb_y = xc_y - (12.9 + usb_w[1] / 2);   // its near face 12.9 in front of the carrier (user, 2026-10-25)
 solder = 3.6 + 0.4;        // kept free behind the board: its wires stand 3.6 (user, 2026-10-25), + 0.4
 xc_env = [xc_y - guide_c - 0.2, xc_y + carrier_t + guide_c + 0.2];   // the carrier's Y envelope, nothing of the hood inside it below its top
-usb_hole = [8.3 + 0.5, 2.4 + 0.5];   // the cable plug's metal + 0.25 a side: Z by Y (standing)
 sleeve_in = [usb_w[1] + 0.2, usb_w[0] + 2 * usb_z_tol + 0.2];   // inside the sleeve: the receptacle + 0.1 a side (Z: + its height doubt), Y by Z
 sleeve_top = usb_z + sleeve_in[1] / 2;   // the sleeve roof's underside
 cap_flat = 2.5;            // the cap stem's flat, from its centre, on +Y
@@ -681,11 +680,10 @@ module hood() {
     }
     for (sx = [-1, 1]) translate([bb_x + sx * btn_dx, btn_y, H - wall - 1]) linear_extrude(wall + 2) keyed_hole();
     translate([-1, usb_y, usb_z]) stadium_x([usb_cb[0], usb_cb[1]], 1 + usb_cb[2]);
-    translate([-1, usb_y, usb_z]) stadium_x(usb_hole, wall + 2);
     // The XIAO board's end sits in a pocket in the wall's inside face, the USB-C metal in a hole
-    // through it (all inside the recess): the carrier slides in sideways.
+    // through it, round-ended as the metal is (all inside the recess): the carrier slides in sideways.
     translate([wall - xiao_pocket, usb_y - sleeve_in[0] / 2, usb_z - xiao_pocket_h / 2]) cube([xiao_pocket + 0.01, sleeve_in[0] / 2 + usb_w[1] / 2 + 1.0 + 0.1, xiao_pocket_h]);
-    translate([-1, usb_y - sleeve_in[0] / 2, usb_z - sleeve_in[1] / 2]) cube([wall + 1.01, sleeve_in[0], sleeve_in[1]]);
+    translate([-1, usb_y, usb_z]) stadium_x([sleeve_in[1], sleeve_in[0]], wall + 1.01);
     usb_mark();
     for (v = concat(ch_top_slots, warm_top_slots)) translate([v[0], v[1], H - wall - 1]) cube([slot_w, v[2] - v[1], wall + 2]);
     for (v = sr_side_slots) translate([W - wall - 1, v[0], v[1]]) cube([wall + 2, slot_w, v[2] - v[1]]);
@@ -769,9 +767,7 @@ assert(2 * sqrt(pow(cap_d / 2 + cap_play, 2) - pow(cap_flat + cap_play, 2)) <= 6
 print_ride_add = 0.3;
 cap_ride_printed = H - wall - (bb_top + switch_h) - cap_flange_print + print_ride_add;
 assert(cap_ride_printed >= 0.2 && cap_ride_printed <= 0.45, str("the caps' printed ride would be ", cap_ride_printed, " mm"));
-// USB-C: the hole fits the cable plug's metal (8.3 × 2.4) with 0.25 a side, standing as the
-// receptacle stands; the plug body's recess round it; clear of the edges.
-assert(usb_hole == [8.3 + 0.5, 2.4 + 0.5], "USB-C hole is not the plug metal + 0.25 a side");
+// USB-C: the plug body's recess round the metal's hole, clear of the edges.
 assert(usb_z + usb_cb[0] / 2 <= H - round_r && usb_z - usb_cb[0] / 2 >= wall + 1, "USB-C recess runs into an edge");
 assert(usb_y - usb_cb[1] / 2 >= front_y(H, lean, usb_z + usb_cb[0] / 2) + 1, "USB-C recess runs into the front");
 assert(usb_z - usb_cb[0] / 2 - 11 >= wall + 1, "USB mark runs into the floor");
