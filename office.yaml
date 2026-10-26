@@ -41,6 +41,11 @@ esphome:
         - lambda: |-
             if (co2::woken_by_low_cell_timer() && !co2::usb_present_raw())
               co2::sleep_for_low_cell();
+    # Right after the TFT's setup (DATA, 600): draw the start screen at once. The display's
+    # own first update comes up to 2.5 s later, and until then the TFT shows its RAM noise.
+    - priority: 590
+      then:
+        - component.update: tft
 
 globals:
   - id: usb_action
@@ -444,6 +449,17 @@ display:
       const Color white = Color(255, 255, 255) * dim;
       const Color grey = Color(150, 150, 150) * dim;
       it.fill(Color::BLACK);
+
+      // Start screen until the first CO2 reading, for 30 s at most: after that a dead
+      // SCD41 shows as "---" on the pages. The build date stands in for a version.
+      if (std::isnan(id(co2_ppm).state) && millis() < 30000) {
+        it.print(160, 90, id(f_mid), white, TextAlign::TOP_CENTER, "CO2 Office");
+        it.print(160, 130, id(f_small), grey, TextAlign::TOP_CENTER, "Starting...");
+        it.print(8, 232, id(f_small), grey, TextAlign::BOTTOM_LEFT, "by Axpinsoft");
+        it.strftime(312, 232, id(f_small), grey, TextAlign::BOTTOM_RIGHT, "FW %d-%m-%Y",
+                    ESPTime::from_epoch_local(App.get_build_time()));
+        return;
+      }
 
       // Top line on every page: time, power mark, a muted bell while the snooze runs, date.
       auto now = id(ha_time).now();
