@@ -131,6 +131,15 @@ inline int wifi_bars(float dbm) {
 constexpr int PAGE_COUNT = 3;
 inline int next_page(int page) { return (page + 1) % PAGE_COUNT; }
 
+// Office screen brightness (%) for a hold on the right button: 100, 70, 40, 10, then 100
+// again. A value set in HA between two steps goes to the next step down.
+inline float next_brightness(float pct) {
+  if (std::isnan(pct) || pct <= 10.0f) return 100.0f;
+  if (pct <= 40.0f) return 10.0f;
+  if (pct <= 70.0f) return 40.0f;
+  return 70.0f;
+}
+
 // The last N readings, for the graph page's minimum and maximum. NaN readings are
 // skipped. Lives in RAM, so it starts empty after every restart, like the graph.
 template <int N>

@@ -50,6 +50,9 @@ globals:
   - id: page
     type: int
     initial_value: "0"
+  - id: snooze_pulse
+    type: bool
+    initial_value: "false"
 
 debug:
   update_interval: 30s
@@ -189,14 +192,35 @@ binary_sensor:
             - component.update: tft
             - script.execute: page_return
 
-  # HA starts or cancels the one-hour snooze on this (package automation
-  # "CO2: office snooze button"). Works on the cell too.
+  # Right button: a short press is the snooze; a hold of 1 s steps the screen brightness
+  # (script brightness_hold) and is not a snooze.
   - platform: template
-    id: snooze_button
-    name: "Snooze button"
+    id: right_button
+    internal: true
     lambda: return id(buttons_adc).state == static_cast<float>(co2::Button::SNOOZE);
     filters:
       - delayed_on: 100ms
+      # The office B switch chatters while held (2026-10-26 log: drops of up to 0.5 s);
+      # a shorter release is not a release.
+      - delayed_off: 400ms
+    on_press:
+      - script.execute: brightness_hold
+    on_release:
+      - script.stop: brightness_hold
+    on_click:
+      min_length: 50ms
+      max_length: 999ms
+      then:
+        - lambda: id(snooze_pulse) = true;
+        - delay: 200ms
+        - lambda: id(snooze_pulse) = false;
+
+  # HA starts or cancels the one-hour snooze on this (package automation
+  # "CO2: office snooze button"). Works on the cell too. On for 200 ms after a short press.
+  - platform: template
+    id: snooze_button
+    name: "Snooze button"
+    lambda: return id(snooze_pulse);
 
   - platform: template
     id: usb_power
@@ -233,6 +257,20 @@ binary_sensor:
                   - lambda: App.safe_reboot();
 
 script:
+  # Right button held for 1 s: the next brightness step (co2::next_brightness). On the
+  # cell the screen has no power: no step.
+  - id: brightness_hold
+    mode: restart
+    then:
+      - delay: 1s
+      - if:
+          condition:
+            switch.is_on: screen_power
+          then:
+            - number.set:
+                id: screen_brightness
+                value: !lambda return co2::next_brightness(id(screen_brightness).state);
+
   # Back to page 1 one minute after the last press.
   - id: page_return
     mode: restart

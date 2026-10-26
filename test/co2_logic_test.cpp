@@ -141,6 +141,17 @@ static void test_pages() {
   CHECK(co2::next_page(2) == 0);
 }
 
+static void test_brightness_steps() {
+  CHECK(co2::next_brightness(100) == 70);
+  CHECK(co2::next_brightness(70) == 40);
+  CHECK(co2::next_brightness(40) == 10);
+  CHECK(co2::next_brightness(10) == 100);
+  CHECK(co2::next_brightness(80) == 70);   // set in HA between two steps: the next step down
+  CHECK(co2::next_brightness(50) == 40);
+  CHECK(co2::next_brightness(20) == 10);
+  CHECK(co2::next_brightness(NAN) == 100);
+}
+
 static void test_history() {
   co2::History<3> h;
   CHECK(h.count() == 0);
@@ -168,6 +179,7 @@ int main() {
   test_buttons();
   test_wifi_bars();
   test_pages();
+  test_brightness_steps();
   test_history();
   if (failures == 0) std::printf("all passed\n");
   return failures == 0 ? 0 : 1;
