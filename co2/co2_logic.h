@@ -140,6 +140,14 @@ inline float next_brightness(float pct) {
   return 70.0f;
 }
 
+// Relative humidity measured in the warm box, given for the cooler room air: the same
+// water, at the room temperature (Magnus saturation pressure), capped at 100 %.
+inline float room_humidity(float rh_box, float t_box, float t_room) {
+  auto es = [](float t) { return 6.112f * std::exp(17.62f * t / (243.12f + t)); };
+  float rh = rh_box * es(t_box) / es(t_room);
+  return rh > 100.0f ? 100.0f : rh;  // not fmin: a NaN must stay NaN
+}
+
 // The last N readings, for the graph page's minimum and maximum. NaN readings are
 // skipped. Lives in RAM, so it starts empty after every restart, like the graph.
 template <int N>

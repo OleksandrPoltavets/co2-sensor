@@ -13,6 +13,9 @@ substitutions:
   # "true": D9 drives the PNP switch on the TFT's 3.3 V (LOW = on). Bench step 4
   # found no backlight pad.
   screen_pin_inverted: "true"
+  # The box air is this much warmer than the room (°C), from a soak beside two IKEA
+  # TIMMERFLOTTE sensors (AGENTS.md, "Box heat"). Both sensors subtract it.
+  box_heat: "2.7"
 
 packages:
   common: !include co2/common.yaml
@@ -69,6 +72,9 @@ time:
 sensor:
   - id: !extend scd41
     ambient_pressure_compensation_source: bme_pressure
+    # ESPHome's default 4 °C (the SCD41's own heat) plus the box heat. The SCD41
+    # recomputes its humidity for the lower temperature itself.
+    temperature_offset: ${4 + box_heat | float}
 
   - platform: bme280_i2c
     address: 0x76
@@ -76,9 +82,16 @@ sensor:
     temperature:
       id: bme_temperature
       name: "Temperature"
+      filters:
+        - offset: -${box_heat}
+    # Published after the temperature, so bme_temperature is already this reading's.
     humidity:
       id: bme_humidity
       name: "Humidity"
+      filters:
+        - lambda: |-
+            const float t_room = id(bme_temperature).state;
+            return co2::room_humidity(x, t_room + ${box_heat}, t_room);
     pressure:
       id: bme_pressure
       name: "Pressure"

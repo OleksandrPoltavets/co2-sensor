@@ -170,6 +170,15 @@ static void test_history() {
   CHECK(h.min() == 650 && h.max() == 800);
 }
 
+static void test_room_humidity() {
+  // 2026-10-26 16:00: BME280 38.8 % at 24.5 °C in the box, the room 21.65 °C.
+  CHECK(std::fabs(co2::room_humidity(38.8f, 24.5f, 21.65f) - 46.1f) < 0.2f);
+  CHECK(co2::room_humidity(50, 21, 21) == 50);       // no offset: no change
+  CHECK(co2::room_humidity(95, 30, 20) == 100);      // capped at 100 %
+  CHECK(std::isnan(co2::room_humidity(NAN, 24, 21)));
+  CHECK(std::isnan(co2::room_humidity(40, NAN, NAN)));
+}
+
 int main() {
   test_levels();
   test_battery();
@@ -181,6 +190,7 @@ int main() {
   test_pages();
   test_brightness_steps();
   test_history();
+  test_room_humidity();
   if (failures == 0) std::printf("all passed\n");
   return failures == 0 ? 0 : 1;
 }
