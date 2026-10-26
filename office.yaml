@@ -163,10 +163,17 @@ text_sensor:
     reset_reason:
       name: "Reset reason"
 
-  # "active" while the office snooze runs (HA package): the screen shows zZ.
+  # "active" while the office snooze runs (HA package): the screen shows a muted bell.
   - platform: homeassistant
     id: snooze_timer
     entity_id: timer.co2_office_snooze
+    # Show or clear the bell at once, not at the next 5 s redraw. No screen power on the cell.
+    on_value:
+      - if:
+          condition:
+            switch.is_on: screen_power
+          then:
+            - component.update: tft
   - platform: homeassistant
     id: weather_condition
     entity_id: weather.vss_home_be
@@ -438,7 +445,7 @@ display:
       const Color grey = Color(150, 150, 150) * dim;
       it.fill(Color::BLACK);
 
-      // Top line on every page: time, power mark, zZ while the snooze runs, date.
+      // Top line on every page: time, power mark, a muted bell while the snooze runs, date.
       auto now = id(ha_time).now();
       if (now.is_valid()) {
         it.strftime(8, 4, id(f_small), white, TextAlign::TOP_LEFT, "%H:%M", now);
@@ -466,9 +473,20 @@ display:
           it.printf(px + 28, 4, id(f_small), grey, TextAlign::TOP_LEFT, "%.0f%%", pct);
         }
       }
-      if (id(snooze_timer).state == "active")
-        it.print(160, 4, id(f_small), grey, TextAlign::TOP_CENTER, "zZ");
-      // Wi-Fi bars in the gap between zZ (x 149-171) and the date (from x 203 for the
+      // Muted bell, x 153-167: knob, dome, body, rim, clapper, then a slash with black
+      // edges so it reads across the grey.
+      if (id(snooze_timer).state == "active") {
+        const int bx = 160;
+        it.filled_rectangle(bx - 1, 4, 3, 2, grey);
+        it.filled_circle(bx, 11, 5, grey);
+        it.filled_rectangle(bx - 5, 11, 11, 5, grey);
+        it.filled_rectangle(bx - 7, 16, 15, 2, grey);
+        it.filled_circle(bx, 19, 1, grey);
+        it.line(bx - 7, 3, bx + 7, 19, Color::BLACK);
+        it.line(bx - 7, 5, bx + 7, 21, Color::BLACK);
+        it.line(bx - 7, 4, bx + 7, 20, grey);
+      }
+      // Wi-Fi bars in the gap between the bell (x 153-167) and the date (from x 203 for the
       // widest, "Wed 28 May"): co2::wifi_bars() filled, the rest outlined, so the count
       // reads without colour.
       const int bars = wifi::global_wifi_component->is_connected() ? co2::wifi_bars(id(wifi_rssi).state) : 0;
