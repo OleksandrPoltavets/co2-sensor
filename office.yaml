@@ -75,6 +75,10 @@ sensor:
     # ESPHome's default 4 °C (the SCD41's own heat) plus the box heat. The SCD41
     # recomputes its humidity for the lower temperature itself.
     temperature_offset: ${4 + box_heat | float}
+    # 3.7 % high vs the two TIMMERFLOTTE, 11 steady night hours (AGENTS.md, "Box heat").
+    humidity:
+      filters:
+        - offset: -3.7
 
   - platform: bme280_i2c
     address: 0x76
@@ -92,6 +96,8 @@ sensor:
         - lambda: |-
             const float t_room = id(bme_temperature).state;
             return co2::room_humidity(x, t_room + ${box_heat}, t_room);
+        # 4.2 % low vs the two TIMMERFLOTTE, 11 steady night hours (AGENTS.md, "Box heat").
+        - offset: 4.2
     pressure:
       id: bme_pressure
       name: "Pressure"
