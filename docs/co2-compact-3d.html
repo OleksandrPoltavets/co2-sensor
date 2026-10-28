@@ -55,7 +55,7 @@ button:focus-visible { outline: 2px solid var(--tray); outline-offset: 2px; }
 <div class="wrap">
   <header>
     <h1>Compact office box</h1>
-    <p class="sub">The third design for the office CO₂ sensor: the XIAO board stands on its edge in the hood, its USB-C in the left wall; the battery stands behind it, and the sensors have their own sealed room at the back right. The back wall carries the A badge and the AXPINSOFT name, cut 1 mm deep. This is the FINAL plate as printed: hood 1025g, tray 1025e, roof and caps 1025b. Drag to turn, scroll or pinch to zoom.</p>
+    <p class="sub">The third design for the office CO₂ sensor: the XIAO board stands on its edge in the hood, its USB-C in the left wall; the battery stands behind it, and the sensors have their own sealed room at the back right. The back wall carries the A badge and the AXPINSOFT name, cut 1 mm deep. This is the FINAL plate as printed: hood 1025g, tray 1025e, roof and caps 1025b. The sensors sit as built on 2026-10-28: the SCD41 at the back on foam, the BME280 upright in front of it, facing the right wall's slots through a 7 mm foam tunnel. The sensor room's roof is off for the heat tests. Drag to turn, scroll or pinch to zoom.</p>
   </header>
 
   <div class="stage" id="stage"><div class="status" id="status">Loading the model…</div></div>
@@ -134,7 +134,7 @@ new MutationObserver(themeColors).observe(document.documentElement, { attributes
 
 const meshes = {};
 // ASCII STLs, published as .txt (the artifact host serves no .stl).
-const files = { hood: 'office-compact-hood_model-r3.stl.txt', caps: 'office-compact-caps-r3.stl.txt', tray: 'office-compact-tray-r4.stl.txt', roof: 'office-compact-roof-r3.stl.txt', boards: 'office-compact-boards-r3.stl.txt' };
+const files = { hood: 'office-compact-hood_model-r3.stl.txt', caps: 'office-compact-caps-r3.stl.txt', tray: 'office-compact-tray-r4.stl.txt', roof: 'office-compact-roof-r3.stl.txt', boards: 'office-compact-boards-r4.stl.txt' };
 const matOf = { roof: 'tray', caps: 'hood' };
 const loader = new STLLoader();
 Promise.all(Object.entries(files).map(([k, f]) => loader.loadAsync(f).then(g => {

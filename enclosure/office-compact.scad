@@ -126,7 +126,13 @@ sr_front = tft_back(sr_roof) + 4;
 dw_y0 = tft_back(sr_roof) + tft_parts + play;   // the double wall's front end (above it, its front slopes with the TFT)
 bc = [dw[1] + skin + guide_t, sr_front + skin + groove + play];   // bottom carrier, front-left
 bc1 = [bc[0] + bottom[1], bc[1] + bottom[0]];
-bme_y = bc1[1] - 6;
+// The sensors as built (user's photos, 2026-10-28): the SCD41 at the back on foam blocks; the
+// BME280 in front of it, upright and facing the right wall's slots through a 7 mm closed-cell foam
+// tunnel, on a 90° bent female header in the carrier's BME socket (pins at x 57.7).
+bme_x = W - wall - 7;      // the board's wall-side face: 7 mm off the wall (user)
+bme_y = [26, 41];
+bme_z = [rail_z + carrier_t + 1, rail_z + carrier_t + 13];
+bme_hole = [[31, bme_z[0]], [36, bme_z[0] + 5]];   // the foam's hole round the sensor, low on the board: Y and Z
 notch = [5, 13];           // sensor cable slot through the double wall: Y by Z
 notch_c = [(dw[0] + dw[1] + skin) / 2, 33, 22];   // its centre: in front of the XIAO, over the carrier's groove
 roof_t = 1.5;              // the sensor room's roof plate, a separate part
@@ -158,8 +164,10 @@ function parts() = [
   ["button_board", [bb_x - bb_w / 2, bb_y - bb_d / 2, bb_top - 1.6], [bb_x + bb_w / 2, bb_y + bb_d / 2, bb_top + switch_h], "board"],
   ["button_plug", [bb_x - 3.81, bb_y + 3.81 - 1.27, bb_top - 1.6 - hdr - plug], [bb_x + 3.81, bb_y + 3.81 + 1.27, bb_top - 1.6], "board"],
   ["bottom_carrier", [bc[0], bc[1], rail_z], [bc1[0], bc1[1], rail_z + carrier_t], "board"],
-  ["sensor_stack", [bc[0] + row1 + 1.27 + 0.6, bc[1], rail_z + carrier_t], [bc1[0], bc1[1], rail_z + sensor_room - boss_h - 4], "board"],
-  ["bme280", [bc1[0] - 15, bme_y - 5, rail_z + carrier_t], [bc1[0] - 2, bme_y + 5, rail_z + carrier_t + 6], "board"],
+  ["scd41", [52, 44, rail_z + carrier_t], [70, 63, rail_z + carrier_t + 20.1], "board"],
+  ["bme_header", [57, bme_y[0], rail_z + carrier_t], [bme_x - 1.6, bme_y[1], rail_z + carrier_t + 4], "board"],
+  ["bme280", [bme_x - 1.6, bme_y[0], bme_z[0]], [bme_x, bme_y[1], bme_z[1]], "board"],
+  ["bme_foam", [bme_x, bme_y[0], bme_z[0]], [W - wall, bme_y[1], bme_z[1]], "board"],
   ["bottom_plug", [bc[0] + row1 - 1.27, bc[1] + 2.37, rail_z + carrier_t], [bc[0] + row1 + 1.27, bc1[1] - 2.37, rail_z + carrier_t + hdr + plug], "board"],
   // Tray structure.
   ["dw_left", [dw[0], dw_y0, wall], [dw[0] + skin, D - wall, sr_roof], "tray"],
@@ -205,7 +213,7 @@ function overlap(p, q, gap) = len([for (i = [0 : 2]) if (p[1][i] < q[2][i] + gap
 // Inside the cavity, less `clear` (parts that join a wall: none; the XIAO's end and its USB-C
 // metal: in their slots in the left wall). The TFT boxes lie along the
 // leaning front by construction, so only their sides, top and bottom are checked.
-joined = ["xc_rstop", "front_block", "back_block", "usb_sleeve", "usb_tab", "xc_holder", "batt_fin", "roof_press", "button_post", "tft_post", "batt_pocket_front", "batt_pocket_ends", "dw_left", "dw_right", "channel_closure", "sr_front_wall", "roof_ledge", "xc_floor_groove"];
+joined = ["bme_foam", "xc_rstop", "front_block", "back_block", "usb_sleeve", "usb_tab", "xc_holder", "batt_fin", "roof_press", "button_post", "tft_post", "batt_pocket_front", "batt_pocket_ends", "dw_left", "dw_right", "channel_closure", "sr_front_wall", "roof_ledge", "xc_floor_groove"];
 function inside(p) = let(c = has(joined, p[0]) ? 0 : clear)
   p[1][0] >= (p[0] == "xiao_usb" ? wall - xiao_pocket - (usb_out - xiao_out) + 0.1 : p[0] == "xiao" ? wall - xiao_pocket + 0.1 : wall + c) && p[2][0] <= W - wall - c
   && p[1][2] >= wall && p[2][2] <= H - wall
@@ -235,8 +243,8 @@ slides = [for (p = parts()) if (p[3] == "slide") p];
 on_board = [["xiao_carrier", "xiao"], ["xiao_carrier", "xiao_plugs"], ["xiao", "xiao_plugs"], ["xiao", "xiao_usb"],
   ["xiao", "xiao_parts"], ["xiao_parts", "xiao_usb"], ["xiao_parts", "xiao_plugs"],
   ["xiao_wires", "xiao_carrier"], ["xiao_pins", "xiao_carrier"], ["xiao_pins", "xiao"], ["xiao_pins", "xiao_plugs"], ["xiao_pins", "xiao_parts"],
-  ["xiao_carrier", "xiao_usb"], ["button_board", "button_plug"], ["bottom_carrier", "sensor_stack"],
-  ["bottom_carrier", "bme280"], ["bottom_carrier", "bottom_plug"], ["sensor_stack", "bme280"]];
+  ["xiao_carrier", "xiao_usb"], ["button_board", "button_plug"], ["bottom_carrier", "scd41"],
+  ["bottom_carrier", "bme_header"], ["bme_header", "bme280"], ["bme280", "bme_foam"], ["bottom_carrier", "bottom_plug"]];
 function paired(m, n) = len([for (o = on_board) if ((o[0] == m && o[1] == n) || (o[0] == n && o[1] == m)) 1]) > 0;
 // Hood parts built to touch a tray or board part as the hood comes down.
 contacts = [["xc_holder", "xiao_carrier"], ["xiao_carrier", "xc_floor_groove"], ["xiao_carrier", "xc_rstop"], ["xiao_wires", "xc_rstop"], ["xiao_wires", "batt_pocket_front"], ["batt_fin", "battery"], ["usb_sleeve", "xiao_usb"], ["usb_tab", "xiao_carrier"], ["usb_tab", "xiao"], ["usb_tab", "xiao_pins"], ["usb_tab", "xiao_wires"],
@@ -276,12 +284,14 @@ assert(batt_at[1] - batt_wall - (xc_y + carrier_t) >= solder - 0.001, "no room f
 
 // Only the bottom carrier and its stack in the sensor room.
 sr_box = [0, [dw[1] + skin, sr_front + skin, wall], [W - wall, D - wall, sr_roof]];
-for (p = boards) if (!has(["bottom_carrier", "sensor_stack", "bme280", "bottom_plug"], p[0]))
+for (p = boards) if (!has(["bottom_carrier", "scd41", "bme_header", "bme280", "bme_foam", "bottom_plug"], p[0]))
   assert(!overlap(p, sr_box, 0), str(p[0], " is in the sensor room"));
-// Heat gaps: 2 mm of air in the double wall; the air channel behind the TFT 4 mm; BME280 at the back.
+// Heat gaps: 2 mm of air in the double wall; the air channel behind the TFT 4 mm; the BME280's foam
+// hole in front of a right-wall slot.
 assert(dw[1] - (dw[0] + skin) >= 2 - 0.001, "double wall air gap under 2 mm");
 assert(sr_front - tft_back(sr_roof) >= 4 - 0.001, "air channel behind the TFT under 4 mm");
-assert(bme_y > (bc[1] + bc1[1]) / 2, "BME280 is not at the sensor room's back");
+assert(len([for (v = sr_side_slots) if (v[0] < bme_hole[1][0] && v[0] + slot_w > bme_hole[0][0] && v[1] < bme_hole[1][1] && v[2] > bme_hole[0][1]) 1]) > 0,
+  "no right-wall slot in front of the BME280's foam hole");
 // Screwdriver paths: 6 mm wide, clear of every hood part but the post itself.
 // The TFT plug runs along the same tilted axis: checked in the TFT's frame (v), not as its box.
 assert(tft_holes[1] / 2 - (7.62 + 1.27) >= 3, "a TFT post's screwdriver path runs into the TFT plug");
