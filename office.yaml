@@ -13,9 +13,11 @@ substitutions:
   # "true": D9 drives the PNP switch on the TFT's 3.3 V (LOW = on). Bench step 4
   # found no backlight pad.
   screen_pin_inverted: "true"
-  # The box air is this much warmer than the room (°C), from a soak beside two IKEA
-  # TIMMERFLOTTE sensors (AGENTS.md, "Box heat"). Both sensors subtract it.
-  box_heat: "2.7"
+  # The box air at each sensor is this much warmer than the room (°C), from a soak
+  # beside two IKEA TIMMERFLOTTE sensors (AGENTS.md, "Box heat"). The BME280 sits
+  # by the right wall's slots, so it is cooler than the SCD41 at the back.
+  bme_heat: "2.0"
+  scd_heat: "2.5"
 
 packages:
   common: !include co2/common.yaml
@@ -74,8 +76,8 @@ sensor:
     ambient_pressure_compensation_source: bme_pressure
     # ESPHome's default 4 °C (the SCD41's own heat) plus the box heat. The SCD41
     # recomputes its humidity for the lower temperature itself.
-    temperature_offset: ${4 + box_heat | float}
-    # 3.7 % high vs the two TIMMERFLOTTE, 11 steady night hours (AGENTS.md, "Box heat").
+    temperature_offset: ${4 + scd_heat | float}
+    # 3.7 % high vs the two TIMMERFLOTTE, steady night hours (AGENTS.md, "Box heat").
     humidity:
       filters:
         - offset: -3.7
@@ -87,7 +89,7 @@ sensor:
       id: bme_temperature
       name: "Temperature"
       filters:
-        - offset: -${box_heat}
+        - offset: -${bme_heat}
     # Published after the temperature, so bme_temperature is already this reading's.
     humidity:
       id: bme_humidity
@@ -95,9 +97,9 @@ sensor:
       filters:
         - lambda: |-
             const float t_room = id(bme_temperature).state;
-            return co2::room_humidity(x, t_room + ${box_heat}, t_room);
-        # 4.2 % low vs the two TIMMERFLOTTE, 11 steady night hours (AGENTS.md, "Box heat").
-        - offset: 4.2
+            return co2::room_humidity(x, t_room + ${bme_heat}, t_room);
+        # 3.9 % low vs the two TIMMERFLOTTE, steady night hours (AGENTS.md, "Box heat").
+        - offset: 3.9
     pressure:
       id: bme_pressure
       name: "Pressure"
