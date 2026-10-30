@@ -4,3 +4,7 @@ build/
 .esphome/
 .pio/
 .DS_Store
+# Superpowers scratch: brainstorm pages, handoff notes, plan logs (plans and specs live in docs/superpowers/)
+.superpowers/
+# ESPHome writes this when it compiles in bench/; the lines above already cover it
+bench/.gitignore
