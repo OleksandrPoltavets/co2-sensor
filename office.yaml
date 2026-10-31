@@ -15,9 +15,10 @@ substitutions:
   screen_pin_inverted: "true"
   # The box air at each sensor is this much warmer than the room (°C), from a soak
   # beside two IKEA TIMMERFLOTTE sensors (AGENTS.md, "Box heat"). The BME280 sits
-  # by the right wall's slots, so it is cooler than the SCD41 at the back.
-  bme_heat: "2.0"
-  scd_heat: "2.5"
+  # by the right wall's slots, so it is cooler than the SCD41 at the back. Half way
+  # between the still night and the day, when moving air cools the box more.
+  bme_heat: "1.85"
+  scd_heat: "2.3"
 
 packages:
   common: !include co2/common.yaml
