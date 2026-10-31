@@ -152,6 +152,17 @@ static void test_brightness_steps() {
   CHECK(co2::next_brightness(NAN) == 100);
 }
 
+static void test_wake() {
+  // Dimmed: the first left press wakes the screen; awake or at full, it steps the pages.
+  CHECK(co2::press_wakes(10, false));
+  CHECK(co2::press_wakes(70, false));
+  CHECK(!co2::press_wakes(10, true));
+  CHECK(!co2::press_wakes(100, false));
+  CHECK(co2::shown_brightness(10, true) == 100);
+  CHECK(co2::shown_brightness(10, false) == 10);
+  CHECK(co2::shown_brightness(70, false) == 70);
+}
+
 static void test_history() {
   co2::History<3> h;
   CHECK(h.count() == 0);
@@ -189,6 +200,7 @@ int main() {
   test_wifi_bars();
   test_pages();
   test_brightness_steps();
+  test_wake();
   test_history();
   test_room_humidity();
   if (failures == 0) std::printf("all passed\n");

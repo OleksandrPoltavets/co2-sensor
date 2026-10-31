@@ -64,6 +64,11 @@ globals:
   - id: snooze_pulse
     type: bool
     initial_value: "false"
+  # True from a left press that woke a dimmed screen until the page timer ends: the
+  # screen shows full brightness (co2::shown_brightness).
+  - id: awake
+    type: bool
+    initial_value: "false"
 
 debug:
   update_interval: 30s
@@ -222,12 +227,14 @@ binary_sensor:
           condition:
             switch.is_on: screen_power
           then:
-            - lambda: id(page) = co2::next_page(id(page));
+            - lambda: |-
+                if (co2::press_wakes(id(screen_brightness).state, id(awake))) id(awake) = true;
+                else id(page) = co2::next_page(id(page));
             - component.update: tft
             - script.execute: page_return
 
-  # Right button: a short press is the snooze; a hold of 1 s steps the screen brightness
-  # (script brightness_hold) and is not a snooze.
+  # Right button: a short press steps the screen brightness (co2::next_brightness); a
+  # hold of 1 s is the snooze (script snooze_hold) and is not a step.
   - platform: template
     id: right_button
     internal: true
@@ -238,19 +245,26 @@ binary_sensor:
       # a shorter release is not a release.
       - delayed_off: 400ms
     on_press:
-      - script.execute: brightness_hold
+      - script.execute: snooze_hold
     on_release:
-      - script.stop: brightness_hold
+      - script.stop: snooze_hold
     on_click:
       min_length: 50ms
       max_length: 999ms
       then:
-        - lambda: id(snooze_pulse) = true;
-        - delay: 200ms
-        - lambda: id(snooze_pulse) = false;
+        # On the cell the screen has no power: no step. A step also ends a wake, so
+        # the new level shows at once.
+        - if:
+            condition:
+              switch.is_on: screen_power
+            then:
+              - lambda: id(awake) = false;
+              - number.set:
+                  id: screen_brightness
+                  value: !lambda return co2::next_brightness(id(screen_brightness).state);
 
   # HA starts or cancels the one-hour snooze on this (package automation
-  # "CO2: office snooze button"). Works on the cell too. On for 200 ms after a short press.
+  # "CO2: office snooze button"). Works on the cell too. On for 200 ms after a 1 s hold.
   - platform: template
     id: snooze_button
     name: "Snooze button"
@@ -291,26 +305,29 @@ binary_sensor:
                   - lambda: App.safe_reboot();
 
 script:
-  # Right button held for 1 s: the next brightness step (co2::next_brightness). On the
-  # cell the screen has no power: no step.
-  - id: brightness_hold
+  # Right button held for 1 s: the snooze. The pulse is its own script, so a release
+  # during the 200 ms (on_release stops this one) cannot leave it on.
+  - id: snooze_hold
     mode: restart
     then:
       - delay: 1s
-      - if:
-          condition:
-            switch.is_on: screen_power
-          then:
-            - number.set:
-                id: screen_brightness
-                value: !lambda return co2::next_brightness(id(screen_brightness).state);
+      - script.execute: snooze_press
 
-  # Back to page 1 one minute after the last press.
+  - id: snooze_press
+    mode: single
+    then:
+      - lambda: id(snooze_pulse) = true;
+      - delay: 200ms
+      - lambda: id(snooze_pulse) = false;
+
+  # Back to page 1, and from a wake to the set brightness, one minute after the last press.
   - id: page_return
     mode: restart
     then:
       - delay: 60s
-      - lambda: id(page) = 0;
+      - lambda: |-
+          id(page) = 0;
+          id(awake) = false;
       - if:
           condition:
             switch.is_on: screen_power
@@ -467,7 +484,8 @@ display:
     buffer_size: 25%
     update_interval: 5s
     lambda: |-
-      const uint8_t dim = static_cast<uint8_t>(id(screen_brightness).state * 2.55f + 0.5f);
+      const float pct = co2::shown_brightness(id(screen_brightness).state, id(awake));
+      const uint8_t dim = static_cast<uint8_t>(pct * 2.55f + 0.5f);
       const Color white = Color(255, 255, 255) * dim;
       const Color grey = Color(150, 150, 150) * dim;
       it.fill(Color::BLACK);

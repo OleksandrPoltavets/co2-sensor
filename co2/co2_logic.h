@@ -131,7 +131,7 @@ inline int wifi_bars(float dbm) {
 constexpr int PAGE_COUNT = 3;
 inline int next_page(int page) { return (page + 1) % PAGE_COUNT; }
 
-// Office screen brightness (%) for a hold on the right button: 100, 70, 40, 10, then 100
+// Office screen brightness (%) for a short press on the right button: 100, 70, 40, 10, then 100
 // again. A value set in HA between two steps goes to the next step down.
 inline float next_brightness(float pct) {
   if (std::isnan(pct) || pct <= 10.0f) return 100.0f;
@@ -139,6 +139,11 @@ inline float next_brightness(float pct) {
   if (pct <= 70.0f) return 40.0f;
   return 70.0f;
 }
+
+// A left press on a dimmed screen only wakes it: full brightness until the page timer
+// ends. Awake, or already at full, a press steps the pages.
+inline bool press_wakes(float pct, bool awake) { return !awake && pct < 100.0f; }
+inline float shown_brightness(float pct, bool awake) { return awake ? 100.0f : pct; }
 
 // Relative humidity measured in the warm box, given for the cooler room air: the same
 // water, at the room temperature (Magnus saturation pressure), capped at 100 %.
