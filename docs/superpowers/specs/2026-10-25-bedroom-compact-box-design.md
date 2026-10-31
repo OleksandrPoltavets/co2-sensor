@@ -1,236 +1,299 @@
 # Bedroom box, compact — design
 
-Written 2026-10-25 from a brainstorm with the user. A new enclosure and the first firmware for
-the bedroom CO2 node, built like the compact office box. The bedroom node does not exist yet:
-no board is soldered, there is no `bedroom.yaml`, and the old cube (`enclosure/bedroom.scad`,
-40 × 40 × 64) was never printed.
+Written 2026-10-25 from a brainstorm with the user. **Revised 2026-10-31** with the lessons from
+the office box, decided with the user in a second brainstorm: the box is now **stacked and thin**
+(sensor room under the warm part), the buttons get their own pins, and the firmware carries over
+the office box's heat corrections. Where the 2026-10-25 version said something else, this page
+wins.
+
+The bedroom node does not exist yet: no board is soldered, and the old cube
+(`enclosure/bedroom.scad`, 40 × 40 × 64) was never printed. Done so far on branch
+`bedroom-compact`: the SKÅDIS hook and rail test pieces (`enclosure/bedroom-compact.scad`) and a
+first `bedroom.yaml`. Both stay and get changed to this page.
 
 Parent spec: `docs/superpowers/specs/2026-10-08-co2-sensors-design.md`. Office compact spec:
 `docs/superpowers/specs/2026-10-24-office-compact-box-design.md`. Everything in those two still
-holds for the bedroom unless this page says otherwise. Where this page says "as the office box",
-it means the compact office box, `enclosure/office-compact.scad`, as printed on the FINAL plate
-(hood 1025g, tray 1025e, roof 1025b, cap 1025b).
+holds for the bedroom unless this page says otherwise; above all "Sensirion's rules", "Screws",
+"Walls held" and "Fixes carried over from the first print". "As the office box" means
+`enclosure/office-compact.scad` and `office.yaml` as they are on `main` on 2026-10-31.
 
 ## Why
 
-The user wants the bedroom box built the way the office box ended up: a hood over a tray, the
-XIAO on a standing carrier, the sensors in their own sealed room. The parent spec's bedroom node
-had only an SCD41 and the OLED. The user adds a BME280 and two buttons, so the bedroom gets the
-same sensors and the same controls as the office, with a smaller screen and no battery.
+The user wants the bedroom box built the way the office box ended up: hood and tray, the XIAO on
+a standing carrier, the sensors in their own sealed room. The user adds a BME280 and two buttons,
+so the bedroom gets the same sensors and controls as the office, with a smaller screen and no
+battery.
+
+The office box taught three things (user, 2026-10-31):
+
+1. **The first office box was tall and clumsy.** The bedroom box must be compact.
+2. **Nobody planned the sensor positions for accuracy.** The office box reads about 2 °C warm from
+   its own heat. A fixed offset corrects it, but the error moves with the air: in the day,
+   moving air cools the box more than at night, so one offset could not fit both (AGENTS.md
+   "Box heat"). The office needed a day/night split and four nights of soak data. Less heat at
+   the sensors means a smaller error that moves less.
+3. The office BME280 read better after it was rebuilt **upright, facing a wall slot**, on foam,
+   instead of lying on the carrier.
+
+**Priority (user): accuracy first, then as small as possible.**
+
+## Where it lives
+
+- On an IKEA SKÅDIS board on the wall **above the bedroom table**. A **window on the left**, a
+  **wall with a radiator on the right** (user, 2026-10-31).
+- **Universal (user):** it also stands on the table. Moving it takes no tool.
+- So the radiator side (right) and the window side (left) get **no vents into the sensor room**:
+  warm air from the radiator rises along the wall, and the window gives cold drafts.
 
 ## Parts
 
 - XIAO ESP32-C6, USB-C power only. **No battery, no battery or USB divider, no screen
   transistor.**
-- SCD41 (the second one) and a BME280 (the spare bought for the bedroom, parent spec "Parts to
-  buy").
+- SCD41 (the second one) and a BME280 (the spare bought for the bedroom).
 - The white 0.96" SSD1306 OLED (`GME12864`, 128 × 64, I²C `0x3C`), on its 4 pins.
-- A button board as the office one: two tactile switches and two equal resistors (10–100 kΩ,
-  measured on the `LCR-T10H`) on D2 through a resistor ladder.
+- A button board with two tactile switches, **no resistors**: each switch goes from its own XIAO
+  pin to GND (see "Firmware").
 - I²C addresses do not clash: OLED `0x3C`, SCD41 `0x62`, BME280 `0x76` (SDO to GND).
 
 ## Goals
 
-- The same build as the office box: hood over a tray, standing XIAO carrier, sealed sensor room
-  that follows Sensirion's rules (office compact spec, "Sensirion's rules").
-- **Two places, one box:** it stands on the bedroom table, or hangs on an IKEA SKÅDIS pegboard
-  on the wall above the table. Moving it takes no tool.
-- **Straight front (0°)** with the OLED (user's choice). An OLED reads from about 160°, so
-  no lean is needed on the table or on the wall.
-- Buttons A and B on the top, as the office box.
-- Smaller than the office box: no battery and a smaller screen.
-- Prints without supports, PLA, white matte. Every screw reachable with a straight
-  screwdriver. No wall that flaps.
+- **Stacked:** the sensor room is the bottom of the box; the warm part (XIAO, OLED) sits above
+  it. Sensirion's first rule: the sensor goes in the device's lowest, coldest part. Heat rises
+  away from the sensors.
+- **Thin:** about 44 wide × 30 deep × 62 tall (estimate; the measured parts set the real size).
+  Less air inside, and on the wall it stands out only about 30 mm.
+- **Two places, one box:** hangs on the SKÅDIS plate, stands on the table.
+- Straight front (0°) with the OLED. Buttons A and B on the top.
+- Prints without supports, PLA, white matte. Every screw reachable with a straight screwdriver.
+  No wall that flaps.
 
 ## Non-goals
 
-- **No alert and no snooze for the bedroom in this work** (user: "no alert so far for the
-  bedroom, we'll adjust later"). Button B does not snooze.
+- **No alert and no snooze on the device** (user, 2026-10-25). The HA phone alerts work (see
+  "Home Assistant").
 - No change to the office box files, the office firmware or their STLs. `common.scad` and
   `co2/co2_logic.h` change only if every office STL renders byte for byte the same and the
-  office firmware still builds with the same behaviour.
-- No change to the HA package in this work (see "Home Assistant").
-- No new dashboard.
+  office firmware still builds with the same behaviour; `co2_logic.h` gets additions only.
+- No change to `configs/packages/co2_sensors.yaml`. No new dashboard.
+- No screen brightness setting (the office has one for its TFT; the OLED is only on or off).
 
 ## Anti-goals (a failure even if it works)
 
-- The BME280 or the SCD41 reads warm because heat reaches the sensor room.
-- The box tips over or slides off the SKÅDIS plate when you press a button.
-- A hook that snaps off the plate.
+- The BME280 or the SCD41 reads warm because heat from the XIAO or the OLED reaches the sensor
+  room.
+- The sensors read the radiator's or the window's air instead of the room's.
+- The box tips over on the table: when A or B is pressed, or when the USB cable pulls on it.
+- The box lifts or slides off the SKÅDIS plate when A or B is pressed. A hook that snaps.
 - A cable that pushes the box away from the pegboard, or a box that cannot stand flat on the
   table.
 - A screw that cannot be put in or taken out with the box assembled to that step.
 
-## Layout
+## Layout (decided with the user: option "stacked and thin")
 
-The front faces the user. X runs to the user's right, Y to the back, Z up, as in
-`common.scad`. Seen from above (the office layout without the battery, decided with the user):
+The front faces the user. X runs to the user's right, Y to the back, Z up, as in `common.scad`.
+Side view, the wall on the right:
 
 ```
-          FRONT (straight, OLED)
-  ┌───────────────────────────┐
-  │   OLED                    │
-  │ ┃plug        A B          │
-  │ ┃         ┊ air channel   │
-  │           ┊┌────────────┐ │
-  │  XIAO     ┊│ sensor room│ │   right wall: vents
-  │  standing ┊│ SCD41,     │ │
-  │  (faces   ┊│ BME280     │ │
-  │  forward) ┊└────────────┘ │
-  └───────────────────────────┘
-  USB-C out the left wall     BACK: rail for the SKÅDIS plate
+        A  B
+     ┌────────┐ ← warm air out: top vents
+     │OLED    │
+     │  XIAO  │   warm part
+     ├┄┄┄┄┄┄┄┄┤ ← thermal break (no shared wall)
+     │SCD41   │
+air →│upright │   sensor room, sealed from the warm part
+     │BME280  │
+     └─┬────┬─┘
+       feet  ↑ air in from below            back: rail for the SKÅDIS plate
 ```
 
-- **USB-C out the left wall**, as the office box (user's choice). On SKÅDIS the back is against
-  the plate; on the table the floor is on the table. So the cable cannot go out the back or the
-  floor. The office USB-C hole, ∩-shaped sleeve and stops carry over (the XIAO and the cable
-  plug are the same parts).
-- **Left room (warm):** the XIAO carrier stands on its edge, parallel to the front, the XIAO and
-  the header plugs facing forward, cut edge (USB-C) against the left wall, as the office box.
-  No battery behind it, so the box is less deep.
-- **Sensor room (cool):** at the back right, on the floor, sealed from the rest, own roof, double
-  wall to the left room, small dead volume, BME280 in the coolest corner. As the office box.
-- **Vents (my call, see "Calls"):** the sensor room's vents go in **the right wall**, and in
-  the floor only if the feet keep the floor clear of the table. The back wall gets no vents: on
-  SKÅDIS it faces the plate. Warm air out through top vents over the left room, as the office.
-- **Front:** straight, the OLED behind a window, on posts. The parent spec's OLED sizes in
-  `enclosure/bedroom.scad` are **estimates** ("Replace the estimates before printing"): the
-  OLED board, its visible area, its 4 holes and its header must be measured before the model is
-  final.
-- **Buttons A and B** on the top, the office cap design (flat on the stem, 0.15 play). The
-  button board hangs under the top; its plug must stay out of the sensor room, as the office.
-- **Opening:** from below, as the office box: the hood lifts off the tray.
+- **Sensor room (bottom):** the full width and depth of the box under the warm part. Sealed from
+  the warm part, small dead volume. **Vents in the front face and in the floor only.** No vents
+  in the left, right or back walls.
+- **Sensors upright, facing the front slots** (as the office BME280 now faces its wall slots):
+  the SCD41 stands with its sensor toward the front vents; the BME280 too, in the coolest,
+  lowest spot. Each sensor sits right behind its own slots, so room air reaches it before box
+  air does. How they stand (an upright carrier, a 90° header, foam) is the builder's, by the
+  measured parts.
+- **Thermal break between the two parts:** the warm part's floor and the sensor room's roof are
+  separate, with air between them, joined only where the structure needs it. No board, bar or
+  screw block runs from the warm part into the sensor room (Sensirion: no stiff part that
+  carries heat). The sensor cable passes through one small sealed notch, as the office
+  double-wall notch.
+- **Warm part (top):** the OLED behind a window in the straight front, on posts. The XIAO
+  carrier stands behind it, parallel to the front, XIAO and header plugs facing forward.
+  **Warm air out through top vents.**
+- **USB-C out the left wall** of the warm part, as the office box (the XIAO and the cable plug
+  are the same parts: the office USB-C hole, ∩-shaped sleeve and stops carry over). The cable
+  hangs down on the window side.
+- **Buttons A and B on the top**, the office cap design (flat on the stem, 0.15 play). The
+  button board hangs under the top.
+- **Feet** keep the floor vents clear of the table.
+- **Standing firm on the table:** a thin, light box with a cable on its side can tip. The
+  builder adds what it needs and checks it (see "Done means"). Allowed: feet or a foot that
+  widen the footprint, counted in the size limits below. Not allowed (my call): metal weights
+  (thermal mass slows the sensor room's response) and a separate stand (one more part to
+  carry). If that is not enough, stop and ask the user.
+- **Opening:** the builder's, as long as every screw stays reachable and the sensor room stays
+  sealed when closed.
 
-## SKÅDIS plate (decided with the user)
+**Size targets:** about 44 × 30 × 62. Stop and ask the user if the layout needs W > 50, D > 35 or
+H > 68 (feet, foot and rail included).
 
-- A **separate plate** with two hooks. It prints flat on the bed, so the print layers run along
-  each hook and it does not snap. (Hooks printed on the box's vertical back wall would have
-  layers across their necks.)
-- The box **slides down onto the plate** on a rail, and lifts off for the table. The box back
-  has the rail's other half and nothing that sticks out, so the box stands flat on the table.
-- SKÅDIS facts (maker measurements, not IKEA's): slots 5 × 15 mm (real boards about 5.2 ×
-  15.2), 40 mm apart centre to centre in a row, rows staggered by 20 mm. Board about 5 mm
-  thick: white and black boards 5.23, wood boards 4.82. **The hooks go in two slots of the same
-  row, 40 mm apart**, and hook down behind the board. They must fit both board thicknesses.
-- The plate holds the box so it does not lift off when button A or B is pressed (pressing
-  pushes down, so the rail and the hooks take it).
+## SKÅDIS plate (decided with the user, 2026-10-25; unchanged)
 
-## Boards (all new, copied from the office)
+- A **separate plate** with two hooks. The box **slides down onto the plate** on a dovetail rail
+  and lifts off for the table. The box back has the rail's other half and nothing that sticks
+  out, so the box stands flat on the table.
+- SKÅDIS: slots 5 × 15 (real about 5.2 × 15.2), 40 apart in a row, rows staggered 20; board 4.82
+  (wood) to 5.23 (white, black). **The hooks go in two slots of the same row, 40 mm apart.**
+- The test pieces in `enclosure/bedroom-compact.scad` (hook, rail) are not printed yet
+  (2026-10-31). The box's back wall and the plate wait for that test; the rest of the model
+  does not. The rail grows with the box: `rail_len >= 0.6 * H`, about 37 mm at H 62.
 
-- **Standing XIAO carrier:** the XIAO sockets and the header rows for I²C (to the sensor
-  carrier and the OLED) and for the button board. Nothing else. The user cuts it from the proto
-  PCB set; the model takes its measured size.
-- **Sensor carrier** in the sealed room: SCD41 and BME280 side by side, as the office bottom
-  carrier (photo 19 layout, BME280 at the back).
-- **Button board:** as the office one.
+## Boards
+
+- **Standing XIAO carrier:** the XIAO sockets and the header rows for I²C (to the sensor carrier
+  and the OLED) and for the button board (A, B, GND). Cut from the proto PCB set; the model
+  takes its measured size.
+- **Sensor carrier:** SCD41 and BME280, both upright and facing the front (see "Layout"). The
+  builder picks its shape with the user's measurements.
+- **Button board:** two switches, three wires (A, B, GND).
 - **OLED:** on its 4 pins (VCC, GND, SCL, SDA), a cable to the XIAO carrier's I²C header.
-- Each cable as the office: bare wire of a set length; the model's cable checks use the length
-  the builder sets.
+- Each cable a bare wire of a set length; the model's cable checks use those lengths.
 
-## Firmware: new `bedroom.yaml`
+## Firmware: `bedroom.yaml`
 
-`common.yaml` (`co2/common.yaml`) + BME280 + SSD1306 + buttons, as `office.yaml` does it. The
-existing secret `co2_bedroom_api_key` is already in `secrets.yaml`. Name `co2-bedroom`,
-friendly name `CO2 bedroom`.
+`co2/common.yaml` + BME280 + SSD1306 + buttons, as `office.yaml`. Secret `co2_bedroom_api_key`
+(in `secrets.yaml`). Name `co2-bedroom`, friendly name `CO2 bedroom`.
 
-- **Wi-Fi power save off** (`power_save_mode: none`), as `office.yaml`: the button ADC is read
-  every 50 ms, and with power save on the Wi-Fi driver's temperature read on the shared SAR ADC
-  hung the office chip (2026-10-21 backtrace in `office.yaml`).
-- **SCD41 pressure compensation from the BME280's pressure**, as the office. The parent spec's
-  `altitude_m` substitution is no longer needed.
-- **Entities:** SCD41 CO2 / temperature / humidity; BME280 temperature / humidity / pressure;
-  Wi-Fi signal; the `Screen` switch; the common Calibrate CO2, Restart and limit settings.
-- **Buttons:** the office ladder and `co2::button_for` on D2, read every 50 ms, a press counts
-  after 100 ms.
-  - **A (left):** the next page; the 1-minute return timer restarts. With the screen off, the
-    press is ignored (as the office ignores it on the cell).
-  - **B (right), short press:** the screen on or off (user's choice). B flips the same `Screen`
-    switch that HA sees, so the HA state stays right.
-- **Screen off has no hardware switch** (decided with the user): the OLED has no backlight, and
-  the SSD1306 "display off" command darkens all pixels and drops the panel's current to almost
-  nothing. The OLED stays on 3V3 all the time. The `Screen` switch sends display off / on over
-  I²C.
-- **Pages (128 × 64, one colour), approved by the user:**
-  1. CO2 as large as fits, with the level word GOOD / FAIR / BAD (`co2::level_for`, the shared
-     limits); temperature and humidity small.
-  2. BME280 values large: temperature, humidity, pressure.
-  3. CO2 over the last 6 hours as a line, with the 6-hour minimum and maximum, as the office
-     graph page (history in RAM, empty after a restart).
-  - After 1 minute with no press the screen goes back to page 1, as the office.
+**Less heat (new, 2026-10-31):**
 
-## Home Assistant
+- **Buttons on two digital pins**, internal pull-ups, each switch to GND: no ADC, no resistor
+  ladder. A press counts after 100 ms; B also gets the office's 400 ms release delay
+  (`delayed_off`, office B bounced).
+- **Wi-Fi power save on** (ESPHome's default). The office keeps it off only because its
+  buttons and battery use the ADC, and the Wi-Fi driver's temperature read on the same ADC hung
+  the chip (`office.yaml`, 2026-10-21). With no ADC sensor on the bedroom node that cause is
+  gone, and the radio sleeping makes less heat. If the node still hangs or drops off Wi-Fi,
+  turn it off and note why.
+- **SCD41 low-power mode** (`measurement_mode: low_power_periodic`, one reading every 30 s,
+  `update_interval: 30s` through `!extend scd41`): less self-heating. CO2 in a bedroom changes
+  slowly.
+- **SCD41 pressure compensation from the BME280's pressure**, as the office.
 
-- No change to `configs/packages/co2_sensors.yaml` in this work.
-- **The bedroom phone alerts go live on the first flash** (user's choice, 2026-10-25): `CO2:
-  bedroom high` and `CO2: bedroom OK` already exist (fixed 1200 / 800 ppm, 10 / 5 min, passive
-  from 23:00 to 07:00) and start working as soon as `sensor.co2_bedroom_co2` exists. "No alert"
-  in the non-goals means nothing on the device: no buzzer, no snooze, no alert mark on the
-  screen.
-- `CO2: bedroom screen night` (off 22:00, on 07:00) keeps working on `switch.co2_bedroom_screen`.
-  B gives manual control between those times.
-- Check after the first flash: HA may put the area in front of the entity ids, as it did for the
-  office (`number.office_2_co2_office_*`). The automations need `switch.co2_bedroom_screen`
-  and `sensor.co2_bedroom_co2`; if HA names them differently, rename the entities in HA, not
-  the automations (my call).
+**Heat corrections, as the office box (`office.yaml` lines with `bme_heat`, `scd_heat`):**
+
+- Substitutions `bme_heat` and `scd_heat`, both `"0"` until the soak.
+- The BME280 temperature minus `bme_heat`; its humidity recomputed for the room temperature with
+  `co2::room_humidity`; then a fixed humidity offset (`0` until the soak).
+- The SCD41 `temperature_offset` = 4 °C (ESPHome's default) + `scd_heat`; its humidity a fixed
+  offset (`0` until the soak). Note: the 4 °C is for periodic mode; low-power mode heats less,
+  and the soak finds the real value either way.
+- **The soak** (after assembly, user and builder): at least two nights and one day on the SKÅDIS
+  plate with the two TIMMERFLOTTE beside it, out of the sun. Set the four values so that night
+  and day errors are equal and opposite, as AGENTS.md "Box heat" did for the office. Record it
+  there in a bedroom row.
+- **One more try if it misses (user, 2026-10-31):** if the raw box heat is not clearly lower
+  than the office's (BME280 about 1.85 °C, SCD41 about 2.3 °C), or the ±0.2 °C target is missed
+  after the offsets, the builder changes the sensor room, vents or thermal break once, the user
+  prints it again, and the soak runs again. After that second try, keep the best offsets and
+  record the numbers.
+
+**Screen and buttons:**
+
+- **Screen off without a hardware switch:** the SSD1306 display-off command (no backlight; the
+  panel draws almost nothing). The `Screen` template switch sends off / on over I²C.
+- **Start screen at once** (as `office.yaml` `on_boot`): draw it right after the display's setup,
+  until the first CO2 reading, 30 s at most. Without it, the OLED shows its RAM noise.
+- **A (left):** the next page; the 1-minute return timer restarts. With the screen off, A does
+  nothing.
+- **B (right), short press:** the screen on or off. B flips the same `Screen` switch HA sees.
+- After 1 minute with no press the screen goes back to page 1.
+
+**Pages (128 × 64, one colour), approved by the user 2026-10-31:**
+
+1. CO2 as large as fits, with GOOD / FAIR / BAD (`co2::level_for`, the shared limits); the
+   temperature larger than the first version, humidity small (as the office main page now).
+2. Temperature, humidity and pressure, large.
+3. CO2 over the last 6 hours, with the 6-hour minimum and maximum (`bedroom_history()`).
+4. **New:** temperature over the last 6 hours, as the office "Climate graph" page. Its own
+   history in `co2_logic.h` (the office's `temperature_history()` is the office's).
+
+**The bedroom needs its own page count.** `co2::PAGE_COUNT` is 5 for the office since 306480b, so
+the current `bedroom.yaml` (`co2::next_page`) would cycle 5 pages. Add a page step for the bedroom
+(additions only, with a test), or count pages in the YAML.
+
+**Entities:** SCD41 CO2 / temperature / humidity; BME280 temperature / humidity / pressure;
+Wi-Fi signal; the `Screen` switch; the common Calibrate CO2, Restart and limit settings.
+
+## Home Assistant (unchanged)
+
+- No change to `configs/packages/co2_sensors.yaml`. `CO2: bedroom high` / `OK` (1200 / 800 ppm,
+  passive 23:00–07:00) start working when `sensor.co2_bedroom_co2` exists.
+- `CO2: bedroom screen night` (off 22:00, on 07:00) uses `switch.co2_bedroom_screen`.
+- After the first flash: if HA puts the area in front of the ids, rename the entities in HA,
+  not the automations.
 
 ## Calls made in writing (not asked of the user; change them if wrong)
 
-- **A new file, `enclosure/bedroom-compact.scad`.** The old `bedroom.scad` stays (never
-  printed, but its STLs stay reproducible).
-- **Sensor room vents in the right wall** (floor vents only if the feet keep a clear gap): the
-  back faces the SKÅDIS plate, the floor faces the table.
-- **Button A is ignored while the screen is off.** Only B turns it back on.
-- **After B turns the screen on at night, it stays on** until B, HA or the 07:00/22:00
-  automation turns it off. No auto-off timer.
-- **The screen comes on at boot** (the switch's `restore_mode: ALWAYS_ON`), so a restart never leaves you guessing whether the node is alive. The 22:00
-  automation turns it off again only at 22:00.
-- **The plate's rail type** (dovetail, T-slot or hook-over lip) is the builder's, by the print
-  checks; it must print without supports in both parts.
-- **Pages 2 and 3's exact layout and fonts** are the builder's, by a preview on the real OLED
-  (as `bench/office-screen-preview.yaml` did for the TFT).
+- Sensor vents in the front and the floor, none in the sides (from the radiator and window
+  positions the user gave).
+- Wi-Fi power save on, with the fallback above.
+- SCD41 low-power mode.
+- A new 4th page (temperature graph); the user approved the page list.
+- The anti-tip fix is the builder's, within the size limits; no metal weights, no separate
+  stand.
+- The soak is at least two nights and one day (the office needed four nights).
+- Button A does nothing while the screen is off. After B turns the screen on at night it stays
+  on until B, HA or the 07:00 / 22:00 automation. The screen comes on at boot
+  (`restore_mode: ALWAYS_ON`).
+- The rail is a dovetail (already in the test pieces).
 
-## Order of work (decided with the user)
+## Order of work
 
-1. **The user measures first.** The user cuts the standing XIAO carrier and the sensor carrier
-   from the proto PCB set, and measures them, the OLED (board, visible area, its 4 holes, the
-   header's position and height) and the BME280 module. The model is built on these numbers,
-   not on placeholders.
-2. While the user measures, the SKÅDIS test pieces (one hook, the rail) can be designed and
-   printed: they do not depend on the boards.
-3. Then the box model, the firmware, the 3D view, the test pieces for the box, the print.
+1. **The user measures** (sheet in the plan, Task 1, updated for the upright sensors and the
+   three-wire button board) and prints the hook and rail test pieces.
+2. Firmware changes to `bedroom.yaml` can start now; the bench test needs the parts on a
+   breadboard.
+3. Then the box model, 3D view, box test pieces, print, fit, soak.
 
 ## Left to the builder
 
-- All positions and sizes, held by `assert`s as `office-compact.scad` does. The box's final size
+- All positions and sizes, held by `assert`s as `office-compact.scad` does. The box's real size
   comes from the parts and the checks.
-- The standing carrier's holder, the sensor room walls, the stop ribs ("Walls held" in the
-  office compact spec), the vent slot lists, the screw blocks.
-- The SKÅDIS plate's hook shape, its rail, and how far the plate sits under the box.
-- What to share with the office files (`common.scad`, `co2_logic.h`) and what to copy.
+- How the sensors stand, the thermal break's shape, the notch, the vent slot lists, the
+  stop ribs, the screw blocks, the opening, the anti-tip fix.
+- Which XIAO pins the buttons use (not the I²C pins, not a strapping pin).
+- What to share with the office files and what to copy.
 
 ## Done means
 
-1. `enclosure/bedroom-compact.scad` renders the hood, the tray, the cap(s) and the SKÅDIS plate
-   with no failed `assert` and no warning; `python3 enclosure/check-stl.py` gives 0 / 0 for each.
+1. `enclosure/bedroom-compact.scad` renders every printed part (hood/tray or as the builder
+   splits it, caps, SKÅDIS plate) with no failed `assert` and no warning;
+   `python3 enclosure/check-stl.py` gives 0 / 0 for each.
 2. Every office and old bedroom STL is byte for byte the same as before.
 3. The office compact box's `assert` set, applied to this box: boards in their rooms with play,
-   the sensor room's seals and air gaps, the hood coming down past every tray part, every cable
-   path, every screwdriver path, the walls held, the cap flat, the USB-C hole and sleeve.
-4. New `assert`s: the hooks 40 mm apart and sized for 5 × 15 slots on a 4.82–5.23 board; nothing
-   on the box back sticks out past the rail; no vent in the back wall; the floor stands flat
-   (feet lowest).
-5. `bedroom.yaml` builds (`esphome config bedroom.yaml`, `esphome compile bedroom.yaml`); the
-   office still builds; `test/co2_logic_test.cpp` passes, with tests for any logic added to
-   `co2_logic.h`.
-6. A 3D view the user can turn, the hood able to hide, the plate shown on and off, published
+   the sensor room sealed, every cable path, every screwdriver path, the walls held, the caps
+   flat, the USB-C hole and sleeve, the parts able to go together in their order.
+4. New `assert`s: the sensor room is below every warm part (XIAO, its carrier, the OLED); no
+   board or structure part crosses the thermal break except the sealed notch; each sensor's
+   face has a front slot in front of it; no vent in the left, right or back walls; the hooks 40
+   mm apart and sized for 5 × 15 slots on a 4.82–5.23 board; nothing on the back sticks out
+   past the rail; the feet are lowest; `rail_len >= 0.6 * H`; the box's centre of mass (parts
+   at estimated weights) stays inside the footprint with margin.
+5. `bedroom.yaml` builds (`esphome config`, `esphome compile`); the office still builds;
+   `test/co2_logic_test.cpp` passes with tests for every addition to `co2_logic.h`.
+6. A 3D view the user can turn, the shell able to hide, the plate shown on and off, published
    as an artifact. The build page's BEDROOM section updated to the new boards and box.
-7. Test pieces first: a short SKÅDIS plate piece with one hook (fits the real board, holds), and
-   the rail piece (the box half slides on and lifts off without force).
+7. Test pieces first: the SKÅDIS hook (fits, holds) and the rail (slides on, lifts off).
 8. After printing: the fit test (every screw in with a straight driver; no wall moves; caps do
-   not turn; USB-C tight; the box hangs straight on SKÅDIS and does not lift when A or B is
-   pressed; the box stands flat on the table); then Sensirion's sanity check: 15 min, BME280 and
-   SCD41 temperature within 0.5 °C of a thermometer beside the box, screen on; CO2 noise under
-   20 ppm between readings; CO2 reacts within 60 s to a breath. Do it once on the table and once
-   on the wall.
-9. Firmware on the real node: all entities in HA; A cycles the 3 pages and returns to page 1
-   after 1 minute; B turns the screen off and on; the HA `Screen` switch and B agree.
+   not turn; USB-C tight; hangs straight on SKÅDIS and does not lift when A or B is pressed;
+   stands on the table and does not tip when A or B is pressed or when the cable hangs off the
+   table edge). Sensirion's sanity check: 15 min; CO2 noise under 20 ppm between readings; CO2
+   reacts within 60 s to a breath.
+9. **Accuracy:** after the soak and the offsets, both sensors within ±0.2 °C of the TIMMERFLOTTE
+   mean, at night and in the day, on the SKÅDIS. The raw box heat (before offsets) is recorded;
+   less than the office's (BME280 about 1.85 °C, SCD41 about 2.3 °C) is the goal.
+10. Firmware on the real node: all entities in HA; A cycles the 4 pages and returns to page 1
+    after 1 minute; B turns the screen off and on; the HA `Screen` switch and B agree; with the
+    screen off A does nothing; no hang or Wi-Fi drop in 24 h with power save on.
