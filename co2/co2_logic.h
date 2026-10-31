@@ -199,5 +199,15 @@ inline History<72> &bedroom_history() {
   static History<72> h;
   return h;
 }
+// The bedroom's temperature graph page, the same way.
+inline History<72> &bedroom_temperature_history() {
+  static History<72> h;
+  return h;
+}
+
+// The bedroom screen's pages: 0 CO2, 1 Climate, 2 CO2 graph, 3 Temperature graph. Its own
+// count, because PAGE_COUNT is the office's.
+constexpr int BEDROOM_PAGE_COUNT = 4;
+inline int next_bedroom_page(int page) { return (page + 1) % BEDROOM_PAGE_COUNT; }
 
 }  // namespace co2

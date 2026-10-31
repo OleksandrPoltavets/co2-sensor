@@ -1,12 +1,20 @@
 # Bedroom CO2 sensor: XIAO ESP32-C6 + SCD41 + BME280 + white 0.96" SSD1306 OLED
-# (GME12864) + two buttons. USB power only.
-# Button A shows the next of three pages; button B turns the screen off and on, the same
-# as the "Screen" switch in HA (spec: docs/superpowers/specs/2026-10-25-bedroom-compact-box-design.md).
+# (GME12864) + two buttons. USB power only. The box is stacked: the sensors in a room at the
+# bottom, the XIAO and the OLED above (spec: docs/superpowers/specs/2026-10-25-bedroom-compact-box-design.md).
+# Button A (D1) shows the next of four pages; button B (D2) turns the screen off and on, the
+# same as the "Screen" switch in HA. Each button is a switch from its pin to GND: no ADC.
 # The OLED has no backlight: "off" is the SSD1306's display-off command, no power switch.
 
 substitutions:
   name: co2-bedroom
   friendly_name: CO2 bedroom
+  # The box air at each sensor is this much warmer than the room (°C), and the humidity
+  # offsets (%) after that: 0 until the soak beside the two TIMMERFLOTTE (spec, "Heat
+  # corrections"; AGENTS.md, "Box heat").
+  bme_heat: "0"
+  scd_heat: "0"
+  bme_rh_offset: "0"
+  scd_rh_offset: "0"
 
 packages:
   common: !include co2/common.yaml
@@ -15,15 +23,22 @@ api:
   encryption:
     key: !secret co2_bedroom_api_key
 
-# Wi-Fi power save off, as office.yaml: with it on, the Wi-Fi driver reads the chip's
-# temperature sensor each time the radio sleeps; that sensor shares the SAR ADC with the
-# buttons (read every 50 ms), and the read could hang until the interrupt watchdog reset
-# the chip (office, 2026-10-21).
-wifi:
-  power_save_mode: none
+# Wi-Fi power save stays at ESPHome's default (on): the radio sleeps and the XIAO makes less
+# heat. The office turns it off only because the Wi-Fi driver's temperature read shares the
+# SAR ADC with its ADC sensors and hung the chip (office.yaml, 2026-10-21); this node has no
+# ADC sensor. If it hangs or drops off Wi-Fi anyway, set power save to none and note why.
+
+esphome:
+  on_boot:
+    # Right after the OLED's setup (PROCESSOR, 400): draw the start screen at once. At the
+    # office's 590 (for its TFT at DATA, 600) the OLED is not ready yet and the update does
+    # nothing until the first poll.
+    - priority: 390
+      then:
+        - component.update: oled
 
 globals:
-  # Screen page: 0 CO2, 1 BME280, 2 Graph (co2::next_page).
+  # Screen page: 0 CO2, 1 Climate, 2 CO2 graph, 3 Temperature graph (co2::next_bedroom_page).
   - id: page
     type: int
     initial_value: "0"
@@ -31,6 +46,16 @@ globals:
 sensor:
   - id: !extend scd41
     ambient_pressure_compensation_source: bme_pressure
+    # Low-power mode: one reading every 30 s on the SCD41's own clock, so it heats itself
+    # less. A 31 s poll always finds a new reading; a 30 s poll drifts into "Data not ready".
+    measurement_mode: low_power_periodic
+    update_interval: 31s
+    # ESPHome's default 4 °C (the SCD41's own heat in periodic mode) plus the box heat. The
+    # soak finds the real total either way.
+    temperature_offset: ${4 + scd_heat | float}
+    humidity:
+      filters:
+        - offset: ${scd_rh_offset}
 
   - platform: bme280_i2c
     address: 0x76
@@ -38,31 +63,27 @@ sensor:
     temperature:
       id: bme_temperature
       name: "Temperature"
+      filters:
+        - offset: -${bme_heat}
+    # Published after the temperature, so bme_temperature is already this reading's.
     humidity:
       id: bme_humidity
       name: "Humidity"
+      filters:
+        - lambda: |-
+            const float t_room = id(bme_temperature).state;
+            return co2::room_humidity(x, t_room + ${bme_heat}, t_room);
+        - offset: ${bme_rh_offset}
     pressure:
       id: bme_pressure
       name: "Pressure"
 
-  # Both buttons on D2 through a resistor ladder (co2::button_for), as office.yaml. Read
-  # every 50 ms; the delta filter passes only a change of button, so the log stays quiet.
-  - platform: adc
-    id: buttons_adc
-    internal: true
-    pin: GPIO2
-    attenuation: 12db
-    update_interval: 50ms
-    filters:
-      - lambda: return static_cast<float>(co2::button_for(x));
-      - delta: 0.5
-
 binary_sensor:
-  # A press counts after 100 ms, two readings in a row.
-  - platform: template
+  # A (left): the next page. A press counts after 100 ms.
+  - platform: gpio
     id: page_button
     internal: true
-    lambda: return id(buttons_adc).state == static_cast<float>(co2::Button::PAGE);
+    pin: {number: GPIO1, mode: INPUT_PULLUP, inverted: true}
     filters:
       - delayed_on: 100ms
     on_press:
@@ -71,18 +92,20 @@ binary_sensor:
           condition:
             switch.is_on: screen
           then:
-            - lambda: id(page) = co2::next_page(id(page));
+            - lambda: id(page) = co2::next_bedroom_page(id(page));
             - component.update: oled
             - script.execute: page_return
 
-  # B (the right button, the office's snooze): the screen off and on, through the switch, so
-  # HA sees the change.
-  - platform: template
+  # B (right): the screen off and on, through the switch, so HA sees the change.
+  - platform: gpio
     id: screen_button
     internal: true
-    lambda: return id(buttons_adc).state == static_cast<float>(co2::Button::SNOOZE);
+    pin: {number: GPIO2, mode: INPUT_PULLUP, inverted: true}
     filters:
       - delayed_on: 100ms
+      # The office B switch chattered while held (2026-10-26 log: drops of up to 0.5 s);
+      # a shorter release is not a release.
+      - delayed_off: 400ms
     on_press:
       - switch.toggle: screen
 
@@ -113,11 +136,13 @@ script:
           then:
             - component.update: oled
 
-# One reading every 5 minutes for the graph page's 6-hour minimum and maximum.
+# One reading every 5 minutes for the graph pages' 6-hour minimum and maximum.
 interval:
   - interval: 5min
     then:
-      - lambda: co2::bedroom_history().push(id(co2_ppm).state);
+      - lambda: |-
+          co2::bedroom_history().push(id(co2_ppm).state);
+          co2::bedroom_temperature_history().push(id(bme_temperature).state);
 
 graph:
   - id: co2_graph
@@ -129,6 +154,14 @@ graph:
     y_grid: 400
     min_value: 400
     min_range: 800
+  - id: temp_graph
+    sensor: bme_temperature
+    duration: 6h
+    width: 128
+    height: 48
+    x_grid: 1h
+    y_grid: 1.0
+    min_range: 2.0
 
 font:
   - file: "gfonts://Roboto@500"
@@ -157,21 +190,32 @@ display:
       float ppm = id(co2_ppm).state;
       bool have = !std::isnan(ppm);
       auto level = co2::level_for(have ? ppm : 0.0f, id(ok_limit).state, id(high_limit).state);
+      const float t = id(bme_temperature).state;
+
+      // Start screen until the first CO2 reading, for 30 s at most: after that a dead
+      // SCD41 shows as "--" on the pages. The build date stands in for a version.
+      if (!have && millis() < 30000) {
+        it.print(64, 8, id(f_mid), TextAlign::TOP_CENTER, "CO2 Bedroom");
+        it.print(64, 32, id(f_small), TextAlign::TOP_CENTER, "Starting...");
+        it.strftime(64, 63, id(f_small), TextAlign::BOTTOM_CENTER, "FW %d-%m-%Y",
+                    ESPTime::from_epoch_local(App.get_build_time()));
+        return;
+      }
 
       if (id(page) == 1) {
-        // BME280, large.
-        if (std::isnan(id(bme_temperature).state)) {
+        // Climate, large.
+        if (std::isnan(t)) {
           it.print(0, 0, id(f_mid), "--");
           return;
         }
-        it.printf(0, 0, id(f_mid), "%.1f°C", id(bme_temperature).state);
+        it.printf(0, 0, id(f_mid), "%.1f°C", t);
         it.printf(0, 22, id(f_mid), "%.0f%%", id(bme_humidity).state);
         it.printf(0, 44, id(f_mid), "%.0f hPa", id(bme_pressure).state);
         return;
       }
 
       if (id(page) == 2) {
-        // Graph: the last 6 hours; it starts empty after a restart.
+        // CO2 graph: the last 6 hours; it starts empty after a restart.
         it.graph(0, 0, id(co2_graph));
         auto &h = co2::bedroom_history();
         if (h.count() > 0)
@@ -181,7 +225,18 @@ display:
         return;
       }
 
-      // Page 1: CO2 large with its level word; BME280 temperature and humidity small.
+      if (id(page) == 3) {
+        // Temperature graph: the last 6 hours; it starts empty after a restart.
+        it.graph(0, 0, id(temp_graph));
+        auto &th = co2::bedroom_temperature_history();
+        if (th.count() > 0)
+          it.printf(0, 51, id(f_small), TextAlign::TOP_LEFT, "%.1f - %.1f°C", th.min(), th.max());
+        else
+          it.print(0, 51, id(f_small), TextAlign::TOP_LEFT, "6 h");
+        return;
+      }
+
+      // Page 1: CO2 large with its level word; the temperature mid size, humidity small.
       if (!have) {
         it.print(0, 0, id(f_big), "--");
       } else {
@@ -189,7 +244,9 @@ display:
         it.print(127, 4, id(f_mid), TextAlign::TOP_RIGHT, co2::level_word(level));
         it.print(127, 26, id(f_small), TextAlign::TOP_RIGHT, "ppm");
       }
-      if (std::isnan(id(bme_temperature).state))
-        it.print(0, 50, id(f_small), "--");
-      else
-        it.printf(0, 50, id(f_small), "%.1f°C  %.0f%%", id(bme_temperature).state, id(bme_humidity).state);
+      if (std::isnan(t)) {
+        it.print(0, 44, id(f_mid), "--");
+      } else {
+        it.printf(0, 44, id(f_mid), "%.1f°C", t);
+        it.printf(127, 50, id(f_small), TextAlign::TOP_RIGHT, "%.0f%%", id(bme_humidity).state);
+      }

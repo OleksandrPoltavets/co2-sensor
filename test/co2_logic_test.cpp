@@ -199,6 +199,20 @@ static void test_bedroom_history() {
   CHECK(static_cast<void *>(&co2::bedroom_history()) != static_cast<void *>(&co2::office_history()));
 }
 
+static void test_bedroom_pages() {
+  CHECK(co2::BEDROOM_PAGE_COUNT == 4);
+  CHECK(co2::next_bedroom_page(0) == 1);
+  CHECK(co2::next_bedroom_page(3) == 0);
+}
+
+static void test_bedroom_temperature_history() {
+  co2::bedroom_temperature_history().push(21.5f);
+  co2::bedroom_temperature_history().push(NAN);
+  CHECK(co2::bedroom_temperature_history().count() == 1);
+  CHECK(static_cast<void *>(&co2::bedroom_temperature_history()) != static_cast<void *>(&co2::temperature_history()));
+  CHECK(static_cast<void *>(&co2::bedroom_temperature_history()) != static_cast<void *>(&co2::bedroom_history()));
+}
+
 int main() {
   test_levels();
   test_battery();
@@ -213,6 +227,8 @@ int main() {
   test_history();
   test_room_humidity();
   test_bedroom_history();
+  test_bedroom_pages();
+  test_bedroom_temperature_history();
   if (failures == 0) std::printf("all passed\n");
   return failures == 0 ? 0 : 1;
 }
