@@ -177,7 +177,8 @@ H > 68 (feet, foot and rail included).
   gone, and the radio sleeping makes less heat. If the node still hangs or drops off Wi-Fi,
   turn it off and note why.
 - **SCD41 low-power mode** (`measurement_mode: low_power_periodic`, one reading every 30 s,
-  `update_interval: 30s` through `!extend scd41`): less self-heating. CO2 in a bedroom changes
+  polled with `update_interval: 31s` through `!extend scd41`, so each poll finds a new reading;
+  a 30 s poll drifts into "Data not ready" warnings): less self-heating. CO2 in a bedroom changes
   slowly.
 - **SCD41 pressure compensation from the BME280's pressure**, as the office.
 
