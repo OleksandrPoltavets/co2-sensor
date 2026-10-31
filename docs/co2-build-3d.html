@@ -109,7 +109,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
         <label><input type="radio" name="case" id="caseSolid" value="solid"> Solid</label>
         <label><input type="radio" name="case" id="caseHide" value="hide"> Hidden</label>
       </div>
-      <p class="small" style="margin-top:6px">The boxes show from stage 6.</p>
+      <p class="small" style="margin-top:6px">The office box shows from stage 6.</p>
     </div>
 
     <div class="ppm">
@@ -160,14 +160,14 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
       <li>The <code>BAT+</code> and <code>BAT−</code> pads under the XIAO are drawn at a guessed spot. Find them on your board.</li>
       <li>The TFT is drawn from calipers (2026-10-13). The OLED and sensor boards are estimates until the caliper step (stage 6).</li>
       <li>The resistors and the 104 disc stand on the top side of the top carrier. On the button board the resistors lie flat, so they stay lower than the switches.</li>
-      <li>The office box is the printed box itself: its hood, tray, roof and caps load from the FINAL plate's STL files. Its rubber feet are drawn 4 mm tall. The bedroom box has no lid lip and plain vent stripes; its real shape is in <code>enclosure/bedroom.scad</code>.</li>
+      <li>The office box is the printed box itself: its hood, tray, roof and caps load from the FINAL plate's STL files. Its rubber feet are drawn 4 mm tall. The bedroom box is not drawn: the new stacked box waits for the measurements. Until then the Bedroom tab shows the bedroom bench.</li>
       <li>The office carriers keep their soldered layout and move into the compact box as solid pieces. The wires between them take a simple path, not the real one.</li>
     </ul>
   </section>
   <section>
     <h3>Found while building this model</h3>
     <ul>
-      <li>The OLED board is about 28 mm tall, and its screen sits low on the board. In the 60 mm bedroom box, the board hit the top. The box is now 64 mm, the window is 2 mm lower, and <code>bedroom.scad</code> stops with an error if the board does not fit.</li>
+      <li>The OLED board is about 28 mm tall, and its screen sits low on the board. In the first bedroom box (60 mm, now replaced), the board hit the top. That box grew to 64 mm, its window went 2 mm lower, and <code>bedroom.scad</code> stops with an error if the board does not fit.</li>
       <li><code>office.scad</code> now checks the whole TFT board too, not only its visible area.</li>
       <li>2026-10-13: the measured TFT board is 62.3 mm wide, so the 66 mm office box was too narrow. With the glass centred in the window the box is now 74 mm.</li>
       <li>2026-10-13: a cell behind the screen ran into the cable plugs on the top carrier. The cell now stands in a pocket on the inside of the lid, above the XIAO, and never touches the screen.</li>
@@ -180,6 +180,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
       <li>2026-10-25: photo 19 shows the BME280 at one end of the bottom carrier and the SCD41 at the other. With the header toward you, the BME280 is on the left. The drawing had the two sockets the other way round; it now follows the photo. In the box the BME280 is at the back, the coolest corner.</li>
       <li>2026-10-25: the FINAL plate. The USB-C hole fits the metal (9.0 × 3.3) with 0.1 mm a side. The XIAO carrier rides in the hood, so it comes out with the hood, the TFT and the buttons.</li>
       <li>2026-10-28: in the closed box the BME280 read 2.5–2.85 °C warm. It now stands upright, its sensor toward the right wall's slots, 7 mm away, through a foam tunnel. A bent female header holds it in its old socket, with no soldering. The box heat on the BME280 fell to about 1.8 °C (4 h; the night data sets the final offset). The SCD41 is at the back of the sensor room and the BME280 in front of it; the drawing had them the other way round until now.</li>
+      <li>2026-10-31: the bedroom box is now stacked and thin. The sensors sit at the bottom, the XIAO and the OLED above them, so the heat rises away from the sensors. The sensor vents are only in the front and the floor: the radiator is on the right and the window on the left. The buttons have their own pins (D1, D2), so Wi-Fi power save can stay on and the XIAO makes less heat. The SCD41 runs in low-power mode. Until the box is drawn, the model shows the bedroom bench.</li>
     </ul>
   </section>
 </div>
@@ -412,19 +413,23 @@ function drawScreens(){
     }
   }
   officeTft.t.needsUpdate=true;
-  // Bedroom OLED: white on black, the word only.
+  // Bedroom OLED, page 0 of bedroom.yaml at twice its 128 × 64 pixels: CO2 large, the level word
+  // and "ppm" on the right, the temperature mid size bottom-left, the humidity small bottom-right.
   g=bedOled.g; g.fillStyle='#000'; g.fillRect(0,0,256,128);
   if(state.bedScreen){
-    g.fillStyle='#f4f4f4'; g.textBaseline='alphabetic'; g.font='700 56px sans-serif'; g.fillText(String(state.co2),8,62);
-    g.font='700 30px sans-serif'; g.textAlign='right'; g.fillText(word,248,62); g.textAlign='left';
-    g.font='600 22px sans-serif'; g.fillText('ppm   21.8°C   46%',8,112);
+    g.fillStyle='#f4f4f4'; g.textBaseline='top'; g.textAlign='left';
+    g.font='500 68px sans-serif'; g.fillText(String(state.co2),0,0);
+    g.textAlign='right'; g.font='500 36px sans-serif'; g.fillText(word,254,8);
+    g.font='400 24px sans-serif'; g.fillText('ppm',254,52); g.fillText('46%',254,100);
+    g.textAlign='left'; g.font='500 36px sans-serif'; g.fillText('21.8°C',0,88);
+    g.textBaseline='alphabetic';
   }
   bedOled.t.needsUpdate=true;
 }
 
 // ---------- wires
 const PAL={v33:0xe69f00,gnd:0x3a3a3a,SDA:0x882255,SCL:0x332288,SCK:0x0072b2,MOSI:0x56b4e9,CS:0x009e73,DC:0xcc79a7,RST:0xf0e442,VSW:0xd55e00,GATE:0x44aa99,BAT:0xc0392b,V5:0xaa4499,SENSE:0x999933,BTN:0x117733,white:0xeeeeee};
-const LEGEND=[['v33','3.3 V'],['gnd','Ground'],['SDA','I²C data (SDA)'],['SCL','I²C clock (SCL)'],['SCK','SPI clock (TFT SCL)'],['MOSI','SPI data (TFT SDA)'],['CS','TFT CS'],['DC','TFT DC'],['RST','TFT reset'],['VSW','Switched screen power'],['GATE','Screen switch base (D9)'],['BAT','Cell plus'],['V5','USB 5 V'],['SENSE','Divider middle (to D0 or D1)'],['BTN','Button line (D2)']];
+const LEGEND=[['v33','3.3 V'],['gnd','Ground'],['SDA','I²C data (SDA)'],['SCL','I²C clock (SCL)'],['SCK','SPI clock (TFT SCL)'],['MOSI','SPI data (TFT SDA)'],['CS','TFT CS'],['DC','TFT DC'],['RST','TFT reset'],['VSW','Switched screen power'],['GATE','Screen switch base (D9)'],['BAT','Cell plus'],['V5','USB 5 V'],['SENSE','Divider middle (to D0 or D1)'],['BTN','Button line (office D2; bedroom D1, D2)']];
 const wires=[];
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 // An end: p is where the wire meets the part, dir points away from it.
@@ -460,9 +465,10 @@ function pinLabels(names,points,from,to=99,lift=2){names.forEach((n,i)=>label(n,
 const BB={x:-150,z:0,w:165,d:55,h:9};
 const ROW={a:-13.97,b:-11.43,c:-8.89,d:-6.35,e:-3.81,f:3.81,g:6.35,h:8.89,i:11.43,j:13.97};
 const TOP={p:-20.66,m:-23.2}, NEAR={p:23.2,m:20.66};
-const colX=c=>BB.x+(c-32)*P;
-const hole=(c,r)=>V(colX(c),BB.h,ROW[r]);
-const topRail=(c,r)=>V(colX(c),BB.h,TOP[r]);
+// b: which breadboard (the bedroom bench has its own, BB2).
+const colX=(c,b=BB)=>b.x+(c-32)*P;
+const hole=(c,r,b=BB)=>V(colX(c,b),b.h,b.z+ROW[r]);
+const topRail=(c,r,b=BB)=>V(colX(c,b),b.h,b.z+TOP[r]);
 const bbTex=(()=>{
   const k=8, c=document.createElement('canvas'); c.width=BB.w*k; c.height=BB.d*k; const g=c.getContext('2d');
   g.fillStyle='#f2f2ee'; g.fillRect(0,0,c.width,c.height);
@@ -547,12 +553,10 @@ label('TFT 2.0" (GMT020-02)',V(colX(16)+12,40,64),'part',3,4);
 // row is 10.23 mm from the back edge (xback). The plug slot runs along Y beside the carrier's right edge.
 const OFF={key:'office',ox:-34,oz:20,W:74,D:46,H:93,lean:12,shelf_z:38.5,wall:2,lip:3,clear:.25,zc:70.5,carrier:[40.3,28.8],view:[43.4,33.6],rail:3,botz:6.6,xoff:1.27,xback:10.23,piece:-1,r:5,pads:[[12,10],[62,10],[12,36],[62,36]],pad:7};
 OFF.slot=[OFF.W/2+OFF.carrier[0]/2+5.5,OFF.D-OFF.lip-OFF.clear-OFF.carrier[1]+7,0,4];
-const BED={key:'bedroom',ox:70,oz:20,W:40,D:40,H:64,lean:0,shelf_z:28,wall:2,lip:3,clear:.25,zc:44,carrier:[26,24],view:[23,12],rail:2,botz:4.6};
 const S=(n,X,Y,Z)=>V(n.ox+X,BASE+Z,n.oz-Y);
-const frontY=(n,z)=>n.wall+n.lean*z/n.H;
 const TOPZ=n=>n.shelf_z+n.wall+n.rail+1.6; // upper face of the top carrier: shelf, rails or bosses, board 1.6
 const XIAOZ=n=>TOPZ(n)+9+3;                // XIAO board bottom: socket 9, pin spacer 3 (calipers, 2026-10-22)
-const BOTZ=n=>n.botz;                       // upper face of the bottom carrier. Bedroom: floor 2, foam 1, board 1.6. Office: floor 2, bosses 3, board 1.6
+const BOTZ=n=>n.botz;                       // upper face of the bottom carrier: floor 2, bosses 3, board 1.6
 const HDR=2.5;                              // plastic of a male header
 const xpin=(n,name)=>{const cx=n.W/2+(n.xoff??0), cy=n.D-n.lip-n.clear-(n.xback??10.5); let i=XL.indexOf(name), x=-7.62; if(i<0){i=XR.indexOf(name); x=7.62;} return [cx+x,cy+(3-i)*P];};
 
@@ -585,77 +589,15 @@ function ceramic(n,A,B,from){
   reg(g,from); return g;
 }
 
-// ---------- case parts, built as extrusions in the OpenSCAD frame
+// ---------- case parts: the office box's printed parts, loaded from STL, in the OpenSCAD frame
 const caseMat=mat(0xe9e5dc,{roughness:.8,transparent:true,side:THREE.DoubleSide});
 const shelfMat=mat(0xd8d2c4,{roughness:.8,transparent:true,side:THREE.DoubleSide});
-const ventMat=mat(0x3a3f44,{transparent:true});
 const edgeMat=new THREE.LineBasicMaterial({color:0x4a555c,transparent:true,opacity:.7});
 const cases=[];   // {obj, from, to, solidOnly}
 function caseMesh(geo,m,from,to=99,parent=scene){
   const mesh=new THREE.Mesh(geo,m); mesh.renderOrder=2; parent.add(mesh);
   const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,25),edgeMat); e.renderOrder=3; parent.add(e);
   cases.push({obj:mesh,from,to,area:AREA},{obj:e,from,to,area:AREA}); return mesh;
-}
-const M4=(a)=>new THREE.Matrix4().set(...a);
-function slotPathV(cx,cy,half,r){const p=new THREE.Path(); p.moveTo(cx+r,cy-half); p.lineTo(cx+r,cy+half); p.absarc(cx,cy+half,r,0,Math.PI,false); p.lineTo(cx-r,cy-half); p.absarc(cx,cy-half,r,Math.PI,Math.PI*2,false); return p;}
-function slotPath(cx,cy,half,r){const p=new THREE.Path(); p.moveTo(cx-half,cy-r); p.lineTo(cx+half,cy-r); p.absarc(cx+half,cy,r,-Math.PI/2,Math.PI/2,false); p.lineTo(cx-half,cy+r); p.absarc(cx-half,cy,r,Math.PI/2,Math.PI*1.5,false); return p;}
-// A rounded rectangle from (x0,y0), w by h, corner radius r: a Shape, or a Path for a hole.
-function rrect(C,x0,y0,w,h,r){const p=new C(); p.moveTo(x0+r,y0); p.lineTo(x0+w-r,y0); p.absarc(x0+w-r,y0+r,r,-Math.PI/2,0,false); p.lineTo(x0+w,y0+h-r); p.absarc(x0+w-r,y0+h-r,r,0,Math.PI/2,false); p.lineTo(x0+r,y0+h); p.absarc(x0+r,y0+h-r,r,Math.PI/2,Math.PI,false); p.lineTo(x0,y0+r); p.absarc(x0+r,y0+r,r,Math.PI,Math.PI*1.5,false); return p;}
-function buildCase(n){
-  const {W,D,H,lean,shelf_z,wall,lip,clear,ox,oz}=n, ex=d=>({depth:d,bevelEnabled:false});
-  if(n.r){
-    // Office (2026-10-22): sides, floor and top as one tube with rounded long edges; its
-    // front end follows the leaning face.
-    const tube=rrect(THREE.Shape,0,0,W,H,n.r); tube.holes.push(rrect(THREE.Path,wall,wall,W-2*wall,H-2*wall,n.r-wall));
-    const tg=new THREE.ExtrudeGeometry(tube,{depth:D,bevelEnabled:false,curveSegments:10}), pos=tg.attributes.position;
-    for(let i=0;i<pos.count;i++) if(pos.getZ(i)<.001) pos.setZ(i,lean*pos.getY(i)/H);
-    tg.applyMatrix4(M4([1,0,0,ox, 0,1,0,BASE, 0,0,-1,oz, 0,0,0,1])); tg.computeVertexNormals(); caseMesh(tg,caseMat,6);
-    // Rubber feet glued on the flat pads (stage 7).
-    const rub=mat(0x2a2a2a,{roughness:.9});
-    for(const [X,Y] of n.pads) reg(cyl(5.75,BASE,rub,...V(ox+X,BASE/2,oz-Y).toArray()),7);
-  }else{
-    // Side walls: the side profile, extruded along X.
-    const side=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(D,0),new THREE.Vector2(D,H),new THREE.Vector2(lean,H)]);
-    for(const X0 of [0,W-wall]){const g=new THREE.ExtrudeGeometry(side,ex(wall)); g.applyMatrix4(M4([0,0,1,ox+X0, 0,1,0,BASE, -1,0,0,oz, 0,0,0,1])); caseMesh(g,caseMat,6);}
-    // Floor and top.
-    const fl=new THREE.BoxGeometry(W,wall,D); fl.translate(...S(n,W/2,D/2,wall/2).toArray()); caseMesh(fl,caseMat,6);
-    const tp=new THREE.BoxGeometry(W,wall,D-lean); tp.translate(...S(n,W/2,(lean+D)/2,H-wall/2).toArray()); caseMesh(tp,caseMat,6);
-    for(const [X,Y] of [[wall+4,wall+4],[W-wall-4,wall+4],[wall+4,D-6],[W-wall-4,D-6]]){const f=new THREE.CylinderGeometry(3,3,BASE,20); f.translate(ox+X,BASE/2,oz-Y); caseMesh(f,caseMat,6);}
-  }
-  // Front: a plate along the slope, with the screen window (office: rounded, with vents below the shelf).
-  const L=Math.hypot(H,lean), [ww,wh]=n.view;
-  const fr=n.r?rrect(THREE.Shape,0,0,W,L,n.r):new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(W,0),new THREE.Vector2(W,L),new THREE.Vector2(0,L)]);
-  const zc=n.zc*L/H, wl=wh*L/H;
-  const win=new THREE.Path([new THREE.Vector2(W/2-ww/2,zc-wl/2),new THREE.Vector2(W/2+ww/2,zc-wl/2),new THREE.Vector2(W/2+ww/2,zc+wl/2),new THREE.Vector2(W/2-ww/2,zc+wl/2)]);
-  fr.holes.push(win);
-  if(n.r){const v0=Math.max(wall+3,n.r+1)*L/H, v1=(shelf_z-3)*L/H; for(let x=Math.max(n.r,wall)+4; x<=W-Math.max(n.r,wall)-4-1.6; x+=3.6) fr.holes.push(slotPathV(x+.8,(v0+v1)/2,(v1-v0)/2-.8,.8));}
-  const fg=new THREE.ExtrudeGeometry(fr,ex(wall)); fg.applyMatrix4(M4([1,0,0,ox, 0,H/L,-lean/L,BASE, 0,-lean/L,-H/L,oz, 0,0,0,1])); caseMesh(fg,caseMat,6);
-  // Shelf with the plug slot, and the two rails for the top carrier.
-  const y0=frontY(n,shelf_z+wall), y1=D-lip-clear, sl=n.slot??[W/2,D-lip-clear-n.carrier[1]-7,4,0];
-  const sh=new THREE.Shape([new THREE.Vector2(wall,y0),new THREE.Vector2(W-wall,y0),new THREE.Vector2(W-wall,y1),new THREE.Vector2(wall,y1)]);
-  sh.holes.push(sl[3]?slotPathV(sl[0],sl[1],sl[3],2.5):slotPath(sl[0],sl[1],sl[2],2.5));
-  const sg=new THREE.ExtrudeGeometry(sh,ex(wall)); sg.applyMatrix4(M4([1,0,0,ox, 0,0,1,BASE+shelf_z, 0,-1,0,oz, 0,0,0,1])); caseMesh(sg,shelfMat,6);
-  const [cw,cd]=n.carrier;
-  for(const dx of [-cw/2,cw/2-1.2]){const r=new THREE.BoxGeometry(1.2,n.rail,cd); r.translate(...S(n,W/2+dx+.6,y1-cd/2,shelf_z+wall+n.rail/2).toArray()); caseMesh(r,shelfMat,6);}
-  // Vent stripes: both sides of the sensor chamber, the floor and the top.
-  for(let y=frontY(n,shelf_z)+4; y<=D-lip-6; y+=3.6) for(const X of [-.15,W+.15]){const v=new THREE.BoxGeometry(.3,shelf_z-wall-6,1.6); v.translate(...S(n,X,y+.8,wall+3+(shelf_z-wall-6)/2).toArray()); caseMesh(v,ventMat,6);}
-  for(let x=wall+4; x<=W-wall-4-1.6; x+=3.6){
-    // Floor vents; a slot that runs into a foot pad stops short of it.
-    let fy0=frontY(n,0)+4, fy1=fy0+D-wall-14; const hit=(n.pads??[]).filter(p=>Math.abs(x+.8-p[0])<n.pad+.8).map(p=>p[1]);
-    if(hit.length){fy0=Math.max(fy0,Math.min(...hit)+n.pad); fy1=Math.min(fy1,Math.max(...hit)-n.pad);}
-    if(fy1>fy0){const v=new THREE.BoxGeometry(1.6,.3,fy1-fy0); v.translate(...S(n,x+.8,(fy0+fy1)/2,-.15).toArray()); caseMesh(v,ventMat,6);}
-    const ty0=n.ventY0??lean+6, tl=D-lip-4-ty0; const t=new THREE.BoxGeometry(1.6,.3,tl); t.translate(...S(n,x+.8,ty0+tl/2,H+.15).toArray()); caseMesh(t,ventMat,6);
-  }
-  // Lid with the USB-C hole: beside the box at stage 6, pressed in at stage 7.
-  const usbZ=shelf_z+wall+n.rail+1.6+9+3+1+1.6;
-  const ld=n.r?rrect(THREE.Shape,0,0,W,H,n.r):new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(W,0),new THREE.Vector2(W,H),new THREE.Vector2(0,H)]);
-  ld.holes.push(slotPath(W/2+(n.xoff??0),usbZ,3.5,2.25));
-  for(const [dz,from,to] of [[-30,6,6],[0,7,99]]){const lg=new THREE.ExtrudeGeometry(ld,ex(wall)); lg.applyMatrix4(M4([1,0,0,ox, 0,1,0,BASE, 0,0,-1,oz-D+dz, 0,0,0,1])); caseMesh(lg,caseMat,from,to);}
-  // Tape over the slot, after the cable is through (stage 7).
-  const tape=box(sl[3]?8:14,.3,sl[3]?14:8,mat(0xc8b98a,{transparent:true,opacity:.85}),...S(n,sl[0],sl[1],shelf_z+wall+.2).toArray()); reg(tape,7);
-  label(n.key==='office'?'Office box':'Bedroom box',S(n,W/2,0,H+6),'part',6);
-  if(n.extra) n.extra(n);
-  label('Shelf slot',S(n,sl[0]+6,sl[1],shelf_z+wall+1),'part',6);
 }
 
 // ---------- carrier links (soldered once)
@@ -689,49 +631,68 @@ function bottomCarrier(n,X0,Y0,w,d,from,strip){
 const hdrTop=(n,X,Y,z)=>end(S(n,X,Y,z+HDR),UP,'f');
 
 // ======================================================================
-// BEDROOM (stage 4): SCD41 #2, XIAO, OLED
+// BEDROOM BENCH (stage 4): XIAO #2, SCD41 #2, BME280 #2, the OLED and two buttons on a
+// second breadboard (bedroom.yaml). The stacked bedroom box waits for the measurements.
 // ======================================================================
 AREA='bedroom';
+const BB2={x:140,z:0,w:165,d:55,h:9};
 {
-  const n=BED, f=4, Z=TOPZ(n);
-  topCarrier(n,f);
-  const SH=[23.5,26.04,28.58,31.12], OH=[8.5,11.04,13.58,16.12], HY=14.25;   // sensor header 3V3 GND SDA SCL; OLED header GND VCC SCL SDA
-  maleUp(n,SH.map(x=>[x,HY]),Z,f); maleUp(n,OH.map(x=>[x,HY]),Z,f);
-  pinLabels(['3V3','GND','SDA','SCL'],SH.map(x=>S(n,x,HY-2.5,Z+HDR)),f,99,0);
-  pinLabels(OLED_PINS,OH.map(x=>S(n,x,HY-2.5,Z+HDR)),f,99,0);
-  const G='Bedroom: top carrier';
-  link(n,G,f,PAL.v33,'3V3 → sensor header',[...xpin(n,'3V3')],[SH[0],HY],'XIAO 3V3','sensor header 3V3');
-  link(n,G,f,PAL.gnd,'GND → sensor header',[...xpin(n,'GND')],[SH[1],HY],'XIAO GND','sensor header GND',7);
-  link(n,G,f,PAL.SDA,'D4 → sensor header SDA',[...xpin(n,'D4')],[SH[2],HY],'XIAO D4','sensor header SDA',4);
-  link(n,G,f,PAL.SCL,'D5 → sensor header SCL',[...xpin(n,'D5')],[SH[3],HY],'XIAO D5','sensor header SCL',3);
-  link(n,G,f,PAL.gnd,'GND → OLED header',[...xpin(n,'GND')],[OH[0],HY],'XIAO GND','OLED header GND',9);
-  link(n,G,f,PAL.v33,'3V3 → OLED header',[...xpin(n,'3V3')],[OH[1],HY],'XIAO 3V3','OLED header VCC',8);
-  link(n,G,f,PAL.SCL,'D5 → OLED header SCL',[...xpin(n,'D5')],[OH[2],HY],'XIAO D5','OLED header SCL',3);
-  link(n,G,f,PAL.SDA,'D4 → OLED header SDA',[...xpin(n,'D4')],[OH[3],HY],'XIAO D4','OLED header SDA',4);
-  // Bottom carrier: a 4-pin header and the SCD41 socket.
-  bottomCarrier(n,10,8,20,20,f);
-  const BH=[16.19,18.73,21.27,23.81], BHY=9.5, SS=[16.19,18.73,21.27,23.81], SSY=14;
-  maleUp(n,BH.map(x=>[x,BHY]),BOTZ(n),f);
-  socketStrip(n,20,SSY,4,false,BOTZ(n),f);
-  pinLabels(['3V3','GND','SDA','SCL'],BH.map(x=>S(n,x,BHY-2.5,BOTZ(n)+HDR)),f,99,0);
-  const s=scdModel(-1); s.position.copy(S(n,20,SSY,BOTZ(n)+9+2.5)); scene.add(s); reg(s,f);
-  label('SCD41 #2',S(n,20,SSY+15,BOTZ(n)+22),'part',f);
-  pinLabels(SCD_CAR,SCD_CAR.map((_,j)=>S(n,SS[j],SSY-2.5,BOTZ(n)+9)),f,99,0);
-  const B='Bedroom: bottom carrier';
-  [['3V3','VCC',PAL.v33],['GND','GND',PAL.gnd],['SDA','SDA',PAL.SDA],['SCL','SCL',PAL.SCL]].forEach(([h,p,c],j)=>
-    link(n,B,f,c,`${h} → SCD41 ${p}`,[BH[j],BHY,BOTZ(n)],[SS[SCD_CAR.indexOf(p)],SSY,BOTZ(n)],'header '+h,'SCD41 socket '+p,3+j));
-  // Cables.
-  const slotY=n.D-n.lip-n.clear-n.carrier[1]-7;
-  ['3V3','GND','SDA','SCL'].forEach((h,j)=>wire({id:'bedc'+h,name:`Sensor cable ${h}`,group:'Bedroom: cables',from:f,color:[PAL.v33,PAL.gnd,PAL.SDA,PAL.SCL][j],
-    a:hdrTop(n,SH[j],HY,Z),b:hdrTop(n,BH[j],BHY,BOTZ(n)),via:[S(n,22+(j-1.5)*1.2,9,44),S(n,20+(j-1.5)*1.6,slotY,29)],
-    ea:'top header '+h,eb:'bottom header '+h}));
-  const og=oledModel(bedOled.t); og.position.copy(S(n,20,frontY(n,n.zc)+.05,n.zc+3.5)); scene.add(og); reg(og,f);
+  const f=4, h2=(c,r)=>hole(c,r,BB2), r2=(c,r)=>topRail(c,r,BB2);
+  const side=mat(0xe9e9e3), top=mat(0xffffff,{map:bbTex,roughness:.8});
+  const bb=new THREE.Mesh(new THREE.BoxGeometry(BB2.w,BB2.h,BB2.d),[side,side,top,side,side,side]);
+  bb.position.set(BB2.x,BB2.h/2,BB2.z); scene.add(bb); reg(bb,f);
+  label('Breadboard 830 (bedroom bench)',V(BB2.x+50,BB2.h+2,BB2.z+32),'part',f);
+  // XIAO, SCD41 and BME280 in the same holes as on the office bench.
+  const x=xiaoModel(); x.rotation.y=Math.PI/2; x.position.set(colX(7,BB2),BB2.h+2.5,BB2.z+(ROW.d+ROW.h)/2); scene.add(x); reg(x,f);
+  label('XIAO ESP32-C6 #2 (bedroom)',V(colX(7,BB2),BB2.h+12,BB2.z+1.27),'part',f);
+  pinLabels(XL,XL.map((_,i)=>h2(4+i,'h').add(V(0,0,2.2))),f,99,1.5);
+  pinLabels(XR,XR.map((_,i)=>h2(4+i,'d').add(V(0,0,-2.2))),f,99,1.5);
+  const s=scdModel(1); s.position.set(colX(21.5,BB2),BB2.h+2.5,BB2.z+ROW.e); scene.add(s); reg(s,f);
+  label('SCD41 #2',V(colX(21.5,BB2),BB2.h+14,BB2.z+ROW.e+14),'part',f);
+  pinLabels(SCD_PINS,SCD_PINS.map((_,j)=>h2(20+j,'d')),f,99,1);
+  const bm=bmeModel(1); bm.position.set(colX(30.5,BB2),BB2.h+2.5,BB2.z+ROW.e); scene.add(bm); reg(bm,f);
+  label('BME280 #2',V(colX(30.5,BB2),BB2.h+9,BB2.z+ROW.e+6),'part',f);
+  pinLabels(BME_PINS,BME_PINS.map((_,j)=>h2(28+j,'d')),f,99,1);
+  // Two tactile switches across the middle channel: A on columns 38 and 40, B on 43 and 45.
+  // The wires go to diagonal legs (front half of the left column, back half of the right one):
+  // a press always joins those two, however the switch is turned.
+  for(const [c,name,up] of [[39,'Button A: next page',10],[44,'Button B: screen off/on',22]]){
+    reg(box(6,3.5,6,blackMat,colX(c,BB2),BB2.h+1.75,BB2.z),f);
+    reg(cyl(1.75,1.5,mat(0x8a8f94),colX(c,BB2),BB2.h+4.25,BB2.z),f);
+    for(const dc of [-1,1]) for(const r of ['e','f']) reg(box(.7,1,.7,silverMat,...h2(c+dc,r).add(V(0,.5,0)).toArray()),f);
+    label(name,V(colX(c,BB2),BB2.h+up,BB2.z-18),'part',f);
+  }
+  // The OLED stands in front of the XIAO on four female-male wires, like the bench TFT.
+  const og=oledModel(bedOled.t); og.position.set(colX(7,BB2),18,BB2.z+52); scene.add(og); reg(og,f);
   og.updateMatrixWorld(true);
-  label('OLED 0.96"',S(n,20,0,n.zc+3.5+17),'part',f);
-  pinLabels(OLED_PINS,OLED_PINS.map((_,j)=>og.localToWorld(oledPinLocal(j))),f,99,3);
-  OLED_PINS.forEach((p,j)=>wire({id:'bedo'+p,name:`OLED cable ${p}`,group:'Bedroom: cables',from:f,color:[PAL.gnd,PAL.v33,PAL.SCL,PAL.SDA][j],
-    a:hdrTop(n,OH[j],HY,Z),b:end(og.localToWorld(oledPinLocal(j)),V(0,0,-1),'f'),lift:3,ea:'OLED header '+p,eb:'OLED '+p}));
-  buildCase(n);
+  label('OLED 0.96" (0x3C)',V(colX(7,BB2),36,BB2.z+52),'part',f);
+  const op=p=>og.localToWorld(oledPinLocal(OLED_PINS.indexOf(p)));
+  pinLabels(OLED_PINS,OLED_PINS.map(op),f,99,3);
+  const BACK=V(0,0,-1);
+  const ww=(id,name,group,color,a,b,ea,eb,lift)=>wire({id,name,group,from:f,color,a:end(a,UP,'m'),b:end(b,UP,'m'),ea,eb,lift});
+  const ow=(id,name,group,color,pin,b,eb,lift)=>wire({id,name,group,from:f,color,a:end(op(pin),BACK,'f'),b:end(b,UP,'m'),ea:'OLED '+pin,eb,lift});
+  const GP='Bedroom: power', GI='Bedroom: I²C', GB='Bedroom: buttons';
+  ww('r3','3V3 → + rail',GP,PAL.v33,h2(6,'a'),r2(8,'p'),'XIAO 3V3 (col 6)','+ rail',8);
+  ww('rg','GND → − rail',GP,PAL.gnd,h2(5,'a'),r2(3,'m'),'XIAO GND (col 5)','− rail',10);
+  ww('r3s','+ rail → SCD41 VCC',GP,PAL.v33,r2(21,'p'),h2(22,'a'),'+ rail','SCD41 VCC',8);
+  ww('rgs','− rail → SCD41 GND',GP,PAL.gnd,r2(25,'m'),h2(23,'a'),'− rail','SCD41 GND',10);
+  ww('r3b','+ rail → BME280 VCC',GP,PAL.v33,r2(35,'p'),h2(33,'a'),'+ rail','BME280 VCC',8);
+  ww('rgb','− rail → BME280 GND',GP,PAL.gnd,r2(30,'m'),h2(32,'a'),'− rail','BME280 GND',10);
+  // This BME280 board shows on I²C only with CSB at 3V3 and SDO at GND (0x76), as on the office bench.
+  ww('rcsb','+ rail → BME280 CSB',GP,PAL.v33,r2(29,'p'),h2(29,'a'),'+ rail','BME280 CSB',6);
+  ww('rsdo','− rail → BME280 SDO',GP,PAL.gnd,r2(26,'m'),h2(28,'a'),'− rail','BME280 SDO',6);
+  ow('ro3','OLED VCC → 3V3',GP,PAL.v33,'VCC',h2(6,'b'),'XIAO 3V3 (col 6)',16);
+  ow('rog','OLED GND → GND',GP,PAL.gnd,'GND',h2(5,'b'),'XIAO GND (col 5)',19);
+  ww('rsda','D4 → SCD41 SDA',GI,PAL.SDA,h2(8,'i'),h2(20,'d'),'XIAO D4','SCD41 SDA',24);
+  ww('rscl','D5 → SCD41 SCL',GI,PAL.SCL,h2(9,'i'),h2(21,'d'),'XIAO D5','SCD41 SCL',28);
+  ww('rsda2','SDA on to the BME280',GI,PAL.SDA,h2(20,'c'),h2(30,'c'),'SCD41 SDA column','BME280 SDA',12);
+  ww('rscl2','SCL on to the BME280',GI,PAL.SCL,h2(21,'b'),h2(31,'b'),'SCD41 SCL column','BME280 SCL',16);
+  ow('rosda','OLED SDA → D4',GI,PAL.SDA,'SDA',h2(8,'j'),'XIAO D4 (col 8)',8);
+  ow('roscl','OLED SCL → D5',GI,PAL.SCL,'SCL',h2(9,'j'),'XIAO D5 (col 9)',11);
+  ww('rba','D1 → button A',GB,PAL.BTN,h2(5,'i'),h2(38,'j'),'XIAO D1 (col 5)','button A, front-left leg',14);
+  ww('rbag','Button A → − rail',GB,PAL.gnd,h2(40,'a'),r2(40,'m'),'button A, back-right leg','− rail',6);
+  ww('rbb','D2 → button B',GB,PAL.BTN,h2(6,'i'),h2(43,'j'),'XIAO D2 (col 6)','button B, front-left leg',20);
+  ww('rbbg','Button B → − rail',GB,PAL.gnd,h2(45,'a'),r2(45,'m'),'button B, back-right leg','− rail',6);
 }
 
 // ======================================================================
@@ -1015,10 +976,10 @@ const STAGES=[
   {t:'Check the cell',d:'The 420 mAh cell (552331) must lie flat on the table, with no bulge. The meter across the red and black wires must show more than 2.5 V. A small protection board must be under the tape at the wire end. If one check fails, stop. Do not use the cell.',tools:'Multimeter on DC V.'},
   {t:'Sensors on the breadboard',d:'Solder male pins on the office XIAO, both SCD41s and the BME280 (all 6 pins). The BME280 also needs CSB to 3V3 and SDO to GND. Push the XIAO across the middle channel, USB-C to the left. Wire as shown. Run esphome run bench/sensor-check.yaml. Pass: the scan shows 0x62 and 0x76, and a CO2 line and a humidity line come every 10 s. Then swap in SCD41 #2 and run it again.',tools:'Soldering iron, 830 breadboard, male–male Dupont wires, USB-C cable.'},
   {t:'Screen on the breadboard',d:'Solder male pins on the TFT. Connect it with seven female–male wires. Run esphome run bench/tft-check.yaml. Pass: red, green and blue bars from left to right on black, a white frame on all four sides, and upright text. Then look at the back of the TFT for a pad marked BLK, LED or BL.',tools:'Female–male Dupont wires.'},
-  {t:'Bedroom carriers',d:'Cut a top carrier (about 26 × 24 mm) and a bottom carrier (about 20 × 20 mm) from the proto PCB set. Solder the sockets, the headers and the links shown. Beep-test every link, and make sure 3V3 and GND do not touch. Solder male pins on the bedroom XIAO and the OLED. Plug everything in, connect the two cables, and run esphome run bedroom.yaml. The parts float where they will sit in the box.',tools:'Proto PCB, female sockets, male pins, thin wire, multimeter.'},
+  {t:'Bedroom bench',d:'A second 830 breadboard. Solder male pins on the bedroom XIAO, SCD41 #2, BME280 #2 (all 6 pins) and the white OLED (GND VCC SCL SDA). Push the XIAO across the middle channel, USB-C to the left. The sensors go in the same holes as on the office bench. The SCD41, the BME280 and the OLED share one bus: VCC to 3V3, GND to GND, SDA to D4, SCL to D5. The BME280 also needs CSB to 3V3 and SDO to GND (address 0x76). The OLED stands in front, on four female–male wires. Each button straddles the middle channel: button A between D1 and GND, button B between D2 and GND. Wire two diagonal legs: a press always joins them. No resistors: the pins use their internal pull-ups. Run esphome run bedroom.yaml over USB. Pass: the screen shows CO2, the level word, the temperature and the humidity. A shows the next of four pages (CO2, climate, CO2 graph, temperature graph). B turns the screen off and on, and the Screen switch in HA follows.',tools:'A second 830 breadboard, male–male and female–male Dupont wires, 2 tactile switches, USB-C cable.'},
   {t:'Office carriers',d:'The parts float where they sit in the compact box: the top carrier stands on its edge behind the screen, the bottom carrier lies in the sensor room at the back right. Top carrier: the 9-row piece (28.8 mm), its cut edge at the back (USB-C side), the uncut edge with the oval pads and the two corner holes at the front. Keep both holes free. The XIAO sits half a hole right of the board centre: 14 holes across have none in the middle. Solder the two 7-pin XIAO sockets, then the front row: TFT header (7), button header (3V3, GND, D2), I²C header (4). Measure each resistor first. Each resistor stands on one hole, its top lead bent into the next: on the left the battery and USB dividers (keep the column next to the XIAO socket empty), on the right the Y2 at the board edge (collector toward the front, base in the edge column) and the 2.2 kΩ standing behind its base, its lead bridged to the base. The orange 104 disc stands at the left edge, next to the battery pair, leaning outward. The silver bars under the board are solder bridges on the back. The cell header (4-pin female, back row next to the left socket: + GND GND +) takes the cell plug on the inner pair and the XIAO BAT plug on the outer pair; an insulated wire on the back joins the two + pins. Mark the + side of the header and of each plug: a plug turned round puts + on GND. Bottom carrier: the 10-row piece (31.3 mm), its pads and corner holes at the front. With the header toward you, the SCD41 socket is on the left and the BME280 socket on the right, three rows further back. The 330 µF capacitor stands in front of the SCD41 socket: + to 3V3, the − stripe to GND. Button board: an 11 × 4-hole strip, both switches (legs two holes apart both ways, centres six holes apart, a free column at each end), R_a and R_b lying flat across four holes each, a 3-pin header pointing down (its plastic under the board, so solder its pins on the switch side, each with a short bridge to the hole next to it), and the middle hole of the front row drilled to 2.2 mm for one screw. Beep-test. On USB only, before the cell goes on: D1 about 1.3 V, D0 about 0 V. Then run esphome run office.yaml.',tools:'Kit resistors: 3× 300 kΩ, 1× 100 kΩ, 2.2 kΩ; 104 ceramic disc, 330 µF capacitor, Y2 PNP, 2 tactile switches, 2 equal 10–100 kΩ resistors, 2.2 mm drill bit.'},
-  {t:'Print the boxes',d:'Office: the compact box, enclosure/office-compact.scad, 74 × 69 × 49.5 mm. Print the FINAL plate in white matte PLA, 0.16 mm layers, no supports, each part as loaded: the hood (front face down), the tray (the A badge and the AXPINSOFT name cut 1 mm into its back wall), the sensor room roof (upside down, lips up) and the two button caps. Bedroom: body and lid in light PLA or PETG, without supports.',tools:'Calipers, OpenSCAD, Bambu Studio, the A1 Mini.'},
-  {t:'Into the box',d:'Office, the hood upside down first: caps into the top holes from inside. Button board against its post and ribs, one M2 screw from below. TFT behind the window, four M2 screws into the posts, along the posts. Plug the TFT and button cables onto the top carrier. Push the carrier up into the holder under the top, 2.5 mm right of its place, then left onto the tabs: its USB-C metal goes into the hole in the left wall. Then the tray: the cell into its pocket behind the carrier place, no foam. Plug the sensor cable onto the bottom carrier and slide the carrier into the sensor room from the right, header to the left. The BME280 stands upright: push a second 6-pin female header into its socket, its legs bent 90° so its holes face the right wall, then push the BME280 pins into it, pins at the top, the sensor toward the wall (7 mm away). Fill the gap with a 7 mm block of closed-cell foam that has a hole at the sensor. No soldering. Push the cable through the slot in the double wall, then put tape over the slot. Roof plate on, lips down. Hold the hood 30 mm over the tray: plug the sensor cable and the cell onto the top carrier, the cell wires over the carrier top. Lower the hood: the fin holds the cell, the rib presses the roof. Four M2×8 screws: two from below at the front, two through the back wall. Rubber feet on the four pads. To open: the same, backwards. Bedroom: bottom carrier on foam tape, top carrier on its rails, OLED with two drops of hot glue.',tools:'M2×8 screws (4, tray), M2 3–5 mm screws (5: TFT and button board), screwdriver, tape, a spare 6-pin female header, 7 mm closed-cell foam, 4 rubber feet over 1 mm tall, hot glue (bedroom).'},
+  {t:'Print the boxes',d:'Office: the compact box, enclosure/office-compact.scad, 74 × 69 × 49.5 mm. Print the FINAL plate in white matte PLA, 0.16 mm layers, no supports, each part as loaded: the hood (front face down), the tray (the A badge and the AXPINSOFT name cut 1 mm into its back wall), the sensor room roof (upside down, lips up) and the two button caps. Bedroom: the new stacked box comes after the measurements (plan docs/superpowers/plans/2026-10-25-bedroom-compact-box.md, Tasks 4–5).',tools:'Calipers, OpenSCAD, Bambu Studio, the A1 Mini.'},
+  {t:'Into the box',d:'Office, the hood upside down first: caps into the top holes from inside. Button board against its post and ribs, one M2 screw from below. TFT behind the window, four M2 screws into the posts, along the posts. Plug the TFT and button cables onto the top carrier. Push the carrier up into the holder under the top, 2.5 mm right of its place, then left onto the tabs: its USB-C metal goes into the hole in the left wall. Then the tray: the cell into its pocket behind the carrier place, no foam. Plug the sensor cable onto the bottom carrier and slide the carrier into the sensor room from the right, header to the left. The BME280 stands upright: push a second 6-pin female header into its socket, its legs bent 90° so its holes face the right wall, then push the BME280 pins into it, pins at the top, the sensor toward the wall (7 mm away). Fill the gap with a 7 mm block of closed-cell foam that has a hole at the sensor. No soldering. Push the cable through the slot in the double wall, then put tape over the slot. Roof plate on, lips down. Hold the hood 30 mm over the tray: plug the sensor cable and the cell onto the top carrier, the cell wires over the carrier top. Lower the hood: the fin holds the cell, the rib presses the roof. Four M2×8 screws: two from below at the front, two through the back wall. Rubber feet on the four pads. To open: the same, backwards. Bedroom: the new stacked box comes after the measurements (plan docs/superpowers/plans/2026-10-25-bedroom-compact-box.md, Tasks 4–5).',tools:'M2×8 screws (4, tray), M2 3–5 mm screws (5: TFT and button board), screwdriver, tape, a spare 6-pin female header, 7 mm closed-cell foam, 4 rubber feet over 1 mm tall.'},
 ];
 const stepsEl=$('steps');
 STAGES.forEach((s,i)=>{const b=document.createElement('button'); b.type='button'; b.textContent=i+1; b.title=s.t; b.addEventListener('click',()=>setStage(i+1)); stepsEl.appendChild(b);});
@@ -1046,7 +1007,7 @@ function applyCase(){
   const clear=state.caseMode==='clear';
   caseMat.opacity=clear?.16:1; caseMat.depthWrite=!clear;
   shelfMat.opacity=clear?.45:1; shelfMat.depthWrite=!clear;
-  ventMat.opacity=clear?.35:1; edgeMat.opacity=clear?.7:.35;
+  edgeMat.opacity=clear?.7:.35;
   for(const {obj,from,to} of cases) obj.visible=inStage(from,to)&&state.caseMode!=='hide'&&!onlyTop();
 }
 function refreshLabels(){
