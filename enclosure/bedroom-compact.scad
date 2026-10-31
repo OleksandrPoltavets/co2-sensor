@@ -30,7 +30,7 @@ hook_x = [-pitch / 2, pitch / 2];
 rail_w0 = 7;               // at the plate's face
 rail_w1 = 11;              // at the rail's face
 rail_d = 2;
-rail_len = 30;
+rail_len = 38;
 rail_play = 0.2;           // each side
 
 assert(neck_w <= slot[0] - 0.4, "hook neck too wide for the slot");
@@ -44,7 +44,7 @@ assert(hook_x[1] - hook_x[0] == pitch, "hooks not one slot pitch apart");
 // neck's underside then); it must stay above the neck's bottom over the tip.
 assert(neck_h > neck_l + tip_t + 1, "the neck's 45° top runs into its bottom");
 assert(rail_w1 - rail_w0 >= 2, "rail too shallow to hold the box");
-assert(rail_len >= 0.6 * 45, "rail too short for the box");   // 45: the box's start height until the layout sets H
+assert(rail_len >= 0.6 * 62, "rail too short for the box");   // 62: the stacked box's start height until Task 4 sets H
 
 // One hook, centred on x, its neck's top at z = top where it leaves the plate. Side view (Y, Z):
 // the neck runs back, its top falling 45°; the tip drops behind the board.
