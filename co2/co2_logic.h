@@ -127,8 +127,9 @@ inline int wifi_bars(float dbm) {
   return 4;
 }
 
-// Office screen pages in the order the left button shows them: 0 Main, 1 Big CO2, 2 Graph.
-constexpr int PAGE_COUNT = 3;
+// Office screen pages in the order the left button shows them: 0 Main, 1 Big CO2,
+// 2 Graph, 3 Climate (big temperature), 4 Climate graph.
+constexpr int PAGE_COUNT = 5;
 inline int next_page(int page) { return (page + 1) % PAGE_COUNT; }
 
 // Office screen brightness (%) for a short press on the right button: 100, 70, 40, 10, then 100
@@ -182,9 +183,13 @@ class History {
   int count_ = 0;
 };
 
-// The office graph page's history: one reading every 5 minutes for 6 hours. A function
-// static, because ESPHome globals are declared before this header is included.
+// The office graph pages' history: one reading every 5 minutes for 6 hours. Function
+// statics, because ESPHome globals are declared before this header is included.
 inline History<72> &office_history() {
+  static History<72> h;
+  return h;
+}
+inline History<72> &temperature_history() {
   static History<72> h;
   return h;
 }

@@ -135,10 +135,12 @@ static void test_wifi_bars() {
 }
 
 static void test_pages() {
-  CHECK(co2::PAGE_COUNT == 3);
+  CHECK(co2::PAGE_COUNT == 5);
   CHECK(co2::next_page(0) == 1);
   CHECK(co2::next_page(1) == 2);
-  CHECK(co2::next_page(2) == 0);
+  CHECK(co2::next_page(2) == 3);
+  CHECK(co2::next_page(3) == 4);
+  CHECK(co2::next_page(4) == 0);
 }
 
 static void test_brightness_steps() {

@@ -57,7 +57,7 @@ globals:
   - id: usb_action
     type: int
     initial_value: "0"
-  # Screen page: 0 Main, 1 Big CO2, 2 Graph (co2::next_page).
+  # Screen page: 0 Main, 1 Big CO2, 2 Graph, 3 Climate, 4 Climate graph (co2::next_page).
   - id: page
     type: int
     initial_value: "0"
@@ -430,11 +430,13 @@ switch:
       number: GPIO20  # D9
       inverted: ${screen_pin_inverted}
 
-# One reading every 5 minutes for the graph page's 6-hour minimum and maximum.
+# One reading every 5 minutes for the graph pages' 6-hour minimum and maximum.
 interval:
   - interval: 5min
     then:
-      - lambda: co2::office_history().push(id(co2_ppm).state);
+      - lambda: |-
+          co2::office_history().push(id(co2_ppm).state);
+          co2::temperature_history().push(id(bme_temperature).state);
 
 graph:
   - id: co2_graph
@@ -446,6 +448,14 @@ graph:
     y_grid: 400
     min_value: 400
     min_range: 800
+  - id: temperature_graph
+    sensor: bme_temperature
+    duration: 6h
+    width: 304
+    height: 150
+    x_grid: 1h
+    y_grid: 1.0
+    min_range: 2.0
 
 spi:
   clk_pin: GPIO19   # D8
@@ -455,13 +465,20 @@ font:
   - file: "gfonts://Roboto@500"
     id: f_huge
     size: 110
-    glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-"]
+    glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "."]
   - file: "gfonts://Roboto@500"
     id: f_big
     size: 64
+  # The inside temperature and humidity on the main page, readable from the table.
+  - file: "gfonts://Roboto@500"
+    id: f_large
+    size: 48
+    glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", ".", "°", "C", "%"]
   - file: "gfonts://Roboto@500"
     id: f_mid
     size: 26
+    glyphsets: [GF_Latin_Kernel]
+    glyphs: ["°"]
   - file: "gfonts://Roboto"
     id: f_small
     size: 20
@@ -571,6 +588,48 @@ display:
         return;
       }
 
+      if (id(page) == 3) {
+        // Climate: the inside temperature readable across the room, "°C" beside its top.
+        const float t = id(bme_temperature).state;
+        if (std::isnan(t)) {
+          it.print(150, 6, id(f_huge), grey, TextAlign::TOP_CENTER, "---");
+        } else {
+          char num[8];
+          snprintf(num, sizeof num, "%.1f", t);
+          int bx, by, bw, bh;
+          it.get_text_bounds(150, 6, num, id(f_huge), TextAlign::TOP_CENTER, &bx, &by, &bw, &bh);
+          it.print(150, 6, id(f_huge), white, TextAlign::TOP_CENTER, num);
+          it.print(bx + bw + 4, 30, id(f_mid), grey, TextAlign::TOP_LEFT, "°C");
+        }
+        // Humidity and pressure on one baseline.
+        if (!std::isnan(id(bme_humidity).state))
+          it.printf(8, 118, id(f_big), white, TextAlign::TOP_LEFT, "%.0f%%", id(bme_humidity).state);
+        if (!std::isnan(id(bme_pressure).state))
+          it.printf(312, 153, id(f_mid), grey, TextAlign::TOP_RIGHT, "%.0f hPa", id(bme_pressure).state);
+        it.print(8, 204, id(f_small), grey, TextAlign::TOP_LEFT, "Outside");
+        if (std::isnan(id(outside_temp).state))
+          it.print(90, 204, id(f_small), grey, TextAlign::TOP_LEFT, "no data");
+        else if (std::isnan(id(outside_humidity).state))
+          it.printf(90, 204, id(f_small), white, TextAlign::TOP_LEFT, "%.0f°C", id(outside_temp).state);
+        else
+          it.printf(90, 204, id(f_small), white, TextAlign::TOP_LEFT, "%.0f°C  %.0f%%",
+                    id(outside_temp).state, id(outside_humidity).state);
+        return;
+      }
+
+      if (id(page) == 4) {
+        // Climate graph: the inside temperature for the last 6 hours; empty after a restart.
+        it.graph(8, 34, id(temperature_graph), white);
+        it.print(8, 190, id(f_small), grey, TextAlign::TOP_LEFT, "6 h");
+        it.print(312, 190, id(f_small), grey, TextAlign::TOP_RIGHT, "now");
+        if (!std::isnan(id(bme_temperature).state))
+          it.printf(8, 214, id(f_small), white, TextAlign::TOP_LEFT, "%.1f°C", id(bme_temperature).state);
+        auto &th = co2::temperature_history();
+        if (th.count() > 0)
+          it.printf(312, 214, id(f_small), grey, TextAlign::TOP_RIGHT, "min %.1f  max %.1f", th.min(), th.max());
+        return;
+      }
+
       if (id(page) == 2) {
         // Graph: the last 6 hours; it starts empty after a restart.
         it.graph(8, 34, id(co2_graph), white);
@@ -595,14 +654,18 @@ display:
         it.print(248, 70, id(f_mid), c, TextAlign::TOP_LEFT, co2::level_word(level));
       }
 
-      it.print(8, 132, id(f_small), grey, TextAlign::TOP_LEFT, "Inside");
-      it.printf(90, 132, id(f_small), white, TextAlign::TOP_LEFT, "%.1f°C  %.0f%%  %.0f hPa",
-                id(bme_temperature).state, id(bme_humidity).state, id(bme_pressure).state);
+      // Inside, large enough to read from the table; the pressure is on the Climate page.
+      if (std::isnan(id(bme_temperature).state))
+        it.print(8, 124, id(f_large), grey, TextAlign::TOP_LEFT, "--.-°C");
+      else
+        it.printf(8, 124, id(f_large), white, TextAlign::TOP_LEFT, "%.1f°C", id(bme_temperature).state);
+      if (!std::isnan(id(bme_humidity).state))
+        it.printf(312, 124, id(f_large), white, TextAlign::TOP_RIGHT, "%.0f%%", id(bme_humidity).state);
 
       // Weather comes from HA; until it arrives (or if met.no is down) say so.
-      it.print(8, 168, id(f_small), grey, TextAlign::TOP_LEFT, "Outside");
+      it.print(8, 178, id(f_small), grey, TextAlign::TOP_LEFT, "Outside");
       if (std::isnan(id(outside_temp).state)) {
-        it.print(90, 168, id(f_small), grey, TextAlign::TOP_LEFT, "no data");
+        it.print(90, 178, id(f_small), grey, TextAlign::TOP_LEFT, "no data");
       } else {
         // Temperature and humidity, then the sky word if the line still fits (x 312).
         char hum[8] = "";
@@ -612,18 +675,18 @@ display:
         snprintf(line, sizeof line, "%.0f°C%s  %s", id(outside_temp).state, hum,
                  co2::condition_text(id(weather_condition).state.c_str()));
         int bx, by, bw, bh;
-        it.get_text_bounds(90, 168, line, id(f_small), TextAlign::TOP_LEFT, &bx, &by, &bw, &bh);
+        it.get_text_bounds(90, 178, line, id(f_small), TextAlign::TOP_LEFT, &bx, &by, &bw, &bh);
         if (90 + bw > 312) snprintf(line, sizeof line, "%.0f°C%s", id(outside_temp).state, hum);
-        it.print(90, 168, id(f_small), white, TextAlign::TOP_LEFT, line);
+        it.print(90, 178, id(f_small), white, TextAlign::TOP_LEFT, line);
       }
 
-      it.print(8, 204, id(f_small), grey, TextAlign::TOP_LEFT, "Today");
+      it.print(8, 208, id(f_small), grey, TextAlign::TOP_LEFT, "Today");
       if (std::isnan(id(today_low).state) || std::isnan(id(today_high).state)) {
-        it.print(90, 204, id(f_small), grey, TextAlign::TOP_LEFT, "no data");
+        it.print(90, 208, id(f_small), grey, TextAlign::TOP_LEFT, "no data");
       } else {
         const std::string &rain = id(next_rain).state;
         bool dry = rain.empty() || rain == "none";
-        it.printf(90, 204, id(f_small), white, TextAlign::TOP_LEFT, "%.0f° / %.0f°  %s%s",
+        it.printf(90, 208, id(f_small), white, TextAlign::TOP_LEFT, "%.0f° / %.0f°  %s%s",
                   id(today_low).state, id(today_high).state,
                   dry ? "no rain" : "rain ", dry ? "" : rain.c_str());
       }
