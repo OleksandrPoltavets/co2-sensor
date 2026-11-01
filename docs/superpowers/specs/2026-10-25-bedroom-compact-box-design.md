@@ -50,7 +50,7 @@ The office box taught three things (user, 2026-10-31):
 - XIAO ESP32-C6, USB-C power only. **No battery, no battery or USB divider, no screen
   transistor.**
 - SCD41 (the second one) and a BME280 (the spare bought for the bedroom).
-- The white 0.96" SSD1306 OLED (`GME12864`, 128 × 64, I²C `0x3C`), on its 4 pins.
+- The 0.96" SSD1306 OLED, yellow/blue (rows 0–15 yellow, 16–63 blue; the only one in stock, 2026-10-31), 128 × 64, I²C `0x3C`, on its 4 pins.
 - A button board with two tactile switches, **no resistors**: each switch goes from its own XIAO
   pin to GND (see "Firmware").
 - I²C addresses do not clash: OLED `0x3C`, SCD41 `0x62`, BME280 `0x76` (SDO to GND).

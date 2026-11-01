@@ -1,6 +1,7 @@
-# Bedroom CO2 sensor: XIAO ESP32-C6 + SCD41 + BME280 + white 0.96" SSD1306 OLED
-# (GME12864) + two buttons. USB power only. The box is stacked: the sensors in a room at the
-# bottom, the XIAO and the OLED above (spec: docs/superpowers/specs/2026-10-25-bedroom-compact-box-design.md).
+# Bedroom CO2 sensor: XIAO ESP32-C6 + SCD41 + BME280 + 0.96" SSD1306 OLED + two buttons.
+# The OLED is yellow/blue: rows 0-15 yellow, 16-63 blue, with a small gap between them, so
+# no text crosses from one band to the other. USB power only. The box is stacked: the sensors
+# in a room at the bottom, the XIAO and the OLED above (spec: docs/superpowers/specs/2026-10-25-bedroom-compact-box-design.md).
 # Button A (D1) shows the next of four pages; button B (D2) turns the screen off and on, the
 # same as the "Screen" switch in HA. Each button is a switch from its pin to GND: no ADC.
 # The OLED has no backlight: "off" is the SSD1306's display-off command, no power switch.
@@ -194,59 +195,62 @@ display:
 
       // Start screen until the first CO2 reading, for 30 s at most: after that a dead
       // SCD41 shows as "--" on the pages. The build date stands in for a version.
+      // Every page: the yellow band (rows 0-15) holds one short line, the blue part the rest.
       if (!have && millis() < 30000) {
-        it.print(64, 8, id(f_mid), TextAlign::TOP_CENTER, "CO2 Bedroom");
-        it.print(64, 32, id(f_small), TextAlign::TOP_CENTER, "Starting...");
-        it.strftime(64, 63, id(f_small), TextAlign::BOTTOM_CENTER, "FW %d-%m-%Y",
+        it.print(64, 14, id(f_mid), TextAlign::BASELINE_CENTER, "CO2 Bedroom");
+        it.print(64, 38, id(f_small), TextAlign::BASELINE_CENTER, "Starting...");
+        it.strftime(64, 60, id(f_small), TextAlign::BASELINE_CENTER, "FW %d-%m-%Y",
                     ESPTime::from_epoch_local(App.get_build_time()));
         return;
       }
 
       if (id(page) == 1) {
-        // Climate, large.
+        // Climate: the pressure in the yellow band; temperature and humidity large.
+        it.print(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "Climate");
         if (std::isnan(t)) {
-          it.print(0, 0, id(f_mid), "--");
+          it.print(0, 40, id(f_mid), TextAlign::BASELINE_LEFT, "--");
           return;
         }
-        it.printf(0, 0, id(f_mid), "%.1f°C", t);
-        it.printf(0, 22, id(f_mid), "%.0f%%", id(bme_humidity).state);
-        it.printf(0, 44, id(f_mid), "%.0f hPa", id(bme_pressure).state);
+        it.printf(127, 13, id(f_small), TextAlign::BASELINE_RIGHT, "%.0f hPa", id(bme_pressure).state);
+        it.printf(0, 38, id(f_mid), TextAlign::BASELINE_LEFT, "%.1f°C", t);
+        it.printf(0, 62, id(f_mid), TextAlign::BASELINE_LEFT, "%.0f%%", id(bme_humidity).state);
         return;
       }
 
       if (id(page) == 2) {
-        // CO2 graph: the last 6 hours; it starts empty after a restart.
-        it.graph(0, 0, id(co2_graph));
+        // CO2 graph: the last 6 hours in the blue part; it starts empty after a restart.
         auto &h = co2::bedroom_history();
         if (h.count() > 0)
-          it.printf(0, 51, id(f_small), TextAlign::TOP_LEFT, "min %.0f  max %.0f", h.min(), h.max());
+          it.printf(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "CO2 %.0f - %.0f", h.min(), h.max());
         else
-          it.print(0, 51, id(f_small), TextAlign::TOP_LEFT, "6 h");
+          it.print(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "CO2 6 h");
+        it.graph(0, 16, id(co2_graph));
         return;
       }
 
       if (id(page) == 3) {
-        // Temperature graph: the last 6 hours; it starts empty after a restart.
-        it.graph(0, 0, id(temp_graph));
+        // Temperature graph: the last 6 hours in the blue part; it starts empty after a restart.
         auto &th = co2::bedroom_temperature_history();
         if (th.count() > 0)
-          it.printf(0, 51, id(f_small), TextAlign::TOP_LEFT, "%.1f - %.1f°C", th.min(), th.max());
+          it.printf(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "%.1f - %.1f°C", th.min(), th.max());
         else
-          it.print(0, 51, id(f_small), TextAlign::TOP_LEFT, "6 h");
+          it.print(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "Temperature 6 h");
+        it.graph(0, 16, id(temp_graph));
         return;
       }
 
-      // Page 1: CO2 large with its level word; the temperature mid size, humidity small.
+      // Page 1: the level word in the yellow band; CO2 large in the blue part, then the
+      // temperature mid size and the humidity small.
       if (!have) {
-        it.print(0, 0, id(f_big), "--");
+        it.print(0, 43, id(f_big), TextAlign::BASELINE_LEFT, "--");
       } else {
-        it.printf(0, 0, id(f_big), "%.0f", ppm);
-        it.print(127, 4, id(f_mid), TextAlign::TOP_RIGHT, co2::level_word(level));
-        it.print(127, 26, id(f_small), TextAlign::TOP_RIGHT, "ppm");
+        it.print(0, 14, id(f_mid), TextAlign::BASELINE_LEFT, co2::level_word(level));
+        it.printf(0, 43, id(f_big), TextAlign::BASELINE_LEFT, "%.0f", ppm);
+        it.print(127, 43, id(f_small), TextAlign::BASELINE_RIGHT, "ppm");
       }
       if (std::isnan(t)) {
-        it.print(0, 44, id(f_mid), "--");
+        it.print(0, 63, id(f_mid), TextAlign::BASELINE_LEFT, "--");
       } else {
-        it.printf(0, 44, id(f_mid), "%.1f°C", t);
-        it.printf(127, 50, id(f_small), TextAlign::TOP_RIGHT, "%.0f%%", id(bme_humidity).state);
+        it.printf(0, 63, id(f_mid), TextAlign::BASELINE_LEFT, "%.1f°C", t);
+        it.printf(127, 63, id(f_small), TextAlign::BASELINE_RIGHT, "%.0f%%", id(bme_humidity).state);
       }

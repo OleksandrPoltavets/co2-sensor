@@ -1,0 +1,200 @@
+<title>Bedroom Pin Soldering</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one column of steps; each step is a drawing beside short text, stacked on a phone. */
+:root{
+  --bg:#f3f4f2; --panel:#ffffff; --fg:#1d2321; --muted:#5d6763; --line:#c9cfcb;
+  --accent:#1f6f8b;               /* steel blue: arrows, step numbers */
+  --ok:#0b7a5a; --bad:#c2410c;     /* paired with a tick / cross and a word */
+  --metal:#b58a2a; --plastic:#2b2f2e; --solder:#9aa3a8;
+  --scd:#1f5c3e; --bme:#5b3f8f; --xiao:#2f3a4a; --bb:#e6e3dc; --bbhole:#b9b4a8;
+  --sensor:#d9dde0; --plier:#7c8a96;
+  --body:"Atkinson Hyperlegible",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141917; --panel:#1c2220; --fg:#e7ebe9; --muted:#9aa5a0; --line:#34403b;
+  --accent:#5fb3d3; --ok:#3ccf9e; --bad:#ff8a4c;
+  --metal:#d9ad48; --plastic:#0b0d0c; --solder:#c4ccd1;
+  --scd:#2f8a5d; --bme:#8a6cc4; --xiao:#4a5a70; --bb:#3a3832; --bbhole:#59554b;
+  --sensor:#8d969c; --plier:#a7b4bf; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --panel:#1c2220; --fg:#e7ebe9; --muted:#9aa5a0; --line:#34403b;
+  --accent:#5fb3d3; --ok:#3ccf9e; --bad:#ff8a4c;
+  --metal:#d9ad48; --plastic:#0b0d0c; --solder:#c4ccd1;
+  --scd:#2f8a5d; --bme:#8a6cc4; --xiao:#4a5a70; --bb:#3a3832; --bbhole:#59554b;
+  --sensor:#8d969c; --plier:#a7b4bf; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding-block:28px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:22px}
+h1{font-size:1.9rem;margin:0;text-wrap:balance}
+.lead{color:var(--muted);margin:0;max-width:62ch}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:center}
+@media (max-width:720px){.step{grid-template-columns:minmax(0,1fr)}}
+.step h2{font-size:1.2rem;margin:0 0 8px;display:flex;gap:10px;align-items:baseline}
+.n{font-family:var(--mono);color:var(--accent);font-weight:600}
+.step ol,.step ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+.step p{margin:0 0 8px}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:var(--body);fill:var(--fg);font-size:12px}
+svg .sm{font-size:10.5px;fill:var(--muted)}
+svg .mono{font-family:var(--mono);font-size:10.5px;fill:var(--muted)}
+.metal{fill:var(--metal)} .plastic{fill:var(--plastic)} .solder{fill:var(--solder)}
+.scd{fill:var(--scd)} .bme{fill:var(--bme)} .xiao{fill:var(--xiao)} .sensor{fill:var(--sensor)}
+.bb{fill:var(--bb)} .hole{fill:var(--bbhole)} .plier{fill:var(--plier)}
+.arrow{stroke:var(--accent);stroke-width:2;fill:none}
+.arrowhead{fill:var(--accent)}
+.lead-line{stroke:var(--muted);stroke-width:1;fill:none}
+.okc{fill:var(--ok)} .badc{fill:var(--bad)} .okt{fill:var(--ok)!important;font-weight:700} .badt{fill:var(--bad)!important;font-weight:700}
+.bads{stroke:var(--bad);stroke-width:2.5}
+.tag{display:inline-block;font-family:var(--mono);font-size:.8rem;padding:1px 7px;border-radius:4px;border:1px solid var(--line)}
+.ok{color:var(--ok);font-weight:700} .bad{color:var(--bad);font-weight:700}
+.note{border-left:3px solid var(--accent);padding:4px 0 4px 12px;color:var(--muted);margin:0}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>Bedroom box: how to solder the pins</h1>
+    <p class="lead">Parts: XIAO ESP32-C6, SCD41, BME280. All three boards get straight pins. No bending. The drawings are side views, roughly to scale.</p>
+  </header>
+
+  <!-- 1 anatomy -->
+  <section class="step">
+    <svg viewBox="0 0 360 200" role="img" aria-label="Side view of one pin in the plastic strip">
+      <rect class="metal" x="146" y="22" width="7" height="160" rx="1"/>
+      <rect class="plastic" x="130" y="58" width="40" height="30" rx="2"/>
+      <path class="lead-line" d="M155 36 H215"/><text x="220" y="40">short leg, about 3 mm</text>
+      <text x="220" y="54" class="sm">goes through the board</text>
+      <path class="lead-line" d="M170 73 H215"/><text x="220" y="77">plastic, 2.5 mm</text>
+      <path class="lead-line" d="M155 140 H215"/><text x="220" y="144">long leg, about 6 mm</text>
+      <text x="220" y="158" class="sm">breadboard or cable plug</text>
+      <text x="20" y="40" class="mono">SIDE VIEW</text>
+      <text x="20" y="54" class="mono">1 pin</text>
+    </svg>
+    <div>
+      <h2><span class="n">1</span>Know your pin strip</h2>
+      <p>Each pin has a <b>short leg</b> and a <b>long leg</b>. The plastic sits between them.</p>
+      <p>The short leg always goes through the board. The long leg is the plug side.</p>
+      <p>Snap the strip to length with pliers: <span class="tag">XIAO 2 × 7</span> <span class="tag">SCD41 all pins (4)</span> <span class="tag">BME280 all 6</span></p>
+    </div>
+  </section>
+
+  <!-- 2 XIAO -->
+  <section class="step">
+    <svg viewBox="0 0 360 230" role="img" aria-label="XIAO on two straight pin strips that stand in the breadboard">
+      <rect class="bb" x="20" y="150" width="320" height="50" rx="3"/>
+      <g class="hole"><rect x="88" y="150" width="9" height="4"/><rect x="258" y="150" width="9" height="4"/></g>
+      <!-- legs into breadboard (dashed look) -->
+      <rect class="metal" x="89" y="150" width="7" height="40" opacity=".45"/>
+      <rect class="metal" x="259" y="150" width="7" height="40" opacity=".45"/>
+      <!-- plastic -->
+      <rect class="plastic" x="77" y="126" width="31" height="24" rx="2"/>
+      <rect class="plastic" x="247" y="126" width="31" height="24" rx="2"/>
+      <!-- XIAO board -->
+      <rect class="xiao" x="62" y="114" width="232" height="12" rx="2"/>
+      <rect class="sensor" x="40" y="100" width="40" height="14" rx="3"/>
+      <text x="40" y="94" class="sm">USB-C</text>
+      <!-- short legs + solder -->
+      <rect class="metal" x="89" y="96" width="7" height="18"/>
+      <rect class="metal" x="259" y="96" width="7" height="18"/>
+      <path class="solder" d="M82 114 Q92.5 96 103 114 Z"/>
+      <path class="solder" d="M252 114 Q262.5 96 273 114 Z"/>
+      <path class="lead-line" d="M262 98 L300 66"/><text x="250" y="60">solder on top</text>
+      <text x="150" y="122" style="fill:#fff;font-size:11px">XIAO, chips up</text>
+      <path class="lead-line" d="M108 138 L140 170"/><text x="120" y="218" class="sm">breadboard holds the pins straight</text>
+      <path class="lead-line" d="M140 170 L150 205"/>
+      <text x="20" y="30" class="mono">SIDE VIEW</text>
+    </svg>
+    <div>
+      <h2><span class="n">2</span>XIAO: straight, the same as the office</h2>
+      <ol>
+        <li>Push two 7-pin strips into the breadboard, long legs down.</li>
+        <li>Put the XIAO on top, chips and USB-C up. The short legs come through its holes.</li>
+        <li>Solder all 14 joints on top. The breadboard keeps the pins straight.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 3 sensors straight -->
+  <section class="step">
+    <svg viewBox="0 0 360 200" role="img" aria-label="Sensor board on straight pins: plastic on the side without the sensor, solder on the sensor side">
+      <text x="14" y="20" class="mono">SIDE VIEW · SOLDERING</text>
+      <!-- board flat, sensor up -->
+      <rect class="scd" x="60" y="100" width="200" height="16" rx="2"/>
+      <rect class="sensor" x="150" y="66" width="80" height="34" rx="3"/>
+      <text x="166" y="88" style="font-size:11px">SCD41</text>
+      <!-- plastic under, legs down -->
+      <rect class="plastic" x="76" y="116" width="26" height="26" rx="2"/>
+      <rect class="metal" x="85.5" y="84" width="7" height="100"/>
+      <path class="solder" d="M76 100 Q89 80 102 100 Z"/>
+      <path class="lead-line" d="M92 88 L120 46"/><text x="96" y="40" class="okt">solder here, sensor side</text>
+      <path class="lead-line" d="M102 130 L150 150"/><text x="154" y="154">plastic under the board</text>
+      <text x="154" y="168" class="sm">the side without the sensor</text>
+      <path class="lead-line" d="M93 175 L150 185"/><text x="154" y="189" class="sm">long legs: breadboard or cable</text>
+    </svg>
+    <div>
+      <h2><span class="n">3</span>Sensors: straight pins too, no bending</h2>
+      <ol>
+        <li>Put the plastic on the side <b>without</b> the sensor.</li>
+        <li>Push the short legs through to the sensor side.</li>
+        <li>Solder on the <b>sensor side</b>. Use 2–3 s per joint. Keep the iron off the sensor.</li>
+      </ol>
+      <p>Easy way: push the strip into the breadboard, long legs down. Put the board on top, sensor up, and solder. This is the same trick as the XIAO.</p>
+      <p class="note">SCD41: 4 pins. BME280: all 6 pins.</p>
+    </div>
+  </section>
+
+  <!-- 4 use -->
+  <section class="step">
+    <svg viewBox="0 0 360 230" role="img" aria-label="Left: on the breadboard the sensor faces up. Right: in the box the board is turned over, the sensor faces the floor vents and the cable goes up">
+      <text x="14" y="20" class="mono">BREADBOARD TEST</text>
+      <rect class="bb" x="14" y="150" width="140" height="34" rx="3"/>
+      <rect class="metal" x="40.5" y="104" width="6" height="60"/>
+      <rect class="plastic" x="31" y="126" width="25" height="24" rx="2"/>
+      <rect class="bme" x="24" y="112" width="110" height="14" rx="2"/>
+      <rect class="sensor" x="86" y="100" width="20" height="12" rx="2"/>
+      <text x="20" y="206" class="sm">sensor faces up</text>
+
+      <text x="190" y="20" class="mono">IN THE BOX (LATER)</text>
+      <!-- floor with vent gaps -->
+      <rect x="176" y="190" width="40" height="5" style="fill:var(--muted)"/>
+      <rect x="226" y="190" width="40" height="5" style="fill:var(--muted)"/>
+      <rect x="276" y="190" width="40" height="5" style="fill:var(--muted)"/>
+      <rect x="326" y="190" width="20" height="5" style="fill:var(--muted)"/>
+      <text x="200" y="214" class="sm">floor vents: room air in</text>
+      <!-- board upside down -->
+      <rect class="bme" x="196" y="140" width="130" height="14" rx="2"/>
+      <rect class="sensor" x="270" y="154" width="22" height="14" rx="2"/>
+      <rect class="plastic" x="206" y="116" width="25" height="24" rx="2"/>
+      <rect class="metal" x="215.5" y="96" width="6" height="58"/>
+      <rect x="208" y="60" width="21" height="40" rx="2" style="fill:var(--plastic)"/>
+      <path d="M218.5 60 V30" style="stroke:var(--muted);stroke-width:3;fill:none"/>
+      <text x="236" y="44" class="sm">cable up</text><text x="236" y="57" class="sm">to the XIAO</text>
+      <path class="lead-line" d="M292 164 L320 120"/><text x="296" y="112" class="sm">sensor down</text>
+      <path class="arrow" d="M300 186 V172"/><path class="arrowhead" d="M300 166 L294 176 L306 176 Z"/>
+    </svg>
+    <div>
+      <h2><span class="n">4</span>One soldering, two uses</h2>
+      <p><b>Breadboard test:</b> the board lies flat, sensor up. The Bedroom tab drawing shows the sensors this way.</p>
+      <p><b>Box:</b> the board is turned over and lies flat at the bottom. The sensor faces the floor vents. The pins point up, and the cable goes up to the XIAO.</p>
+      <p>The board above each sensor is a small roof against the warm part of the box.</p>
+    </div>
+  </section>
+
+  <!-- 7 checks -->
+  <section class="step" style="grid-template-columns:minmax(0,1fr)">
+    <div>
+      <h2><span class="n">5</span>Before you power up</h2>
+      <ul>
+        <li>Each joint is a small, shiny cone around the leg.</li>
+        <li>No solder bridges between two pins.</li>
+        <li>No flux and no alcohol near the sensor openings. Do not wash the sensor boards.</li>
+        <li>BME280: CSB goes to 3V3 and SDO goes to GND (address 0x76). The Bedroom tab shows the wires.</li>
+        <li>Push each Dupont wire fully into the breadboard. A loose 3V3 or GND wire made the office screen flicker.</li>
+      </ul>
+    </div>
+  </section>
+</div>
