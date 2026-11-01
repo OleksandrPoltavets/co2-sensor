@@ -200,9 +200,10 @@ static void test_bedroom_history() {
 }
 
 static void test_bedroom_pages() {
-  CHECK(co2::BEDROOM_PAGE_COUNT == 4);
+  CHECK(co2::BEDROOM_PAGE_COUNT == 5);
   CHECK(co2::next_bedroom_page(0) == 1);
-  CHECK(co2::next_bedroom_page(3) == 0);
+  CHECK(co2::next_bedroom_page(3) == 4);
+  CHECK(co2::next_bedroom_page(4) == 0);
 }
 
 static void test_bedroom_temperature_history() {

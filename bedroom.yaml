@@ -2,7 +2,7 @@
 # The OLED is yellow/blue: rows 0-15 yellow, 16-63 blue, with a small gap between them, so
 # no text crosses from one band to the other. USB power only. The box is stacked: the sensors
 # in a room at the bottom, the XIAO and the OLED above (spec: docs/superpowers/specs/2026-10-25-bedroom-compact-box-design.md).
-# Button A (D1) shows the next of four pages; button B (D2) turns the screen off and on, the
+# Button A (D1) shows the next of five pages; button B (D2) turns the screen off and on, the
 # same as the "Screen" switch in HA. Each button is a switch from its pin to GND: no ADC.
 # The OLED has no backlight: "off" is the SSD1306's display-off command, no power switch.
 
@@ -39,7 +39,7 @@ esphome:
         - component.update: oled
 
 globals:
-  # Screen page: 0 CO2, 1 Climate, 2 CO2 graph, 3 Temperature graph (co2::next_bedroom_page).
+  # Screen page: 0 CO2, 1 In, 2 Out, 3 CO2 graph, 4 Temperature graph (co2::next_bedroom_page).
   - id: page
     type: int
     initial_value: "0"
@@ -57,6 +57,14 @@ sensor:
     humidity:
       filters:
         - offset: ${scd_rh_offset}
+
+  # Outdoor values for the "Out" page, from the same Zigbee outdoor sensor as the office screen.
+  - platform: homeassistant
+    id: outside_temp
+    entity_id: sensor.tuya_th_outdoor_temperature
+  - platform: homeassistant
+    id: outside_humidity
+    entity_id: sensor.tuya_th_outdoor_humidity
 
   - platform: bme280_i2c
     address: 0x76
@@ -164,11 +172,16 @@ graph:
     y_grid: 1.0
     min_range: 2.0
 
+# The date in the yellow band (from HA, as on the office screen).
+time:
+  - platform: homeassistant
+    id: ha_time
+
 font:
   - file: "gfonts://Roboto@500"
     id: f_big
     size: 34                # 4 digits about 76 px, clear of the level word from x 79
-    glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-"]
+    glyphs: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "."]
   - file: "gfonts://Roboto@500"
     id: f_mid
     size: 18
@@ -204,47 +217,75 @@ display:
         return;
       }
 
-      if (id(page) == 1) {
-        // Climate: the pressure in the yellow band; temperature and humidity large.
-        it.print(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "Climate");
-        if (std::isnan(t)) {
-          it.print(0, 40, id(f_mid), TextAlign::BASELINE_LEFT, "--");
-          return;
+      // The yellow band on every page, all in f_small: the page's own item from x 0 (at most
+      // 65 px: "18.2-21.4°" is 55), the Wi-Fi bars at x 69-83 (co2::wifi_bars() filled, the
+      // rest outlined, so the count reads without colour), the date right-aligned to x 127
+      // (at most 39 px, "28 Nov", so it starts at x 88 or later).
+      auto now = id(ha_time).now();
+      if (now.is_valid())
+        it.printf(127, 13, id(f_small), TextAlign::BASELINE_RIGHT, "%d %s", now.day_of_month,
+                  now.strftime("%b").c_str());
+      const int bars = wifi::global_wifi_component->is_connected() ? co2::wifi_bars(id(wifi_rssi).state) : 0;
+      for (int i = 0; i < 4; i++) {
+        const int h = 3 * (i + 1), x = 69 + 4 * i, y = 14 - h;
+        if (i < bars)
+          it.filled_rectangle(x, y, 3, h);
+        else
+          it.rectangle(x, y, 3, h);
+      }
+
+      // In (page 1) and Out (page 2): the temperature large, "°C" after it, then the humidity
+      // mid size; In also shows the pressure small. NaN (no value yet) shows "--".
+      if (id(page) == 1 || id(page) == 2) {
+        const bool in = id(page) == 1;
+        const float tv = in ? t : id(outside_temp).state;
+        const float hv = in ? id(bme_humidity).state : id(outside_humidity).state;
+        it.print(0, 13, id(f_small), TextAlign::BASELINE_LEFT, in ? "In" : "Out");
+        if (std::isnan(tv)) {
+          it.print(0, 43, id(f_big), TextAlign::BASELINE_LEFT, "--");
+        } else {
+          char buf[12];
+          snprintf(buf, sizeof(buf), "%.1f", tv);
+          int x1, y1, w, h;
+          it.get_text_bounds(0, 43, buf, id(f_big), TextAlign::BASELINE_LEFT, &x1, &y1, &w, &h);
+          it.print(0, 43, id(f_big), TextAlign::BASELINE_LEFT, buf);
+          it.print(x1 + w + 2, 43, id(f_mid), TextAlign::BASELINE_LEFT, "°C");
         }
-        it.printf(127, 13, id(f_small), TextAlign::BASELINE_RIGHT, "%.0f hPa", id(bme_pressure).state);
-        it.printf(0, 38, id(f_mid), TextAlign::BASELINE_LEFT, "%.1f°C", t);
-        it.printf(0, 62, id(f_mid), TextAlign::BASELINE_LEFT, "%.0f%%", id(bme_humidity).state);
+        if (!std::isnan(hv))
+          it.printf(0, 63, id(f_mid), TextAlign::BASELINE_LEFT, "%.0f%%", hv);
+        if (in && !std::isnan(id(bme_pressure).state))
+          it.printf(127, 63, id(f_small), TextAlign::BASELINE_RIGHT, "%.0f hPa", id(bme_pressure).state);
         return;
       }
 
-      if (id(page) == 2) {
+      if (id(page) == 3) {
         // CO2 graph: the last 6 hours in the blue part; it starts empty after a restart.
         auto &h = co2::bedroom_history();
         if (h.count() > 0)
-          it.printf(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "CO2 %.0f - %.0f", h.min(), h.max());
+          it.printf(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "%.0f-%.0f", h.min(), h.max());
         else
           it.print(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "CO2 6 h");
         it.graph(0, 16, id(co2_graph));
         return;
       }
 
-      if (id(page) == 3) {
+      if (id(page) == 4) {
         // Temperature graph: the last 6 hours in the blue part; it starts empty after a restart.
         auto &th = co2::bedroom_temperature_history();
         if (th.count() > 0)
-          it.printf(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "%.1f - %.1f°C", th.min(), th.max());
+          it.printf(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "%.1f-%.1f°", th.min(), th.max());
         else
-          it.print(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "Temperature 6 h");
+          it.print(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "Temp 6 h");
         it.graph(0, 16, id(temp_graph));
         return;
       }
 
-      // Page 1: the level word in the yellow band; CO2 large in the blue part, then the
+      // Page 1: "CO2" and the level word in the yellow band; CO2 large in the blue part, then the
       // temperature mid size and the humidity small.
       if (!have) {
         it.print(0, 43, id(f_big), TextAlign::BASELINE_LEFT, "--");
       } else {
-        it.print(0, 14, id(f_mid), TextAlign::BASELINE_LEFT, co2::level_word(level));
+        it.printf(0, 13, id(f_small), TextAlign::BASELINE_LEFT, "CO2 %s", co2::level_word(level));
         it.printf(0, 43, id(f_big), TextAlign::BASELINE_LEFT, "%.0f", ppm);
         it.print(127, 43, id(f_small), TextAlign::BASELINE_RIGHT, "ppm");
       }

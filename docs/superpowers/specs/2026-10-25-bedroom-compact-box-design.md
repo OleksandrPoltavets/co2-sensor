@@ -211,13 +211,16 @@ H > 68 (feet, foot and rail included).
 - **B (right), short press:** the screen on or off. B flips the same `Screen` switch HA sees.
 - After 1 minute with no press the screen goes back to page 1.
 
-**Pages (128 × 64, one colour), approved by the user 2026-10-31:**
+**Pages (128 × 64, yellow band rows 0–15, blue rows 16–63), approved by the user 2026-10-31,
+changed 2026-11-01 (In / Out). Every yellow band: the page's item, the Wi-Fi bars, the date:**
 
 1. CO2 as large as fits, with GOOD / FAIR / BAD (`co2::level_for`, the shared limits); the
    temperature larger than the first version, humidity small (as the office main page now).
-2. Temperature, humidity and pressure, large.
-3. CO2 over the last 6 hours, with the 6-hour minimum and maximum (`bedroom_history()`).
-4. **New:** temperature over the last 6 hours, as the office "Climate graph" page. Its own
+2. **In:** the room temperature large, the humidity mid size, the pressure small.
+3. **Out:** the outdoor temperature large and humidity mid size, from HA
+   (`sensor.tuya_th_outdoor_temperature` / `_humidity`, as the office screen).
+4. CO2 over the last 6 hours, with the 6-hour minimum and maximum (`bedroom_history()`).
+5. **New:** temperature over the last 6 hours, as the office "Climate graph" page. Its own
    history in `co2_logic.h` (the office's `temperature_history()` is the office's).
 
 **The bedroom needs its own page count.** `co2::PAGE_COUNT` is 5 for the office since 306480b, so
@@ -295,6 +298,6 @@ Wi-Fi signal; the `Screen` switch; the common Calibrate CO2, Restart and limit s
 9. **Accuracy:** after the soak and the offsets, both sensors within ±0.2 °C of the TIMMERFLOTTE
    mean, at night and in the day, on the SKÅDIS. The raw box heat (before offsets) is recorded;
    less than the office's (BME280 about 1.85 °C, SCD41 about 2.3 °C) is the goal.
-10. Firmware on the real node: all entities in HA; A cycles the 4 pages and returns to page 1
+10. Firmware on the real node: all entities in HA; A cycles the 5 pages and returns to page 1
     after 1 minute; B turns the screen off and on; the HA `Screen` switch and B agree; with the
     screen off A does nothing; no hang or Wi-Fi drop in 24 h with power save on.
