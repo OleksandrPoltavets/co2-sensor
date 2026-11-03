@@ -129,8 +129,13 @@ air →│upright │   sensor room, sealed from the warm part
 - **USB-C out the left wall** of the warm part, as the office box (the XIAO and the cable plug
   are the same parts: the office USB-C hole, ∩-shaped sleeve and stops carry over). The cable
   hangs down on the window side.
-- **Buttons A and B on the top**, the office cap design (flat on the stem, 0.15 play). The
-  button board hangs under the top.
+- **Buttons A and B on the top** (user, 2026-11-03: flatter, no caps): a tongue cut in the top
+  over each switch, hinged at its front; the switch's actuator runs in a groove in the top's
+  underside. The button board slides in under the top on two rails and drops behind two small
+  ridges. A `button_test` piece checks the feel before the hood is printed.
+- **USB cable on the table** (user, 2026-11-03): a sideways pull at the plug (the cable across
+  the table, hanging off its edge) tips the box at about 33 g. A cable clip does not fit the
+  50 mm width. The fit test tries the real cable; if the box tips, use a 90° plug pointing down.
 - **Feet** keep the floor vents clear of the table.
 - **Standing firm on the table:** a thin, light box with a cable on its side can tip. The
   builder adds what it needs and checks it (see "Done means"). Allowed: feet or a foot that
@@ -291,11 +296,11 @@ Wi-Fi signal; the `Screen` switch; the common Calibrate CO2, Restart and limit s
 ## Done means
 
 1. `enclosure/bedroom-compact.scad` renders every printed part (hood/tray or as the builder
-   splits it, caps, SKÅDIS plate) with no failed `assert` and no warning;
+   splits it, the button test piece, SKÅDIS plate) with no failed `assert` and no warning;
    `python3 enclosure/check-stl.py` gives 0 / 0 for each.
 2. Every office and old bedroom STL is byte for byte the same as before.
 3. The office compact box's `assert` set, applied to this box: boards in their rooms with play,
-   the sensor room sealed, every cable path, every screwdriver path, the walls held, the caps
+   the sensor room sealed, every cable path, every screwdriver path, the walls held, the button tongues
    flat, the USB-C hole and sleeve, the parts able to go together in their order.
 4. New `assert`s: the sensor room is below every warm part (XIAO, its carrier, the OLED); no
    board or structure part crosses the thermal break except the sealed notch; each sensor's
@@ -308,8 +313,8 @@ Wi-Fi signal; the `Screen` switch; the common Calibrate CO2, Restart and limit s
 6. A 3D view the user can turn, the shell able to hide, the plate shown on and off, published
    as an artifact. The build page's BEDROOM section updated to the new boards and box.
 7. Test pieces first: the SKÅDIS hook (fits, holds) and the rail (slides on, lifts off).
-8. After printing: the fit test (every screw in with a straight driver; no wall moves; caps do
-   not turn; USB-C tight; hangs straight on SKÅDIS and does not lift when A or B is pressed;
+8. After printing: the fit test (every screw in with a straight driver; no wall moves; the tongues click their switches; the button board
+   stays put; USB-C tight; hangs straight on SKÅDIS and does not lift when A or B is pressed;
    stands on the table and does not tip when A or B is pressed or when the cable hangs off the
    table edge). Sensirion's sanity check: 15 min; CO2 noise under 20 ppm between readings; CO2
    reacts within 60 s to a breath.
