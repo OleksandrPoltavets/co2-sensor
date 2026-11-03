@@ -109,11 +109,15 @@ air →│upright │   sensor room, sealed from the warm part
 - **Sensor room (bottom):** the full width and depth of the box under the warm part. Sealed from
   the warm part, small dead volume. **Vents in the front face and in the floor only.** No vents
   in the left, right or back walls.
-- **Sensors upright, facing the front slots** (as the office BME280 now faces its wall slots):
-  the SCD41 stands with its sensor toward the front vents; the BME280 too, in the coolest,
-  lowest spot. Each sensor sits right behind its own slots, so room air reaches it before box
-  air does. How they stand (an upright carrier, a 90° header, foam) is the builder's, by the
-  measured parts.
+- **Sensors flat, facing down to the floor vents** (user, 2026-11-03, chosen from four layouts in
+  `docs/bedroom-sensor-options-3d.html`): one sensor proto board slides into two ledges in the
+  side walls; the SCD41 and the BME280 hang under it on their straight pins (plastic between the
+  boards, pins soldered into the proto board), sensor side down, each right over its own floor
+  slots, so room air reaches it before box air does. The 4-wire cable (3V3, GND, SDA, SCL) is
+  soldered on the proto board's top: no plug in the sensor room, which keeps the room about 18
+  mm tall. Its other end is a Dupont plug on the XIAO carrier. The BME280's CSB → 3V3 and
+  SDO → GND links are on the proto board. Upright sensors or plugs at the sensor end made the
+  box 78–93 mm tall; 90° pins made it 39 mm deep.
 - **Thermal break between the two parts:** the warm part's floor and the sensor room's roof are
   separate, with air between them, joined only where the structure needs it. No board, bar or
   screw block runs from the warm part into the sensor room (Sensirion: no stiff part that
@@ -155,8 +159,8 @@ H > 68 (feet, foot and rail included).
 - **Standing XIAO carrier:** the XIAO sockets and the header rows for I²C (to the sensor carrier
   and the OLED) and for the button board (A, B, GND). Cut from the proto PCB set; the model
   takes its measured size.
-- **Sensor carrier:** SCD41 and BME280, both upright and facing the front (see "Layout"). The
-  builder picks its shape with the user's measurements.
+- **Sensor carrier:** a proto board on two ledges, the SCD41 and the BME280 hanging under it
+  (see "Layout"). The model sets its size; the user cuts it to that.
 - **Button board:** two switches, three wires (A, B, GND).
 - **OLED:** on its 4 pins (VCC, GND, SCL, SDA), a cable to the XIAO carrier's I²C header.
 - Each cable a bare wire of a set length; the model's cable checks use those lengths.
@@ -295,7 +299,7 @@ Wi-Fi signal; the `Screen` switch; the common Calibrate CO2, Restart and limit s
    flat, the USB-C hole and sleeve, the parts able to go together in their order.
 4. New `assert`s: the sensor room is below every warm part (XIAO, its carrier, the OLED); no
    board or structure part crosses the thermal break except the sealed notch; each sensor's
-   face has a front slot in front of it; no vent in the left, right or back walls; the hooks 40
+   face has a floor slot under it; no vent in the left, right or back walls; the hooks 40
    mm apart and sized for 5 × 15 slots on a 4.82–5.23 board; nothing on the back sticks out
    past the rail; the feet are lowest; `rail_len >= 0.6 * H`; the box's centre of mass (parts
    at estimated weights) stays inside the footprint with margin.

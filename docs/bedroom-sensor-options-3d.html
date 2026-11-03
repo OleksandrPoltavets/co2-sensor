@@ -1,0 +1,307 @@
+<title>Bedroom Sensor Layouts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one model viewer on top, the four layouts as a row of choice buttons, a fact strip under it. */
+:root {
+  --bg: #eef1f3; --panel: #ffffff; --fg: #1d2429; --muted: #5b6770; --line: #cfd6db; --stage: #dfe5e9;
+  --warm: #e69f00; --sensor: #0072b2; --carrier: #f0e442; --plug: #cc79a7; --wire: #009e73; --plate: #9aa6ae; --shell: #f2f2ee; --vent: #1d2429;
+  --ok: #009e73; --bad: #d55e00;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #13181c; --panel: #1b2227; --fg: #e4e9ec; --muted: #9aa6ae; --line: #2e3840; --stage: #20282e;
+  --sensor: #56b4e9; --plate: #6b7780; --shell: #d9d9d4; --vent: #0b0e10; --bad: #f08c4f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #13181c; --panel: #1b2227; --fg: #e4e9ec; --muted: #9aa6ae; --line: #2e3840; --stage: #20282e;
+  --sensor: #56b4e9; --plate: #6b7780; --shell: #d9d9d4; --vent: #0b0e10; --bad: #f08c4f; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1100px; margin: 0 auto; padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 28px; margin: 0; text-wrap: balance; letter-spacing: .01em; }
+.sub { color: var(--muted); margin: 2px 0 0; max-width: 70ch; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.choice { font: 14px var(--body); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  padding: 10px 12px; cursor: pointer; text-align: left; display: grid; gap: 4px; min-width: 0; }
+.choice[aria-pressed="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.choice:focus-visible, button:focus-visible { outline: 2px solid var(--sensor); outline-offset: 2px; }
+.choice b { font: 600 15px var(--display); }
+.chip { font: 600 12px var(--body); display: inline-flex; gap: 6px; align-items: center; }
+.chip.ok { color: var(--ok); } .chip.bad { color: var(--bad); }
+.stage { position: relative; height: min(60vh, 540px); min-height: 320px; background: var(--stage); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.status { position: absolute; left: 12px; bottom: 10px; font: 12px var(--mono); color: var(--muted); }
+.size { position: absolute; right: 12px; top: 10px; font: 600 15px var(--mono); font-variant-numeric: tabular-nums; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bar .label { font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-right: 4px; }
+button.v { font: 14px var(--body); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.sw { width: 12px; height: 12px; flex: none; border: 1px solid var(--muted); }
+.sw.warm { background: var(--warm); transform: rotate(45deg) scale(.8); }
+.sw.sensor { background: var(--sensor); }
+.sw.plug { background: var(--plug); width: 6px; height: 14px; }
+.sw.carrier { background: var(--carrier); width: 16px; height: 5px; }
+.sw.wire { background: var(--wire); height: 4px; width: 14px; border: 0; }
+.sw.plate { background: var(--plate); height: 5px; }
+.sw.vent { background: var(--vent); width: 3px; height: 12px; box-shadow: 5px 0 0 var(--vent); margin-right: 5px; }
+.sw.limit { border: 1px dashed var(--bad); background: transparent; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.fact { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; min-width: 0; }
+.fact h2 { font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; }
+.fact p, .fact ul { margin: 0; }
+.fact ul { padding-left: 18px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;600&display=swap">
+
+<div class="wrap">
+  <header>
+    <h1>Bedroom sensor layouts</h1>
+    <p class="sub">Four ways to put the SCD41 and the BME280 in the bottom of the stacked bedroom box. The top part (screen, XIAO, buttons) is the same in all four. Choice 5 is the real model of layout 1, as its checks see it. Parts are drawn as simple blocks at their measured sizes. The positions are estimates, made before the real model. The dashed box is the size limit: 50 wide × 35 deep × 68 tall, feet included. Drag to turn, scroll or pinch to zoom.</p>
+  </header>
+
+  <div class="choices" role="group" aria-label="Layouts" id="choices"></div>
+
+  <div class="stage" id="stage"><div class="size" id="size"></div><div class="status" id="status">Loading the viewer…</div></div>
+
+  <div class="bar" role="group" aria-label="Views">
+    <span class="label">View</span>
+    <button class="v" id="v-side">Side</button>
+    <button class="v" id="v-front">Front</button>
+    <button class="v" id="v-angle">Angle</button>
+    <button class="v" id="v-top">Top</button>
+    <button class="v" id="v-under">Underside</button>
+  </div>
+  <div class="legend">
+    <span><i class="sw warm"></i>Warm parts: screen, XIAO, button board</span>
+    <span><i class="sw sensor"></i>Sensors</span>
+    <span><i class="sw carrier"></i>Sensor proto board (layout 1)</span>
+    <span><i class="sw plug"></i>Dupont plugs (21.5 mm with the wire bend)</span>
+    <span><i class="sw wire"></i>Soldered wires and cable</span>
+    <span><i class="sw plate"></i>Warm floor and sensor room roof (3 mm air between)</span>
+    <span><i class="sw vent"></i>Vents</span>
+    <span><i class="sw limit"></i>Size limit</span>
+  </div>
+
+  <div class="facts">
+    <div class="fact"><h2>This layout</h2><p id="what"></p></div>
+    <div class="fact"><h2>Good</h2><ul id="good"></ul></div>
+    <div class="fact"><h2>Bad</h2><ul id="bad"></ul></div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// Units mm. OpenSCAD axes: X right, Y back (to the wall), Z up; origin front-left-bottom (table).
+const LIMIT = [50, 35, 68], WALL = 2, FOOT = 4, W = 46;
+const BREAK = 3, WARM_FLOOR = 1.5, ROOF = 1.5, WARM_H = 38.9;   // warm part: floor top to top outside
+
+// The warm part, the same in every layout. z0 = the warm floor's top.
+function warm(z0, D) {
+  const top = z0 + WARM_H - WALL;   // inside of the top wall
+  return [
+    ['plate', WALL, WALL, z0 - WARM_FLOOR, W - WALL, D - WALL, z0],
+    ['warm', 9.2, 4.1, z0 + .5, 36.8, 5.7, z0 + 28.5],              // OLED board 27.6 × 28
+    ['vent', 11.15, 2.3, z0 + 10.9, 34.85, 4.1, z0 + 23.9],         // its dark glass 23.7 × 13 (drawn dark)
+    ['plug', 17.9, 5.7, z0 + 26, 28.1, 20.2, z0 + 28.5],            // OLED plug, straight back
+    ['warm', 3, 24, z0 + 1, 40.5, 25.6, z0 + 34],                   // XIAO carrier, standing
+    ['warm', 2, 9, z0 + 7, 23, 24, z0 + 24.8],                      // XIAO on its sockets
+    ['plate', .6, 7, z0 + 11.4, 7.9, 10.3, z0 + 20.4],              // USB-C in the left wall
+    ['plug', 37.6, 2.5, z0 + 4, 40.2, 24, z0 + 31],                 // XIAO header plugs, forward, right of the screen
+    ['warm', 9, 3, top - 7.4, 37, 13, top - 5.8],                   // button board under the top
+    ['warm', 17.2, 5.5, top - 5.8, 21.2, 9.5, top - 1],             // switch A
+    ['warm', 24.8, 5.5, top - 5.8, 28.8, 9.5, top - 1],             // switch B
+    ['shellsolid', 15.7, 4, top - 1, 22.7, 11, top + WALL + 1.5],   // cap A
+    ['shellsolid', 23.3, 4, top - 1, 30.3, 11, top + WALL + 1.5],   // cap B
+    ['plug', 29, 10, top - 7.4 - 21.5, 36.6, 12.5, top - 7.4],      // button plug, hanging down
+    ['wire', 38.2, 19, z0 - WARM_FLOOR - BREAK - ROOF, 39.6, 20.4, z0 + 4],   // sensor cable up through the sealed notch
+  ];
+}
+const floorVents = D => { const v = []; for (let x = 6; x <= 39; x += 3.6) v.push(['vent', x, 6, FOOT - .01, x + 1.6, D - 9, FOOT + WALL + .01]); return v; };
+const frontVents = (z0, z1) => { const v = []; for (let x = 6; x <= 39; x += 3.6) v.push(['vent', x, -.01, z0, x + 1.6, WALL + .01, z1]); return v; };
+const F = FOOT + WALL;   // the sensor room's floor (inside)
+
+const options = [
+  { key: 'soldered', name: '1. Flat, wires soldered on', D: 34, room: 18, verdict: ['ok', '≈ Fits: 1 mm over, shorter feet fix it'],
+    what: 'A small proto board (yellow) slides into two ledges in the side walls. Both sensor boards hang under it on their straight pins, sensor side down to the floor vents; the pins are soldered into the proto board. The 4-wire cable to the XIAO is soldered on its top. The only plug is at the XIAO end.',
+    good: ['Smallest box that fits the wall', 'Smallest sensor room: it follows the room air fastest', 'One board: the tracks join both sensors, no jumper wires', 'Opens like the office box: unplug at the XIAO, slide the board out'],
+    bad: ['The sensors cannot be unplugged at their end', 'Changing a sensor means a soldering iron'],
+    parts: [
+      ['carrier', 2.25, 3, F + 12.6, 43.75, 24, F + 14.2],                                                       // sensor proto board on ledges
+      ['plate', 2, 3, F + 11.2, 3.5, 24, F + 12.6], ['plate', 42.5, 3, F + 11.2, 44, 24, F + 12.6],              // its ledges
+      ['vent', 7.9, 20, F + 10.1, 18.1, 22.5, F + 12.6], ['vent', 27.4, 15, F + 10.1, 37.6, 17.5, F + 12.6],    // pin plastic
+      ['sensor', 3.5, 4, F + 8.5, 21.5, 23, F + 10.1], ['sensor', 7.5, 8.5, F + 2, 17.5, 18.5, F + 8.5],          // SCD41 board + sensor (face down)
+      ['sensor', 25, 6, F + 8.5, 40, 18, F + 10.1], ['sensor', 31, 10.5, F + 7.5, 34, 13.5, F + 8.5],            // BME280 board + sensor
+      ['wire', 7.9, 20, F + 14.2, 18.1, 22.5, F + 15.4], ['wire', 27.4, 15, F + 14.2, 37.6, 17.5, F + 15.4],    // solder joints on top
+      ['wire', 18.1, 20.5, F + 14.2, 39.6, 21.5, F + 15.4], ['wire', 38.2, 19, F + 14.2, 39.6, 21.5, F + 18],   // cable to the notch
+    ] },
+  { key: 'plugs', name: '2. Flat, plugs on top', D: 34, room: 32.6, verdict: ['bad', '✕ Too tall'],
+    what: 'As layout 1, but each sensor keeps its straight pins with a Dupont plug on them. Each plug stands about 21.5 mm up, so the sensor room grows tall.',
+    good: ['Both cable ends unplug', 'No soldering on the sensors'],
+    bad: ['About 16 mm over the height limit', 'A tall, thin box tips over more easily', 'A bigger sensor room reacts more slowly'],
+    parts: [
+      ['sensor', 3.5, 4, F + 8.5, 21.5, 23, F + 10.1], ['sensor', 7.5, 8.5, F + 2, 17.5, 18.5, F + 8.5],
+      ['sensor', 25, 6, F + 3, 40, 18, F + 4.6], ['sensor', 31, 10.5, F + 1.5, 34, 13.5, F + 3],
+      ['plug', 7.9, 19.5, F + 10.1, 18.1, 22, F + 31.6], ['plug', 27.4, 13, F + 4.6, 37.6, 15.5, F + 26.1],
+      ['wire', 18.1, 20, F + 29, 39.6, 21.4, F + 30.5], ['wire', 37.6, 14, F + 24, 39.6, 21.4, F + 25.5], ['wire', 38.2, 19, F + 24, 39.6, 21.4, F + 32.6],
+    ] },
+  { key: 'angled', name: '3. Flat, 90° pins, plugs lie flat', D: 39, room: 16, verdict: ['bad', '✕ Too deep'],
+    what: 'Both sensors lie flat and face down. Their pins are bent 90°, so each plug lies flat beside its board. Each plug needs its own row, so the sensors sit one behind the other.',
+    good: ['Both cable ends unplug', 'The lowest box of the four'],
+    bad: ['39 mm deep, 4 mm over the limit: it sticks out further from the wall', 'The plugs fill the floor, so fewer floor vents reach the sensors'],
+    parts: [
+      ['sensor', 2.5, 2.5, F + 8.5, 20.5, 21.5, F + 10.1], ['sensor', 6.5, 7, F + 2, 16.5, 17, F + 8.5],
+      ['plug', 20.5, 10, F + 8.5, 42, 12.5, F + 11.1],
+      ['sensor', 2.5, 23, F + 3, 17.5, 35, F + 4.6], ['sensor', 8.5, 27.5, F + 1.5, 11.5, 30.5, F + 3],
+      ['plug', 17.5, 28, F + 3, 39, 30.5, F + 5.6],
+      ['wire', 38.2, 12.5, F + 10, 39.6, 28, F + 11.4], ['wire', 38.2, 19, F + 10, 39.6, 20.4, F + 16],
+    ] },
+  { key: 'upright', name: '4. Standing up, facing the front (old plan)', D: 34, room: 42.5, verdict: ['bad', '✕ Much too tall'],
+    what: 'The first plan: both boards stand on their edge and face front vents. Their pins point up, with a plug on top. The board height and the plug add up.',
+    good: ['Both cable ends unplug', 'Front vents point straight at the sensors'],
+    bad: ['About 25 mm over the height limit', 'Tips over most easily', 'The biggest sensor room of the four'],
+    parts: [
+      ['sensor', 3, 9, F + 1, 21, 10.6, F + 20], ['sensor', 7, 2.5, F + 5.5, 17, 9, F + 15.5],
+      ['sensor', 25, 5, F + 1, 40, 6.6, F + 13], ['sensor', 31, 3.5, F + 5, 34, 5, F + 8],
+      ['plug', 6.9, 8.5, F + 20, 17.1, 11, F + 41.5], ['plug', 27.4, 4.5, F + 13, 37.6, 7, F + 34.5],
+      ['wire', 17.1, 9, F + 39, 39.6, 10.4, F + 40.5], ['wire', 37.6, 5, F + 32, 39.6, 10.4, F + 33.5], ['wire', 38.2, 9, F + 32, 39.6, 20.4, F + 42.5],
+    ] },
+  { key: 'model', name: '5. Model now: layout 1 as built', D: 33.05, H: 67.75, model: true, verdict: ['bad', '⚠ Tipping waits for the cable weight'],
+    what: 'The real model from enclosure/bedroom-compact.scad, every part as a block, as the checks see it. The screen, the button board (slides in on two rails) and the XIAO carrier go in from the open back. The XIAO plugs sit in two columns right of the screen. The green block is the sealed cable hole through the 3 mm air gap.',
+    good: ['50 × 33 × 68 with the feet: inside the limits', 'Every part fits, every way in is clear', 'Both sensors over floor vents; only the cable hole crosses the air gap', 'Cables: 24, 29 and 11 mm used of 100'],
+    bad: ['Tipping: with a guessed 30 g cable pull, 59 % of what tips it (limit 50 %); passes up to 25 g', 'The button caps sit 1 mm right of centre'],
+    blocks: [["hood_left", [0, 0, 0, 2, 33.05, 63.75], "shell", "shell"], ["hood_right", [44, 0, 0, 46, 33.05, 63.75], "shell", "shell"], ["hood_top", [0, 0, 61.75, 46, 33.05, 63.75], "shell", "shell"], ["hood_front", [0, 0, 21, 46, 2, 63.75], "shell", "shell"], ["tray_floor", [2.25, 0, 0, 43.75, 33.05, 2], "shell", "shell"], ["tray_back", [2.25, 29.65, 0, 43.75, 33.05, 61.5], "shell", "shell"], ["foot", [-2, 0.5, -4, 4, 6.5, 0], "shell", "shell"], ["foot", [-2, 26.55, -4, 4, 32.55, 0], "shell", "shell"], ["foot", [42, 0.5, -4, 48, 6.5, 0], "shell", "shell"], ["foot", [42, 26.55, -4, 48, 32.55, 0], "shell", "shell"], ["oled", [9.2, 4.1, 25.7, 36.8, 5.7, 53.7], "board", "warm"], ["oled_glass", [10.15, 2.3, 32.9, 35.85, 4.1, 49.9], "board", "warm"], ["oled_plug", [17.92, 5.7, 51.16, 28.08, 25.2, 53.7], "board", "warm"], ["xiao_carrier", [3.05, 23.75, 26.2, 43.01, 25.35, 48.72], "board", "warm"], ["xiao", [2.05, 10.85, 28.56, 23.05, 11.85, 46.36], "board", "warm"], ["xiao_pins", [3.05, 11.85, 28.56, 23.05, 23.75, 46.36], "board", "warm"], ["xiao_parts", [8.9, 8.75, 28.56, 23.05, 10.85, 46.36], "board", "warm"], ["xiao_usb", [1.55, 7.55, 32.96, 8.9, 10.85, 41.96], "board", "warm"], ["xiao_wires", [3.05, 25.35, 28.2, 43.01, 28.95, 46.72], "board", "warm"], ["xiao_plugs", [37.3, 2.25, 28.57, 42.38, 23.75, 46.35], "board", "warm"], ["button_board", [10.03, 3.69, 54.2, 37.97, 13.85, 60.6], "board", "warm"], ["button_plug", [28.69, 11.31, 32.7, 36.31, 13.85, 54.2], "board", "warm"], ["sensor_board", [4.45, 2.25, 14.1, 41.55, 23.25, 15.7], "board", "cool"], ["scd41", [6, 2.75, 10, 24, 21.75, 11.6], "board", "cool"], ["scd41_sensor", [9.95, 7.2, 3.5, 20.05, 17.3, 10], "board", "cool"], ["scd41_pins", [9.92, 19.21, 11.6, 20.08, 21.75, 14.1], "board", "cool"], ["bme280", [24.8, 4, 10, 39.8, 16, 11.6], "board", "cool"], ["bme280_sensor", [31.05, 8.75, 9, 33.55, 11.25, 10], "board", "cool"], ["bme280_pins", [24.68, 13.46, 11.6, 39.92, 16, 14.1], "board", "cool"], ["sensor_solder", [5.45, 3.25, 15.7, 40.55, 22.25, 18.7], "board", "cool"], ["sr_left", [3, 2, 2, 4.2, 29.65, 19.2], "tray", "cool"], ["sr_right", [41.8, 2, 2, 43, 29.65, 19.2], "tray", "cool"], ["sr_front_wall", [2.3, 0, 0, 43.7, 2, 20.7], "tray", "cool"], ["roof", [3, 2, 19.2, 43, 29.65, 20.7], "tray", "cool"], ["sc_ledge", [4.2, 2.25, 12.6, 5.4, 23.25, 14.1], "tray", "cool"], ["sc_ledge", [40.6, 2.25, 12.6, 41.8, 23.25, 14.1], "tray", "cool"], ["warm_floor", [2, 2, 23.7, 44, 29.4, 25.2], "hood", "warm"], ["oled_post", [9.95, 2, 26.65, 12.55, 4.1, 29.25], "hood", "warm"], ["oled_post", [9.95, 2, 50.15, 12.55, 4.1, 52.75], "hood", "warm"], ["oled_post", [33.45, 2, 26.65, 36.05, 4.1, 29.25], "hood", "warm"], ["oled_post", [33.45, 2, 50.15, 36.05, 4.1, 52.75], "hood", "warm"], ["bb_rail", [8.83, 6.2, 53, 11.03, 29.4, 61.75], "hood", "warm"], ["bb_rail", [36.97, 6.2, 53, 39.17, 29.4, 61.75], "hood", "warm"], ["xc_floor_rib", [3.05, 22.25, 25.2, 43.01, 23.45, 27.7], "hood", "warm"], ["xc_hanger", [3.05, 22.25, 47.22, 7.05, 23.45, 61.75], "hood", "warm"], ["xc_hanger", [39.01, 22.25, 47.22, 43.01, 23.45, 61.75], "hood", "warm"], ["xc_rstop", [43.16, 23.05, 26.2, 44, 26.05, 48.72], "hood", "warm"], ["usb_sleeve", [2, 6.25, 31.66, 2.85, 9.2, 43.26], "hood", "warm"], ["back_block", [2, 23.65, 55.75, 8, 29.4, 61.75], "hood", "warm"], ["back_block", [38, 23.65, 55.75, 44, 29.4, 61.75], "hood", "warm"], ["sensor_notch", [35.8, 3, 19.2, 40.8, 16, 25.2], "break", "break"]] },
+];
+for (const o of options) {
+  if (o.model) continue;
+  o.s = F + o.room + ROOF;                     // sensor room roof top
+  o.z0 = o.s + BREAK + WARM_FLOOR;             // warm floor top
+  o.H = Math.round((o.z0 + WARM_H) * 10) / 10;
+  o.vents = o.key === 'upright' ? frontVents(F + 2, F + 20) : floorVents(o.D);
+}
+
+// Choice buttons.
+const choices = $('choices');
+for (const o of options) {
+  const b = document.createElement('button');
+  b.className = 'choice'; b.id = 'o-' + o.key; b.setAttribute('aria-pressed', 'false');
+  b.innerHTML = `<b>${o.name}</b><span class="num">${W} × ${o.D} × ${o.H} mm</span><span class="chip ${o.verdict[0]}">${o.verdict[1]}</span>`;
+  b.onclick = () => show(o);
+  choices.append(b);
+}
+
+// Viewer.
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(150, 300, 200); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, .5); fill.position.set(-200, 100, -150); scene.add(fill);
+
+const mats = {
+  warm: new THREE.MeshStandardMaterial({ roughness: .55 }),
+  sensor: new THREE.MeshStandardMaterial({ roughness: .5 }),
+  carrier: new THREE.MeshStandardMaterial({ roughness: .5 }),
+  plug: new THREE.MeshStandardMaterial({ roughness: .6 }),
+  wire: new THREE.MeshStandardMaterial({ roughness: .6 }),
+  plate: new THREE.MeshStandardMaterial({ roughness: .7, transparent: true, opacity: .75 }),
+  vent: new THREE.MeshStandardMaterial({ roughness: .9 }),
+  shellsolid: new THREE.MeshStandardMaterial({ roughness: .75 }),
+  shell: new THREE.MeshStandardMaterial({ roughness: .75, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide }),
+  edge: new THREE.LineBasicMaterial(),
+  limit: new THREE.LineDashedMaterial({ dashSize: 2, gapSize: 1.6 }),
+};
+function themeColors() {
+  for (const k of ['warm', 'sensor', 'carrier', 'plug', 'wire', 'plate', 'vent']) mats[k].color.set(css('--' + k));
+  mats.shellsolid.color.set(css('--shell')); mats.shell.color.set(css('--shell'));
+  mats.edge.color.set(css('--muted')); mats.limit.color.set(css('--bad'));
+  scene.background = new THREE.Color(css('--stage'));
+}
+themeColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeColors);
+new MutationObserver(themeColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+let group = null, target = new THREE.Vector3(), current = null;
+function block(kind, x0, y0, z0, x1, y1, z1) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mats[kind]);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  return m;
+}
+function outline(x0, y0, z0, x1, y1, z1, mat) {
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0)), mat);
+  l.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  if (mat === mats.limit) l.computeLineDistances();
+  return l;
+}
+function show(o) {
+  current = o;
+  for (const b of choices.children) b.setAttribute('aria-pressed', b.id === 'o-' + o.key);
+  if (group) scene.remove(group);
+  // Z-up OpenSCAD into Y-up three.js: front (Y = 0) faces the camera.
+  group = new THREE.Group(); group.rotation.x = -Math.PI / 2; group.position.set(-W / 2, 0, o.D / 2);
+  const D = o.D;
+  if (o.model) {
+    // The model's own coordinates: Z = 0 is the floor's underside, the feet below it.
+    group.add(block('shell', 0, 0, FOOT, W, D, o.H), outline(0, 0, FOOT, W, D, o.H, mats.edge));
+    const kind = ([n, , side, heat]) =>
+      n.startsWith('hood_') ? null : n === 'foot' ? 'shellsolid' : n === 'oled_glass' || n.endsWith('_pins') ? 'vent'
+      : n.includes('plug') ? 'plug' : n === 'sensor_board' ? 'carrier' : n === 'sensor_solder' || heat === 'break' ? 'wire'
+      : side === 'board' ? (heat === 'warm' ? 'warm' : 'sensor') : 'plate';
+    for (const b of o.blocks) { const k = kind(b); if (!k) continue;
+      const [x0, y0, z0, x1, y1, z1] = b[1]; group.add(block(k, x0, y0, z0 + FOOT, x1, y1, z1 + FOOT)); }
+    for (let x = 7; x <= 35.9; x += 3.6) group.add(block('vent', x, 3, FOOT - .01, x + 1.6, 28.65, FOOT + WALL + .01));
+  } else {
+  group.add(block('shell', 0, 0, FOOT, W, D, o.H), outline(0, 0, FOOT, W, D, o.H, mats.edge));
+  for (const [x, y] of [[2, 2], [W - 8, 2], [2, D - 8], [W - 8, D - 8]]) group.add(block('shellsolid', x, y, 0, x + 6, y + 6, FOOT));
+  group.add(block('plate', WALL, WALL, o.s - ROOF, W - WALL, D - WALL, o.s));
+  for (const p of [...o.vents, ...o.parts, ...warm(o.z0, D)]) group.add(block(...p));
+  }
+  group.add(outline(-(LIMIT[0] - W) / 2, 0, 0, W + (LIMIT[0] - W) / 2, LIMIT[1], LIMIT[2], mats.limit));
+  scene.add(group);
+  target.set(0, o.H / 2, 0);
+  $('size').textContent = `${W} × ${D} × ${o.H} mm`;
+  $('what').textContent = o.what;
+  $('good').innerHTML = o.good.map(t => `<li>${t}</li>`).join('');
+  $('bad').innerHTML = o.bad.map(t => `<li>${t}</li>`).join('');
+  view(lastView);
+}
+
+const views = { side: [-1, .12, .02], front: [0, .15, 1], angle: [-.8, .5, 1], top: [0, 1, .02], under: [.2, -1, .3] };
+let lastView = 'side';
+function view(name) {
+  lastView = name;
+  const d = new THREE.Vector3(...views[name]).normalize();
+  camera.position.copy(target).addScaledVector(d, 270);
+  controls.target.copy(target); controls.update();
+}
+for (const n of Object.keys(views)) $('v-' + n).onclick = () => view(n);
+
+function size() {
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+new ResizeObserver(size).observe(stage); size();
+show(options[0]);
+$('status').hidden = true;
+(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+</script>
