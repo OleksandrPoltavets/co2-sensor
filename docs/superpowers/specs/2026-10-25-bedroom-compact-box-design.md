@@ -161,6 +161,20 @@ H > 68 (feet, foot and rail included).
 - **OLED:** on its 4 pins (VCC, GND, SCL, SDA), a cable to the XIAO carrier's I²C header.
 - Each cable a bare wire of a set length; the model's cable checks use those lengths.
 
+## Measured (user, 2026-11-03)
+
+- **OLED:** board 27.6 × 28.0 (the pins on a 27.6 edge). 4 holes, 2.0 diameter, centres
+  23.5 apart both ways (25.5 over the outer edges). The dark glass area 23.7 × 13.0: 4.8
+  from the pin edge, 10.4 from the opposite edge (sum 28.2 against 28.0: the caliper's
+  doubt); 1.9 from the left and the right edges, so centred left to right (1.9 + 23.7 + 1.9 =
+  27.5 against 27.6). The glass top 1.8 over the board. On the back: pins 8.4, pins + Dupont plug 14.5.
+- **XIAO, its USB-C, SCD41, BME280:** the same parts as the office; the model takes the
+  office values (`office-compact.scad`) and the office model sizes (SCD41 about 18 × 19,
+  BME280 about 15 × 12).
+- **USB-C cable:** the same type as the office's; the model takes the office's plug size.
+- **XIAO carrier, button board, sensor pins:** not built yet. The model sets their sizes;
+  the user cuts and solders to them.
+
 ## Firmware: `bedroom.yaml`
 
 `co2/common.yaml` + BME280 + SSD1306 + buttons, as `office.yaml`. Secret `co2_bedroom_api_key`
