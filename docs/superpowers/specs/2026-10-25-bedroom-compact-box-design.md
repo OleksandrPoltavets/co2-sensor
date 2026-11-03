@@ -132,11 +132,18 @@ air →│upright │   sensor room, sealed from the warm part
 - **Buttons A and B on the top** (user, 2026-11-03: flatter, no caps): a tongue cut in the top
   over each switch, hinged at its front; the switch's actuator runs in a groove in the top's
   underside. The button board slides in under the top on two rails and drops behind two small
-  ridges. A `button_test` piece checks the feel before the hood is printed.
+  ridges. A `button_test` piece checks the feel before the hood is printed (printed 2026-11-03:
+  pass). Each tongue has a round dot on top, to find it by feel, and a nub under it on the
+  actuator's centre, so the press lands on the actuator and the tongue bends less (user,
+  2026-11-03). The nub is at most `act_gap - bb_bump` tall, so the board still slides in.
 - **USB cable on the table** (user, 2026-11-03): a sideways pull at the plug (the cable across
   the table, hanging off its edge) tips the box at about 33 g. A cable clip does not fit the
   50 mm width. The fit test tries the real cable; if the box tips, use a 90° plug pointing down.
-- **Feet** keep the floor vents clear of the table.
+- **Feet** keep the floor vents clear of the table. Four glued rubber feet, Ø 8 × 3, no printed
+  feet (user, 2026-11-03, as the office box). They sit on the tray floor only, 0.5 in from its
+  edges (a foot across the seam would glue the hood to the tray); the floor slots over them stop
+  1 mm short. Ø 11.5 feet covered the BME280's slot. The narrower stance lowers the USB cable
+  limit on a table to 16 g (was 24 g); on the SKÅDIS plate it does not matter.
 - **Standing firm on the table:** a thin, light box with a cable on its side can tip. The
   builder adds what it needs and checks it (see "Done means"). Allowed: feet or a foot that
   widen the footprint, counted in the size limits below. Not allowed (my call): metal weights

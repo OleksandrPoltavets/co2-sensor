@@ -131,6 +131,12 @@ act_d = 3.5;               // the actuator, a common 6 × 6 switch's (not measur
 skin_t = 0.8;              // the top's skin over the grooves: the tongue's thickness (2 lines)
 act_gap = 0.3;             // actuator top to the skin, as it slides in (over the board's back stop, bb_bump)
 tongue = [5, 7];           // X × Y, its free end 0.5 behind the actuator
+// Dots (user, 2026-11-03, after the button_test print): a round dot on each tongue's top, to find
+// it by feel, and a nub under it on the actuator's centre, so the press lands on the actuator and
+// the tongue bends less. Both are cones with 45° sides: the hood prints front-down, so they grow
+// sideways out of a standing face.
+dot = [2.4, 0.5];          // the top dot: base Ø, height
+nub = [2.0, 0.15];         // the nub under the tongue: base Ø, height (act_gap less bb_bump at most)
 slit = 0.6;
 bb_bump = 0.15;            // the board's back stop: a ridge on each rail lip behind the board
 guide_t = 1.2;
@@ -144,6 +150,7 @@ xiao_pocket = 0.3;
 xiao_pocket_h = 2 * (8.9 + usb_z_tol + 0.1);
 usb_cb = [13, 7, 1.2];
 solder = 3.6 + 0.4;
+bb_solder = 1.5;           // under the button board: the switch legs and their solder (audit, 2026-11-03)
 bb_w = 33.02;              // 13 holes (the office's 11 + 2): its rails' lips then pass outside the OLED's way in
 bb_d = 10.16;
 skin = 1.2;
@@ -178,7 +185,7 @@ wire = 100;                // Dupont female jumpers, >= 100 mm (user, 2026-11-03
 // The USB cable is the user's choice (2026-11-03), so the box sets a limit instead of a measured
 // value: on the table, with a straight plug, it stands with up to this pull at the plug's end.
 // A heavier cable: a 90° plug. On the SKÅDIS plate it cannot tip.
-cable_pull = 24;           // g (25 until the lower top of 2026-11-03 made the box lighter), the most a cable may pull at the plug's end, hanging off the table
+cable_pull = 16;           // g (24 until the rubber feet of 2026-11-03: they stand on the tray floor only, 4.75 in from each side), the most a cable may pull at the plug's end, hanging off the table
 plug_l = 30;               // a common straight USB-C plug, wall to the end of its strain relief
 
 // --- Sizes ---
@@ -203,7 +210,7 @@ warm_floor = tb_top + 1.5;           // the warm floor's top
 oled_z0 = warm_floor + 0.5;
 oled_z1 = oled_z0 + oled_b[1];
 window_zc = oled_z1 - oled_view_top - oled_view[1] / 2;
-H = oled_z1 + 0.5 + carrier_t + switch_h + act_gap + skin_t;
+H = oled_z1 + 0.5 + bb_solder + carrier_t + switch_h + act_gap + skin_t;
 bb_top = H - skin_t - act_gap - switch_h;   // the button board's top face
 
 // --- Warm part ---
@@ -226,6 +233,17 @@ xiao_d = socket_h + pin_spacer + 1.0 + 2;   // as office-compact.scad
 usb_z = xc_z0 + xc_h / 2;
 usb_y = xc_y - (12.9 + usb_w[1] / 2);       // as office-compact.scad (user, 2026-10-25)
 xc_hdr = function(c, k) [hx[c], xc_y - hdr - 14, xc_z0 + col(k)];   // a plug's wire end
+// The header's pins and what each one carries: [column, row (0 at the bottom), signal, cable].
+// Both I²C plugs keep the OLED module's own pin order (GND, VCC, SCL, SDA; build page OLED_PINS),
+// bottom up, so each I²C row's two pins join straight across on the carrier's back.
+i2c_pins = ["GND", "VCC", "SCL", "SDA"];
+header = concat(
+  [for (k = [0 : 3]) [0, k, i2c_pins[k], "sensor"]],
+  [for (k = [0 : 3]) [1, k, i2c_pins[k], "OLED"]],
+  [for (k = [0 : 2]) [1, 4 + k, ["A", "B", "GND"][k], "button"]]);
+// The XIAO ESP32-C6 pin for each signal (co2/common.yaml: SDA GPIO22 = D4, SCL GPIO23 = D5;
+// bedroom.yaml: A GPIO1 = D1, B GPIO2 = D2; VCC is the 3V3 pin). bedroom_3d_page.py checks the YAML.
+xiao_pin = [["GND", "GND"], ["VCC", "3V3"], ["SCL", "D5"], ["SDA", "D4"], ["A", "D1"], ["B", "D2"]];
 // The button board under the top, the switches 5.5 behind the front wall; its 3-pin header on
 // its back row, on the board's hole grid (column 10 of 0-12), between the OLED's plug and the
 // XIAO's header plugs.
@@ -239,10 +257,13 @@ bb_plug_x = bb_x - bb_w / 2 + 1.27 + 2.54 * bb_plug_col;
 sr_x = [wall + 1 + skin, W - wall - 1 - skin];   // inside: 1 mm of air and a skin from the hood's sides
 sr_y1 = D - back_t;                               // its back: the tray back wall
 sc = [[sr_x[0] + clear, wall + clear], [sr_x[1] - clear, wall + clear + 21]];   // the proto board, X × Y
-scd_at = [6, 2.75];        // the SCD41 board's front-left corner
-bme_at = [24.8, 4];
+scd_at = [5.52, 2.75];     // the SCD41 board's front-left corner (5.52 and 4.67: both pin rows on one hole grid, audit 2026-11-03)
+bme_at = [24.8, 4.67];
 scd_c = [scd_at[0] + scd_b[0] / 2, scd_at[1] + scd_b[1] / 2];   // its sensor's centre
 bme_c = [bme_at[0] + bme_b[0] / 2, bme_at[1] + bme_b[1] / 2];
+scd_row = scd_at[1] + scd_b[1] - 1.27;   // the pin rows' centres (Y)
+bme_row = bme_at[1] + bme_b[1] - 1.27;
+sc_hole = function(k) scd_c[0] - 1.5 * 2.54 + 2.54 * k;   // hole k of the SCD41's pin row, k 0 its first pin
 // The sensor cable's way up: a notch through the roof and the warm floor (a foam plug in the
 // 3 mm between them), under the left header column; the plug passes on its side, as the office.
 notch = [5, 13];
@@ -251,24 +272,28 @@ sensor_notch = [[notch_c[0] - notch[0] / 2, notch_c[1] - notch[1] / 2, sr_roof],
 // Floor slots (X positions): one row runs under each sensor's centre.
 floor_xs = [for (x = [7.0 : slot_pitch : sr_x[1] - 1 - slot_w]) x];
 floor_y = [wall + 1, sr_y1 - 1];
-// Feet: four, on the hood's side walls, 2 mm past them (the size rule counts them), 4 × 6 at the
-// bottom. They stop at the walls' inside faces: the hood comes down past the tray floor.
-feet = [for (x = [-2, W - 2], y = [0, D - 6]) [[x, y, -foot_h], [x + 4, y + 6, 0]]];
+// Feet: four glued rubber feet, Ø 8 × 3 (user, 2026-11-03: no printed feet, as the office box;
+// Ø 11.5 covered the BME280's floor slot). Only on the tray floor, 0.5 in from its edges: a foot
+// across the seam would glue the hood to the tray. Listed as their square outlines.
+front_bev = 1.5;           // a 45° bevel round the front face
+rubber = [8, 3];           // Ø, height
+feet_h = rubber[1];
+feet_c = [for (x = [wall + clear + 0.5 + rubber[0] / 2, W - wall - clear - 0.5 - rubber[0] / 2], y = [front_bev + 0.5 + rubber[0] / 2, D - 0.5 - rubber[0] / 2]) [x, y]];
+feet = [for (c = feet_c) [[c[0] - rubber[0] / 2, c[1] - rubber[0] / 2, -feet_h], [c[0] + rubber[0] / 2, c[1] + rubber[0] / 2, 0]]];
 // The tray screws: two through the back wall, into blocks on the hood's sides, between the XIAO
 // carrier's top and the button board's way in.
-back_screw_xz = [for (x = [wall + blk / 2, W - wall - blk / 2]) [x, (xc_z1 + bb_top - 1.6) / 2]];
+back_screw_xz = [for (x = [wall + blk / 2, W - wall - blk / 2]) [x, (xc_z1 + bb_top - 1.6 - bb_solder) / 2]];
 rail_x = W / 2;
 
 // --- The shapes' sizes (Task 5) ---
 round_r = 5;               // the top's two long edges (as office-compact.scad)
-front_bev = 1.5;           // a 45° bevel round the front face
 window_bev = 1.6;
 r_in = round_r - wall;     // the cavity's top corners
 sleeve_in = [usb_w[1] + 0.2, usb_w[0] + 2 * usb_z_tol + 0.2];   // inside the USB-C sleeve, Y by Z
 sleeve_top = usb_z + sleeve_in[1] / 2;
 pilot_reach = head_seat[1] + screw_l + 0.5;   // a back pilot hole's far end, from the back face
 back_blk_y0 = D - pilot_reach - 1;            // the back blocks: 1 mm in front of the pilot's end,
-back_blk_z = [xc_z1 + 0.5, bb_top - 1.6 - 0.5];   // between the carrier's way in and the button board's
+back_blk_z = [xc_z1 + 0.5, bb_top - 1.6 - bb_solder - 0.5];   // between the carrier's way in and the button board's (its solder)
 oled_pin_d = 2.1;          // the OLED's holes are Ø 2.0: a printed pin comes out about 0.1 under; a dot of hot glue on each
 oled_pin_l = 0.8;          // the pin's tip past the board's back
 roof_lip_d = 2;            // the roof plate's lips (as office-compact.scad)
@@ -311,6 +336,8 @@ function parts() = [
   // The switches' actuators, up into the top's grooves.
   for (sx = [-1, 1]) ["button_act", [bb_x + sx * btn_dx - act_d / 2, btn_y - act_d / 2, bb_top + switch_body], [bb_x + sx * btn_dx + act_d / 2, btn_y + act_d / 2, bb_top + switch_h], "board", "warm"],
   ["button_plug", [bb_plug_x - 3.81, bb_y + 3.81 - 1.27, bb_top - 1.6 - hdr - plug], [bb_plug_x + 3.81, bb_y + 3.81 + 1.27, bb_top - 1.6], "board", "warm"],
+  // The solder under the button board: columns 1-11 (0 and 12 sit over the rails' lips: no joints there).
+  ["button_solder", [e_l + 2.54, bb_front + 0.3, bb_top - 1.6 - bb_solder], [e_r - 2.54, bb_y + bb_d / 2 - 0.3, bb_top - 1.6], "board", "warm"],
   // Cool boards (in the tray).
   ["sensor_board", [sc[0][0], sc[0][1], sc_z0], [sc[1][0], sc[1][1], sc_top], "board", "cool"],
   ["scd41", [scd_at[0], scd_at[1], mod_z0], [scd_at[0] + scd_b[0], scd_at[1] + scd_b[1], mod_z0 + mod_t], "board", "cool"],
@@ -366,6 +393,7 @@ function parts() = [
   ["bb_sw_in", [bb_x - btn_dx - 3.5, bb_front, bb_top], [bb_x + btn_dx + 3.5, D, bb_top + switch_body], "slide", "warm"],
   for (sx = [-1, 1]) ["bb_act_in", [bb_x + sx * btn_dx - act_d / 2, btn_y - act_d / 2, bb_top + switch_body], [bb_x + sx * btn_dx + act_d / 2, D, bb_top + switch_h], "slide", "warm"],
   ["bb_plug_in", [bb_plug_x - 3.81, bb_y + 3.81 - 1.27, bb_top - 1.6 - hdr - plug], [bb_plug_x + 3.81, D, bb_top - 1.6], "slide", "warm"],
+  ["bb_solder_in", [e_l + 2.54, bb_front + 0.3, bb_top - 1.6 - bb_solder], [e_r - 2.54, D, bb_top - 1.6], "slide", "warm"],
   ["xc_in", [xc_x0, xc_y, xc_z0], [xc_x1, D, xc_z1], "slide", "warm"],
   ["xiao_in", [xc_x0 - usb_out + 7.35, xc_y - xiao_d, usb_z - 8.9], [xc_x0 - xiao_out + 21, D, usb_z + 8.9], "slide", "warm"],
   ["xiao_end_in", [xc_x0 - xiao_out, usb_y + usb_w[1] / 2, usb_z - 8.9], [xc_x0 - usb_out + 7.35, D, usb_z + 8.9], "slide", "warm"],
@@ -393,7 +421,7 @@ trays = [for (p = all) if (p[3] == "tray") p];
 hoods = [for (p = all) if (p[3] == "hood") p];
 shells = [for (p = all) if (p[3] == "shell") p];
 slides = [for (p = all) if (p[3] == "slide") p];
-in_hood = ["oled", "oled_glass", "oled_plug", "xiao_carrier", "xiao", "xiao_pins", "xiao_parts", "xiao_usb", "xiao_wires", "xiao_plugs", "button_board", "button_act", "button_plug"];
+in_hood = ["oled", "oled_glass", "oled_plug", "xiao_carrier", "xiao", "xiao_pins", "xiao_parts", "xiao_usb", "xiao_wires", "xiao_plugs", "button_board", "button_act", "button_plug", "button_solder"];
 hood_boards = [for (b = boards) if (has(in_hood, b[0])) b];
 tray_boards = [for (b = boards) if (!has(in_hood, b[0])) b];
 
@@ -412,7 +440,7 @@ on_board = [["oled", "oled_glass"], ["oled", "oled_plug"],
   ["xiao_carrier", "xiao"], ["xiao_carrier", "xiao_plugs"], ["xiao", "xiao_plugs"], ["xiao", "xiao_usb"],
   ["xiao", "xiao_parts"], ["xiao_parts", "xiao_usb"], ["xiao_parts", "xiao_plugs"],
   ["xiao_wires", "xiao_carrier"], ["xiao_pins", "xiao_carrier"], ["xiao_pins", "xiao"], ["xiao_pins", "xiao_plugs"], ["xiao_pins", "xiao_parts"],
-  ["xiao_carrier", "xiao_usb"], ["button_board", "button_plug"], ["button_board", "button_act"],
+  ["xiao_carrier", "xiao_usb"], ["button_board", "button_plug"], ["button_board", "button_act"], ["button_board", "button_solder"], ["button_plug", "button_solder"],
   ["sensor_board", "scd41_pins"], ["sensor_board", "bme280_pins"], ["sensor_board", "sensor_solder"],
   ["scd41", "scd41_sensor"], ["scd41", "scd41_pins"], ["bme280", "bme280_sensor"], ["bme280", "bme280_pins"]];
 function paired(m, n) = len([for (o = on_board) if ((o[0] == m && o[1] == n) || (o[0] == n && o[1] == m)) 1]) > 0;
@@ -431,8 +459,8 @@ for (b = boards, s = concat(trays, hoods)) if (!touches(s[0], b[0]))
 // The ways in: each slide passes the hood's structure and the boards already in (the OLED
 // first, then the button board, then the carrier). The tray is not there yet.
 oled_set = ["oled", "oled_glass", "oled_plug"];
-bb_set = concat(oled_set, ["button_board", "button_plug"]);
-earlier = [["oled_in", []], ["bb_in", oled_set], ["bb_sw_in", oled_set], ["bb_act_in", oled_set], ["bb_plug_in", oled_set],
+bb_set = concat(oled_set, ["button_board", "button_plug", "button_solder"]);
+earlier = [["oled_in", []], ["bb_in", oled_set], ["bb_sw_in", oled_set], ["bb_act_in", oled_set], ["bb_plug_in", oled_set], ["bb_solder_in", oled_set],
   ["xc_in", bb_set], ["xiao_in", bb_set], ["xiao_end_in", bb_set], ["usb_in", bb_set]];
 for (e = earlier, q = concat(hoods, [for (n = e[1]) find(n)])) if (!touches(e[0], q[0]))
   assert(!overlap(find(e[0]), q, 0.3), str(e[0], " (the way in) hits ", q[0]));
@@ -480,9 +508,8 @@ for (s = seal) assert(meets(find(s[0]), find(s[1])), str(s[0], " and ", s[1], " 
 // --- The sensors over their floor slots ---
 for (s = [["scd41_sensor", scd_c], ["bme280_sensor", bme_c]]) {
   assert(find(s[0])[1][2] - wall <= 8, str(s[0], ": its face is more than 8 mm over the floor"));
-  assert(len([for (x = floor_xs) if (x <= s[1][0] && s[1][0] <= x + slot_w && floor_y[0] <= s[1][1] && s[1][1] <= floor_y[1]) 1]) > 0, str(s[0], ": no floor slot under its centre"));
+  assert(len([for (v = floor_slots) if (v[0] <= s[1][0] && s[1][0] <= v[0] + slot_w && v[1] <= s[1][1] && s[1][1] <= v[2]) 1]) > 0, str(s[0], ": no floor slot under its centre"));
 }
-for (x = floor_xs, f = feet) assert(!(x < f[1][0] && f[0][0] < x + slot_w), str("the floor slot at x ", x, " runs over a foot"));
 assert(floor_xs[0] >= sr_x[0] + 1 && floor_xs[len(floor_xs) - 1] + slot_w <= sr_x[1] - 1, "a floor slot runs under a sensor room wall");
 
 // --- Assembly, opening and cables ---
@@ -506,7 +533,7 @@ function path_len(pts) = sum([for (i = [1 : len(pts) - 1]) norm(pts[i] - pts[i -
 // cable is soldered on and cut to length; the OLED's and the buttons' are 100 mm jumpers.
 jumper = 100;
 cable_pts = [
-  ["sensor", [[sc[1][0] - 4, sc[1][1] - 3, sc_top + 1], [notch_c[0], notch_c[1], tb_bot]], [[notch_c[0], notch_c[1], tb_top]], [xc_hdr(0, 1.5)]],
+  ["sensor", [[sc_hole(9.5), scd_row, sc_top + 1], [notch_c[0], notch_c[1], tb_bot]], [[notch_c[0], notch_c[1], tb_top]], [xc_hdr(0, 1.5)]],
   ["OLED", [], [[oled_x, oled_back + 14.5, oled_z1 - 1.27]], [xc_hdr(1, 1.5)]],
   ["button", [], [[bb_plug_x, bb_y + 3.81, bb_top - 1.6 - hdr - 14]], [xc_hdr(1, 5)]],
 ];
@@ -519,12 +546,26 @@ for (c = cable) {
   assert(open_len(c) + bend <= c[4], str(c[0], " cable too short to open the box: ", open_len(c), " + ", bend, " mm, ", c[4], " of wire"));
   assert(c[4] - closed_len(c) <= 90, str(c[0], " cable: ", c[4] - closed_len(c), " mm of slack to fold away"));
 }
+// The header: each pin used once, on the carrier's 2 × 7; each cable's wire end in the middle of
+// its pins (the cable paths above); each cable carries what its far end needs; each signal on a XIAO pin.
+for (i = [0 : len(header) - 1], j = [0 : len(header) - 1]) if (i < j)
+  assert(header[i][0] != header[j][0] || header[i][1] != header[j][1], str("two wires on header column ", header[i][0], " row ", header[i][1]));
+for (h = header) assert(h[0] >= 0 && h[0] <= 1 && h[1] >= 0 && h[1] <= 6, str(h[2], " is off the 2 × 7 header"));
+needs = [["sensor", i2c_pins], ["OLED", i2c_pins], ["button", ["A", "B", "GND"]]];
+for (n = needs) let(rows = [for (h = header) if (h[3] == n[0]) h], ends = [for (c = cable_pts) if (c[0] == n[0]) c[3][0]]) {
+  assert(len(rows) == len(n[1]) && len([for (s = n[1]) if (len([for (h = rows) if (h[2] == s) 1]) == 1) 1]) == len(n[1]), str("the ", n[0], " cable's header pins do not carry ", n[1]));
+  assert(len([for (h = rows) if (h[0] != rows[0][0]) 1]) == 0, str("the ", n[0], " cable's pins are in two columns"));
+  assert(max([for (h = rows) h[1]]) - min([for (h = rows) h[1]]) == len(rows) - 1, str("the ", n[0], " cable's pins are not side by side"));
+  assert(len(ends) == 1 && norm(ends[0] - xc_hdr(rows[0][0], (max([for (h = rows) h[1]]) + min([for (h = rows) h[1]])) / 2)) < 0.001, str("the ", n[0], " cable's path does not end at its header pins"));
+}
+for (h = header) assert(len([for (p = xiao_pin) if (p[0] == h[2]) 1]) == 1, str(h[2], " has no XIAO pin"));
 
 // --- Feet, size, rail ---
-assert(foot_h >= 3, "feet under 3 mm");
+assert(feet_h >= 3, "feet under 3 mm");
+for (f = feet) assert(f[0][0] >= find("tray_floor")[1][0] + 0.5 - 0.001 && f[1][0] <= find("tray_floor")[2][0] - 0.5 + 0.001 && f[0][1] >= front_bev + 0.5 - 0.001 && f[1][1] <= D - 0.5 + 0.001, "a rubber foot runs off the tray floor: its glue would join the hood to the tray");
 for (p = all) if (p[0] != "foot") assert(p[1][2] >= 0 && p[2][1] <= D, str(p[0], " is below the feet or past the back"));
-W_all = max([for (f = feet) f[1][0]]) - min(0, min([for (f = feet) f[0][0]]));
-H_all = H + foot_h;
+W_all = max(W, max([for (f = feet) f[1][0]])) - min(0, min([for (f = feet) f[0][0]]));
+H_all = H + feet_h;
 assert(W_all <= 50 && D <= 35 && H_all <= 68, str("size rule: ", W_all, " × ", D, " × ", H_all, " (limit 50 × 35 × 68)"));
 assert(rail_len >= 0.6 * H, "rail too short for the box");
 
@@ -543,7 +584,7 @@ tip = cable_pull * (feet_x[0] + plug_l) / (m_all * (com[0] - feet_x[0]));
 assert(tip < 0.5, str("the USB cable's pull tips the box: ", tip * 100, " % of its righting moment (limit 50 %)"));
 // A sideways pull at the plug (the cable across the table, hanging off its edge): the most it may
 // pull at the 50 % margin.
-side_pull_max = 0.5 * m_all * (com[0] - feet_x[0]) / (usb_z + foot_h);
+side_pull_max = 0.5 * m_all * (com[0] - feet_x[0]) / (usb_z + feet_h);
 
 // --- The shapes (Task 5): the office's checks at the new places ---
 // Walls held: the tray floor runs the full depth `clear` inside the hood's sides, so a side
@@ -571,7 +612,18 @@ groove_w = act_d + 0.6;
 assert(bb_top + switch_body <= H - wall - 0.1 + 0.001, "a switch body reaches the top's inside face: it cannot slide in");
 assert(skin_t >= 0.8 && H - (bb_top + switch_h) - skin_t >= act_gap - 0.001, "the actuators touch the top's skin as they slide in");
 assert(bb_bump <= act_gap - 0.1, "riding over its back stop, the board lifts the actuators into the skin");
-assert(1.5 * skin_t * (act_gap + 0.25) / pow(tongue[1], 2) <= 0.015, "a tongue bends past 1.5 % strain to click its switch");
+assert(1.5 * skin_t * (act_gap - nub[1] + 0.25) / pow(tongue[1], 2) <= 0.015, "a tongue bends past 1.5 % strain to click its switch");
+// The dots: the nub clears the actuator as the board rides over its back stop, does not press
+// the switch at rest, and sits on the actuator; the top dot stays on its tongue, clear of the
+// letter; both have 45° sides and a flat top.
+letter_y = tongue_y[0] + 2.1;   // the letter's centre (text size 3: caps about 2.25 tall)
+assert(nub[1] <= act_gap - bb_bump + 0.001, "riding over its back stop, an actuator hits the nub under its tongue");
+assert(act_gap - nub[1] >= 0.1 - 0.001, "a nub presses its switch at rest");
+assert(nub[0] <= act_d - 1, "a nub can miss its actuator");
+assert(dot[0] / 2 <= tongue[0] / 2 - 0.5 && btn_y + dot[0] / 2 <= tongue_y[1] - 0.5, "a top dot runs off its tongue");
+assert(letter_y + 2.25 / 2 + 0.2 <= btn_y - dot[0] / 2 && letter_y - 2.25 / 2 >= tongue_y[0] + 0.3, "a tongue's letter runs into its dot or its hinge");
+assert(dot[0] - 2 * dot[1] >= 0.4 && nub[0] - 2 * nub[1] >= 0.4, "a dot is too tall for 45° sides");
+assert(H_all + dot[1] <= 68, str("size rule: the dots make the box ", H_all + dot[1], " tall (limit 68)"));
 for (sx = [-1, 1]) let(x = bb_x + sx * btn_dx) {
   assert(x - tongue[0] / 2 - slit >= round_r && x + tongue[0] / 2 + slit <= W - round_r, "a tongue runs into the top's rounded edge");
   assert(tongue_y[0] - 0.5 >= wall && tongue_y[0] >= front_bev + 1, "a tongue's hinge runs into the front");
@@ -581,6 +633,9 @@ for (sx = [-1, 1]) let(x = bb_x + sx * btn_dx) {
 // The switches on the board's 2.54 grid, its plug on it too (as the office's 11 × 4 board).
 on_grid = function(x, x0) abs((x - x0) / 2.54 - round((x - x0) / 2.54)) < 0.001;
 for (x = [bb_x - btn_dx, bb_x + btn_dx, bb_plug_x]) assert(on_grid(x, e_l + 1.27), str("x ", x, " is off the button board's hole grid"));
+// The sensor board: the SCD41's and the BME280's pins and the cable's holes on one 2.54 grid.
+assert(on_grid(bme_c[0] - 2.5 * 2.54, sc_hole(0)) && on_grid(bme_row, scd_row), "the BME280's pins are off the SCD41's hole grid");
+assert(sc_hole(8) - 1.27 >= sc[0][0] + 1.27 - 0.001 && sc_hole(11) + 1.27 <= sc[1][0] - 1.27 + 0.001, "the sensor cable's holes run off the sensor board");
 // The XIAO carrier's header columns on the XIAO's pin grid.
 for (x = hx) assert(on_grid(x, xiao_pin0), str("XIAO header column at x ", x, " is off the XIAO's pin grid"));
 // The button board: its front stop and the ridges behind it keep the switches under the tongues.
@@ -605,7 +660,8 @@ oled_mid = (oled_z0 + oled_z1) / 2;
 for (p = oled_posts_at) let(g = find("oled_glass")) assert(p[1] > oled_mid ? p[1] - 0.3 >= g[2][2] + 0.2 : p[1] + oled_post_d / 2 <= g[1][2] - 0.2, "an OLED pin's shoulder sits on its glass");
 
 // --- Vents (Task 5). Slot lists by face: floor [x, y0, y1], front [x, z0, z1], top [x, y0, y1]. ---
-floor_slots = [for (x = floor_xs) [x, floor_y[0], floor_y[1]]];
+over_foot = function(x) len([for (f = feet) if (x < f[1][0] + 1 && f[0][0] - 1 < x + slot_w) 1]) > 0;
+floor_slots = [for (x = floor_xs) over_foot(x) ? [x, max([for (f = feet) if (f[1][1] < D / 2) f[1][1]]) + 1, min([for (f = feet) if (f[0][1] > D / 2) f[0][1]]) - 1] : [x, floor_y[0], floor_y[1]]];
 front_slots = [for (x = [sr_x[0] + 1 : slot_pitch : sr_x[1] - 1 - slot_w]) [x, wall + 1, sc_z0 - 1]];
 // Top slots: between the rails' webs, behind the tongues, off the switches' grooves.
 off_groove = function(x) len([for (sx = [-1, 1]) if (abs(x + slot_w / 2 - (bb_x + sx * btn_dx)) < groove_w / 2 + slot_w / 2 + 0.6) 1]) == 0;
@@ -618,9 +674,9 @@ for (v = vents) assert(has(["floor", "front", "top"], v[0]), str("vents in the "
 // sensor board.
 for (v = floor_slots) assert(v[0] >= sr_x[0] + 1 && v[0] + slot_w <= sr_x[1] - 1 && v[1] >= wall + 1 && v[2] <= sr_y1 - 1, str("floor slot at x ", v[0], " leaves the sensor room"));
 for (v = front_slots) assert(v[0] >= sr_x[0] + 1 && v[0] + slot_w <= sr_x[1] - 1 && v[1] >= wall + 1 && v[2] <= sc_z0 - 1, str("front slot at x ", v[0], " leaves the sensor room or reaches the sensor board"));
-// Floor slots: no foot under one, and the floor foot_h (>= foot_h - 1) over the table.
+// Floor slots: no foot under one, and the floor feet_h (>= feet_h - 1) over the table.
 for (v = floor_slots, f = feet) assert(!(v[0] < f[1][0] && f[0][0] < v[0] + slot_w && v[1] < f[1][1] && f[0][1] < v[2]), str("floor slot at x ", v[0], " runs over a foot"));
-assert(find("tray_floor")[1][2] - min([for (f = feet) f[0][2]]) >= foot_h - 1, "under foot_h - 1 of air under the floor slots");
+assert(find("tray_floor")[1][2] - min([for (f = feet) f[0][2]]) >= feet_h - 1, "under feet_h - 1 of air under the floor slots");
 // Warm air out: top slots only, over the warm part (above tb_top), behind the caps' flanges,
 // 1 mm off the rails' webs and the back blocks.
 assert(H - wall >= tb_top, "the top is below the thermal break");
@@ -676,7 +732,7 @@ module hanger(x0, x1, y0, y1, z0) {
 // A foot: its bottom as listed, its front (−Y) face sloped 45° up to the wall (front feet start
 // on the bed).
 module foot(f) hull() {
-  y0 = max(0, f[0][1] - foot_h);
+  y0 = max(0, f[0][1] - feet_h);
   translate([f[0][0], y0, -0.01]) cube([f[1][0] - f[0][0], f[1][1] - y0, 0.01]);
   translate(f[0]) cube([f[1][0] - f[0][0], f[1][1] - f[0][1], 0.01]);
 }
@@ -750,8 +806,13 @@ module button_cuts(x, letter) {
     translate([x - tongue[0] / 2 - slit, tongue_y[0]]) square([tongue[0] + 2 * slit, tongue[1] + slit]);
     translate([x - tongue[0] / 2, tongue_y[0] - 1]) square([tongue[0], tongue[1] + 1]);
   }
-  translate([x, tongue_y[0] + tongue[1] * 0.4, H - 0.3]) linear_extrude(1)
+  translate([x, letter_y, H - 0.3]) linear_extrude(1)
     text(letter, size = 3, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
+}
+// A button's dots: the top dot over the actuator's centre, and the nub under the tongue on it.
+module button_dots(x) {
+  translate([x, btn_y, H - 0.01]) cylinder(d1 = dot[0], d2 = dot[0] - 2 * dot[1], h = dot[1] + 0.01, $fn = 32);
+  translate([x, btn_y, H - skin_t - nub[1]]) cylinder(d1 = nub[0] - 2 * nub[1], d2 = nub[0], h = nub[1] + 0.01, $fn = 32);
 }
 // USB-C: a stadium round X, Z by Y; the mark cut 0.6 into the left wall under the port.
 module stadium_x(zy, depth) {
@@ -779,7 +840,11 @@ module usb_mark() {
 
 // The hood: front (cut open below the break, round the sensor room's front wall), top, both
 // sides, the warm floor; open at the back. Everything inside it stays inside the outer shape.
-module hood() difference() {
+module hood() union() {
+  hood_body();
+  for (sx = [-1, 1]) button_dots(bb_x + sx * btn_dx);
+}
+module hood_body() difference() {
   union() {
     difference() {
       flat_outer();
@@ -800,7 +865,6 @@ module hood() difference() {
         for (s = back_screw_xz) back_block(s);
       }
     }
-    for (f = feet) foot(f);
   }
   for (sx = [-1, 1]) button_cuts(bb_x + sx * btn_dx, sx < 0 ? "A" : "B");
   // USB-C: the plug body's recess and the metal's hole (as office-compact.scad). The XIAO board's

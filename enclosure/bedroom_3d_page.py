@@ -1,7 +1,9 @@
 """Put the bedroom box's real shapes into its 3D page (docs/bedroom-sensor-options-3d.html).
 
 Renders the hood, the tray and the roof where they sit in the box, and dumps the
-model's part boxes (the boards), then writes them as JSON between the page's MESH-DATA markers.
+model's part boxes (the boards), the cables' paths and the XIAO carrier's header pins, then writes
+them as JSON between the page's MESH-DATA markers. It stops if a header pin's XIAO pin does not
+match the firmware (co2/common.yaml, bedroom.yaml).
 Run after any change to enclosure/bedroom-compact.scad:  python3 enclosure/bedroom_3d_page.py
 Plain Python and openscad. Scratch files go in build/check/3d-page/."""
 import json
@@ -74,9 +76,35 @@ def facts():
     return [round(x, 2) for x in json.loads(m.group(1))]
 
 
+# XIAO ESP32-C6: board pin -> GPIO (Seeed's pinout).
+XIAO_GPIO = {"D1": "GPIO1", "D2": "GPIO2", "D4": "GPIO22", "D5": "GPIO23"}
+# Where the firmware sets each signal's GPIO: file, regex.
+FIRMWARE = {
+    "SDA": ("co2/common.yaml", r"^\s*sda:\s*(GPIO\d+)"),
+    "SCL": ("co2/common.yaml", r"^\s*scl:\s*(GPIO\d+)"),
+    "A": ("bedroom.yaml", r"id: page_button\n(?:.*\n)*?.*number:\s*(GPIO\d+)"),
+    "B": ("bedroom.yaml", r"id: screen_button\n(?:.*\n)*?.*number:\s*(GPIO\d+)"),
+}
+
+
+def wiring():
+    echo = os.path.join(OUT, "wiring.echo")
+    run(["-o", echo, scad("wiring", "echo(WIRING = [header, xiao_pin, [for (c = cable) [c[0], c[1], concat(c[2], c[3]), c[4]]]]);")])
+    m = re.search(r"ECHO: WIRING = (\[.*\])", open(echo).read())
+    header, xiao_pin, cables = json.loads(m.group(1))
+    pins = dict(xiao_pin)
+    for sig, (f, rx) in FIRMWARE.items():
+        g = re.search(rx, open(os.path.join(ROOT, f)).read(), re.M)
+        if not g or XIAO_GPIO[pins[sig]] != g.group(1):
+            sys.exit(f"{sig}: the model says XIAO {pins[sig]} ({XIAO_GPIO[pins[sig]]}), {f} says {g and g.group(1)}")
+    r2 = lambda pts: [[round(c, 2) for c in q] for q in pts]
+    return {"header": [h + [pins[h[2]]] for h in header],
+            "cables": [[n, r2(tray), r2(hood), wire] for n, tray, hood, wire in cables]}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    data = {"meshes": {n: mesh(n, b) for n, b in MESHES.items()}, "boards": boards(), "facts": facts()}
+    data = {"meshes": {n: mesh(n, b) for n, b in MESHES.items()}, "boards": boards(), "facts": facts(), "wiring": wiring()}
     blob = json.dumps(data, separators=(",", ":"))
     page = open(PAGE).read()
     a, b = "<script type=\"application/json\" id=\"mesh-data\">", "</script><!-- /MESH-DATA -->"
