@@ -171,12 +171,19 @@ oled_post_d = 2.6;         // a locating pin's shoulder between the front wall a
 glass_panel = [26.7, 19.26];
 glass_over = 1.5;
 
-// The sensors, as the office (ledger, 2026-11-01): SCD41 board 18 × 19, its sensor 10.1 × 10.1 ×
-// 6.5; BME280 board 15 × 12, its sensor 2.5 × 2.5 × 1. Both hang under the sensor proto board on
-// straight pins, sensor side down (spec, "Layout").
-scd_b = [18, 19];
+// The sensors, measured (user, 2026-11-08), each seen sensor side up with its pins toward you:
+// the board, A along the pin edge × B from the pin edge to the far edge; the first pin's centre
+// E from the left edge and F from the pin edge; the sensor's side D from the left edge and C from
+// the pin edge. The sensors' sizes as before: SCD41 10.1 × 10.1 × 6.5, BME280 2.5 × 2.5 × 1.
+// Both hang under the sensor proto board on straight pins, sensor side down (spec, "Layout"):
+// turned over about X, so their left stays left seen from the top.
+scd_b = [13.3, 21.7];
+scd_pin = [2.9, 1.7];      // E, F (E rechecked by the user, 2026-11-08)
+scd_sen = [3.0, 10.9];     // D, C
 scd_s = [10.1, 10.1, 6.5];
-bme_b = [15, 12];
+bme_b = [15.0, 11.8];
+bme_pin = [1.0, 1.0];
+bme_sen = [6.2, 6.7];
 bme_s = [2.5, 2.5, 1.0];
 mod_t = 1.6;
 pin_plastic = 2.5;
@@ -256,21 +263,28 @@ bb_plug_x = bb_x - bb_w / 2 + 1.27 + 2.54 * bb_plug_col;
 // --- Sensor room ---
 sr_x = [wall + 1 + skin, W - wall - 1 - skin];   // inside: 1 mm of air and a skin from the hood's sides
 sr_y1 = D - back_t;                               // its back: the tray back wall
-sc = [[sr_x[0] + clear, wall + clear], [sr_x[1] - clear, wall + clear + 21]];   // the proto board, X × Y
-scd_at = [5.52, 2.75];     // the SCD41 board's front-left corner (5.52 and 4.67: both pin rows on one hole grid, audit 2026-11-03)
-bme_at = [24.8, 4.67];
-scd_c = [scd_at[0] + scd_b[0] / 2, scd_at[1] + scd_b[1] / 2];   // its sensor's centre
-bme_c = [bme_at[0] + bme_b[0] / 2, bme_at[1] + bme_b[1] / 2];
-scd_row = scd_at[1] + scd_b[1] - 1.27;   // the pin rows' centres (Y)
-bme_row = bme_at[1] + bme_b[1] - 1.27;
-sc_hole = function(k) scd_c[0] - 1.5 * 2.54 + 2.54 * k;   // hole k of the SCD41's pin row, k 0 its first pin
+// The sensor proto board as cut (cut plan; user, 2026-11-08: 20.5 deep): its front and back
+// edges snapped through hole rows 0 and 8, the SCD41's pins in row 7, the BME280's in row 5.
+// The SCD41 reaches B − F − 7 pitches (2.2) in front of the board, so the board sits back from
+// the front wall: the SCD41 0.6 off it (0.5 for the fit check, 0.1 for the snapped edge). Two
+// stops on the ledges hold it there.
+sc_d = 20.5;
+sc_y0 = wall + 0.6 + scd_b[1] - scd_pin[1] - 7 * 2.54;
+sc = [[sr_x[0] + clear, sc_y0], [sr_x[1] - clear, sc_y0 + sc_d]];   // the proto board, X × Y
+sc_hole = function(k) 10.71 + 2.54 * k;   // hole k of the SCD41's pin row (X), k 0 its first pin; the BME280's first pin is k 6
+scd_row = sc_y0 + 7 * 2.54;   // the pin rows' centres (Y)
+bme_row = sc_y0 + 5 * 2.54;
+scd_at = [sc_hole(0) - scd_pin[0], scd_row + scd_pin[1] - scd_b[1]];   // each module's front-left corner
+bme_at = [sc_hole(6) - bme_pin[0], bme_row + bme_pin[1] - bme_b[1]];
+scd_c = [scd_at[0] + scd_sen[0] + scd_s[0] / 2, scd_at[1] + scd_b[1] - scd_sen[1] - scd_s[1] / 2];   // each sensor's centre
+bme_c = [bme_at[0] + bme_sen[0] + bme_s[0] / 2, bme_at[1] + bme_b[1] - bme_sen[1] - bme_s[1] / 2];
 // The sensor cable's way up: a notch through the roof and the warm floor (a foam plug in the
 // 3 mm between them), under the left header column; the plug passes on its side, as the office.
 notch = [5, 13];
 notch_c = [sr_x[1] - 1 - notch[0] / 2, wall + 1 + notch[1] / 2];   // 1 mm inside the right wall
 sensor_notch = [[notch_c[0] - notch[0] / 2, notch_c[1] - notch[1] / 2, sr_roof], [notch_c[0] + notch[0] / 2, notch_c[1] + notch[1] / 2, warm_floor]];
 // Floor slots (X positions): one row runs under each sensor's centre.
-floor_xs = [for (x = [7.0 : slot_pitch : sr_x[1] - 1 - slot_w]) x];
+floor_xs = [for (x = [7.15 : slot_pitch : sr_x[1] - 1 - slot_w]) x];
 floor_y = [wall + 1, sr_y1 - 1];
 // Feet: four glued rubber feet, Ø 8 × 3 (user, 2026-11-03: no printed feet, as the office box;
 // Ø 11.5 covered the BME280's floor slot). Only on the tray floor, 0.5 in from its edges: a foot
@@ -342,10 +356,10 @@ function parts() = [
   ["sensor_board", [sc[0][0], sc[0][1], sc_z0], [sc[1][0], sc[1][1], sc_top], "board", "cool"],
   ["scd41", [scd_at[0], scd_at[1], mod_z0], [scd_at[0] + scd_b[0], scd_at[1] + scd_b[1], mod_z0 + mod_t], "board", "cool"],
   ["scd41_sensor", [scd_c[0] - scd_s[0] / 2, scd_c[1] - scd_s[1] / 2, scd_face], [scd_c[0] + scd_s[0] / 2, scd_c[1] + scd_s[1] / 2, mod_z0], "board", "cool"],
-  ["scd41_pins", [scd_c[0] - 5.08, scd_at[1] + scd_b[1] - 2.54, mod_z0 + mod_t], [scd_c[0] + 5.08, scd_at[1] + scd_b[1], sc_z0], "board", "cool"],
+  ["scd41_pins", [sc_hole(0) - 1.27, scd_row - 1.27, mod_z0 + mod_t], [sc_hole(3) + 1.27, scd_row + 1.27, sc_z0], "board", "cool"],
   ["bme280", [bme_at[0], bme_at[1], mod_z0], [bme_at[0] + bme_b[0], bme_at[1] + bme_b[1], mod_z0 + mod_t], "board", "cool"],
   ["bme280_sensor", [bme_c[0] - bme_s[0] / 2, bme_c[1] - bme_s[1] / 2, mod_z0 - bme_s[2]], [bme_c[0] + bme_s[0] / 2, bme_c[1] + bme_s[1] / 2, mod_z0], "board", "cool"],
-  ["bme280_pins", [bme_c[0] - 7.62, bme_at[1] + bme_b[1] - 2.54, mod_z0 + mod_t], [bme_c[0] + 7.62, bme_at[1] + bme_b[1], sc_z0], "board", "cool"],
+  ["bme280_pins", [sc_hole(6) - 1.27, bme_row - 1.27, mod_z0 + mod_t], [sc_hole(11) + 1.27, bme_row + 1.27, sc_z0], "board", "cool"],
   ["sensor_solder", [sc[0][0] + 1, sc[0][1] + 1, sc_top], [sc[1][0] - 1, sc[1][1] - 1, sc_top + 3], "board", "cool"],
   // Tray structure.
   ["sr_left", [wall + 1, wall, wall], [sr_x[0], sr_y1, sr_roof], "tray", "cool"],
@@ -357,7 +371,9 @@ function parts() = [
   ["roof", [wall + 1, wall, sr_roof], [W - wall - 1, sr_y1, tb_bot], "tray", "cool"],
   for (s = [-1, 1]) let(x0 = s < 0 ? sr_x[0] + roof_lip_gap : sr_x[1] - roof_lip_gap - skin)
     ["roof_lip", [x0, sc[1][1] + 0.75, sr_roof - roof_lip_d], [x0 + skin, sr_y1 - 1, sr_roof], "tray", "cool"],
-  for (x = [[sr_x[0], sr_x[0] + 1.2], [sr_x[1] - 1.2, sr_x[1]]]) ["sc_ledge", [x[0], sc[0][1], sc_z0 - 1.5], [x[1], sc[1][1], sc_z0], "tray", "cool"],
+  for (x = [[sr_x[0], sr_x[0] + 1.2], [sr_x[1] - 1.2, sr_x[1]]]) ["sc_ledge", [x[0], wall, sc_z0 - 1.5], [x[1], sc[1][1], sc_z0], "tray", "cool"],
+  // The board's front stops: on the ledges, from the front wall to the board.
+  for (x = [[sr_x[0], sr_x[0] + 1.2], [sr_x[1] - 1.2, sr_x[1]]]) ["sc_stop", [x[0], wall, sc_z0], [x[1], sc[0][1], sc_top], "tray", "cool"],
   // Hood structure.
   ["warm_floor", [wall, wall, tb_top], [W - wall, sr_y1 - clear, warm_floor], "hood", "warm"],
   // Locating pins: a shoulder from the front wall to the board, the pin through its hole.
@@ -428,13 +444,13 @@ tray_boards = [for (b = boards) if (!has(in_hood, b[0])) b];
 // --- Fits (as office-compact.scad) ---
 // Inside the cavity, less `clear` (parts that join a wall: none). The XIAO's end and its USB-C
 // metal sit in the left wall; the OLED's glass and posts and the plugs reach the front wall.
-joined = ["sr_left", "sr_right", "sr_front_wall", "roof", "roof_lip", "sc_ledge", "warm_floor", "oled_post", "bb_rail", "bb_stop", "xc_floor_rib", "xc_seat", "xc_hanger", "xc_rstop", "usb_tab", "usb_sleeve", "back_block", "bb_ridge"];
+joined = ["sr_left", "sr_right", "sr_front_wall", "roof", "roof_lip", "sc_ledge", "sc_stop", "warm_floor", "oled_post", "bb_rail", "bb_stop", "xc_floor_rib", "xc_seat", "xc_hanger", "xc_rstop", "usb_tab", "usb_sleeve", "back_block", "bb_ridge"];
 function inside(p) = let(c = has(joined, p[0]) ? 0 : clear)
   p[1][0] >= (has(["xiao_usb", "usb_in"], p[0]) ? wall - xiao_pocket - (usb_out - xiao_out) + 0.1 : has(["xiao", "xiao_end_in"], p[0]) ? wall - xiao_pocket + 0.1 : p[0] == "sr_front_wall" ? wall + 0.3 : wall + c)
   && p[2][0] <= W - wall - (p[0] == "sr_front_wall" ? 0.3 : c)
   && p[1][2] >= (p[0] == "sr_front_wall" ? 0 : wall) && p[2][2] <= (has(["button_act", "bb_act_in"], p[0]) ? H - skin_t - act_gap + 0.001 : H - wall)
   && p[2][1] <= sr_y1 - (has(joined, p[0]) ? 0 : clear) + (p[3] == "slide" ? back_t + clear : 0)
-  && p[1][1] >= (has(["oled_glass", "oled_post", "bb_rail", "bb_stop", "xiao_plugs", "sr_front_wall", "sr_left", "sr_right", "roof", "warm_floor"], p[0]) ? (p[0] == "sr_front_wall" ? 0 : wall) : wall + clear);
+  && p[1][1] >= (has(["oled_glass", "oled_post", "bb_rail", "bb_stop", "xiao_plugs", "sr_front_wall", "sr_left", "sr_right", "roof", "warm_floor", "sc_ledge", "sc_stop"], p[0]) ? (p[0] == "sr_front_wall" ? 0 : wall) : wall + clear);
 for (p = all) if (p[3] != "shell") assert(inside(p), str(p[0], " is not inside the cavity"));
 on_board = [["oled", "oled_glass"], ["oled", "oled_plug"],
   ["xiao_carrier", "xiao"], ["xiao_carrier", "xiao_plugs"], ["xiao", "xiao_plugs"], ["xiao", "xiao_usb"],
@@ -447,7 +463,7 @@ function paired(m, n) = len([for (o = on_board) if ((o[0] == m && o[1] == n) || 
 // Structure built to touch a board.
 contacts = [["oled_post", "oled"], ["oled_post", "oled_glass"], ["bb_rail", "button_board"], ["bb_stop", "button_board"], ["xc_floor_rib", "xiao_carrier"], ["xc_seat", "xiao_carrier"], ["xc_hanger", "xiao_carrier"],
   ["xc_rstop", "xiao_carrier"], ["xc_rstop", "xiao_wires"], ["usb_sleeve", "xiao_usb"], ["usb_sleeve", "xiao"], ["usb_tab", "xiao_carrier"], ["usb_tab", "xiao_pins"], ["usb_tab", "xiao_wires"],
-  ["sc_ledge", "sensor_board"], ["sr_left", "sensor_board"], ["sr_right", "sensor_board"], ["sr_front_wall", "sensor_board"],
+  ["sc_ledge", "sensor_board"], ["sc_stop", "sensor_board"], ["sr_left", "sensor_board"], ["sr_right", "sensor_board"], ["sr_front_wall", "sensor_board"],
   ["oled_post", "oled_in"], ["bb_rail", "bb_in"], ["bb_stop", "bb_in"], ["xc_hanger", "bb_in"], ["bb_ridge", "button_board"], ["bb_ridge", "bb_in"],
   ["xc_hanger", "xiao_in"], ["xc_floor_rib", "xiao_in"], ["usb_sleeve", "xiao_in"], ["usb_sleeve", "usb_in"],
   ["xc_hanger", "xc_in"], ["xc_floor_rib", "xc_in"], ["xc_seat", "xc_in"], ["xc_rstop", "xc_in"], ["usb_tab", "xc_in"]];
@@ -633,8 +649,8 @@ for (sx = [-1, 1]) let(x = bb_x + sx * btn_dx) {
 // The switches on the board's 2.54 grid, its plug on it too (as the office's 11 × 4 board).
 on_grid = function(x, x0) abs((x - x0) / 2.54 - round((x - x0) / 2.54)) < 0.001;
 for (x = [bb_x - btn_dx, bb_x + btn_dx, bb_plug_x]) assert(on_grid(x, e_l + 1.27), str("x ", x, " is off the button board's hole grid"));
-// The sensor board: the SCD41's and the BME280's pins and the cable's holes on one 2.54 grid.
-assert(on_grid(bme_c[0] - 2.5 * 2.54, sc_hole(0)) && on_grid(bme_row, scd_row), "the BME280's pins are off the SCD41's hole grid");
+// The sensor board: the SCD41's and the BME280's pins and the cable's holes are on one 2.54 grid
+// (sc_hole, scd_row, bme_row).
 assert(sc_hole(8) - 1.27 >= sc[0][0] + 1.27 - 0.001 && sc_hole(11) + 1.27 <= sc[1][0] - 1.27 + 0.001, "the sensor cable's holes run off the sensor board");
 // The XIAO carrier's header columns on the XIAO's pin grid.
 for (x = hx) assert(on_grid(x, xiao_pin0), str("XIAO header column at x ", x, " is off the XIAO's pin grid"));
@@ -885,7 +901,7 @@ module hood_body() difference() {
 // The sensor proto board's ledges on the skins, their undersides 45° for the floor-down print.
 module sc_ledges() for (s = [-1, 1]) {
   x0 = s < 0 ? sr_x[0] : sr_x[1];
-  extrude_y(sc[0][1], sc[1][1]) polygon([[x0 - s * 0.01, sc_z0 - 1.5 - 1.2], [x0 - s * 0.01, sc_z0], [x0 + s * 1.2, sc_z0], [x0 + s * 1.2, sc_z0 - 1.5]]);
+  extrude_y(wall - 0.01, sc[1][1]) polygon([[x0 - s * 0.01, sc_z0 - 1.5 - 1.2], [x0 - s * 0.01, sc_z0], [x0 + s * 1.2, sc_z0], [x0 + s * 1.2, sc_z0 - 1.5]]);
 }
 // The tray: the floor between the hood's sides, the back wall (the cavity's outline less clear),
 // the sensor room's front wall and side skins, the ledges.
@@ -901,6 +917,7 @@ module tray() difference() {
     }
     for (n = ["sr_left", "sr_right"]) let(f = find(n)) translate([f[1][0], f[1][1] - 0.01, f[1][2] - 0.01]) cube([f[2][0] - f[1][0], f[2][1] - f[1][1] + 0.02, f[2][2] - f[1][2] + 0.01]);
     sc_ledges();
+    for (t = find_all("sc_stop")) translate(t[1] - [0, 0.01, 0.01]) cube(t[2] - t[1] + [0, 0.01, 0.01]);
   }
   for (v = floor_slots) translate([v[0], v[1], -1]) cube([slot_w, v[2] - v[1], wall + 2]);
   for (v = front_slots) translate([v[0], -1, v[1]]) cube([slot_w, wall + 2, v[2] - v[1]]);

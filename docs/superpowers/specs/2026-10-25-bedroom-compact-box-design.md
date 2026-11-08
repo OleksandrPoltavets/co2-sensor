@@ -187,6 +187,10 @@ H > 68 (feet, foot and rail included).
 - **XIAO, its USB-C, SCD41, BME280:** the same parts as the office; the model takes the
   office values (`office-compact.scad`) and the office model sizes (SCD41 about 18 × 19,
   BME280 about 15 × 12).
+- **SCD41, BME280 (user, 2026-11-08):** sensor side up, pins toward you. SCD41 board 13.3
+  along the pin edge × 21.7; first pin centre 2.9 from the left edge, 1.7 from the pin edge; the
+  sensor 3.0 from the left edge, 10.9 from the pin edge. BME280 board 15.0 × 11.8; first pin 1.0
+  and 1.0; the sensor 6.2 and 6.7. The sensor proto board as cut: 38.3 × 20.5 before filing.
 - **USB-C cable:** the same type as the office's; the model takes the office's plug size.
 - **XIAO carrier, button board, sensor pins:** not built yet. The model sets their sizes;
   the user cuts and solders to them.
