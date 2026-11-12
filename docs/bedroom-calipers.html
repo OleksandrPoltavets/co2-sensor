@@ -1,0 +1,431 @@
+<title>Bedroom Box Calipers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a drawing office sheet. Each part is one row: to-scale drawings on the left, its caliper list on the right. */
+:root{
+  --bg:#eef2f5;--sheet:#fbfcfd;--ink:#16232c;--soft:#566a78;--rule:#cfd9e0;
+  --dim:#0072b2;--hot:#d55e00;--board:#dbe8df;--part:#8fa3af;--print:#e4e9ee;--hatch:#b4c1cb;--field:#ffffff;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10181e;--sheet:#172229;--ink:#e6eef3;--soft:#9db0bc;--rule:#2c3b45;
+  --dim:#56b4e9;--hot:#e69f00;--board:#23392e;--part:#5d7281;--print:#26333c;--hatch:#465762;--field:#0f171c;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10181e;--sheet:#172229;--ink:#e6eef3;--soft:#9db0bc;--rule:#2c3b45;
+  --dim:#56b4e9;--hot:#e69f00;--board:#23392e;--part:#5d7281;--print:#26333c;--hatch:#465762;--field:#0f171c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 var(--body);padding-block:0 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:20px}
+header{padding-top:22px;display:grid;gap:8px}
+h1{font:600 38px/1.05 var(--display);margin:0;letter-spacing:.2px;text-wrap:balance}
+header p{margin:0;max-width:68ch}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;font:500 14px var(--mono);font-variant-numeric:tabular-nums}
+#status{color:var(--soft)}
+#status.bad{color:var(--hot);font-weight:500}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px;display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--rule)}
+nav a{font:500 14px var(--mono);color:var(--ink);text-decoration:none;padding:4px 9px;border:1px solid var(--rule);border-radius:3px;background:var(--sheet);font-variant-numeric:tabular-nums}
+nav a:hover,nav a:focus-visible{border-color:var(--dim)}
+nav a b{font-weight:500;color:var(--soft)}
+nav a.full b::before{content:"\2713 ";color:var(--dim)}
+section{background:var(--sheet);border:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);scroll-margin-top:56px}
+@media (max-width:920px){section{grid-template-columns:minmax(0,1fr)}}
+.head{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:12px 16px;border-bottom:1px solid var(--rule)}
+h2{font:600 26px/1.1 var(--display);margin:0}
+.head span{color:var(--soft);font-size:15px}
+.views{padding:14px 16px;display:grid;gap:14px;align-content:start;border-right:1px solid var(--rule)}
+@media (max-width:920px){.views{border-right:0;border-bottom:1px solid var(--rule)}}
+figure{margin:0;min-width:0}
+figcaption{font:600 13px var(--mono);color:var(--soft);margin-bottom:4px}
+svg{display:block;width:100%;height:auto;max-height:640px}
+svg text{font-family:var(--mono)}
+.s-b{fill:var(--board);stroke:var(--ink);stroke-width:1.2}
+.s-c{fill:var(--part);stroke:var(--ink);stroke-width:1}
+.s-w{fill:var(--print);stroke:var(--ink);stroke-width:1.2}
+.s-h{fill:var(--sheet);stroke:var(--ink);stroke-width:1}
+.s-g{fill:none;stroke:var(--soft);stroke-width:1;stroke-dasharray:4 3}
+.lab{fill:var(--soft);font-size:11px}
+.dim{cursor:pointer}
+.dim line{stroke:var(--dim);stroke-width:1}
+.dim .ext{stroke-dasharray:2 2;opacity:.75}
+.dim path{fill:var(--dim)}
+.dim circle{fill:var(--sheet);stroke:var(--dim);stroke-width:1.3}
+.dim text{fill:var(--dim);font-size:12px;font-weight:500;text-anchor:middle;dominant-baseline:central}
+.dim.done circle{fill:var(--dim)}
+.dim.done text{fill:var(--sheet)}
+.dim.on line{stroke:var(--hot);stroke-width:2.4;opacity:1}
+.dim.on path{fill:var(--hot)}
+.dim.on circle{fill:var(--hot);stroke:var(--hot)}
+.dim.on text{fill:var(--sheet)}
+.list{padding:6px 16px 14px;min-width:0}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) 62px 86px 104px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.row.heading{font:600 12px var(--mono);color:var(--soft);padding-top:8px}
+.row.on{background:linear-gradient(90deg,color-mix(in srgb,var(--hot) 14%,transparent),transparent)}
+.ltr{font:500 14px var(--mono);color:var(--dim);border:1.3px solid var(--dim);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;background:none;cursor:pointer;padding:0}
+.row.has .ltr{background:var(--dim);color:var(--sheet)}
+.lbl{min-width:0}
+.tag{display:inline-block;font:500 11px var(--mono);padding:0 5px;margin-left:6px;border:1px solid var(--soft);border-radius:2px;color:var(--soft);white-space:nowrap}
+.tag.fit{border-color:var(--hot);color:var(--hot)}
+.mdl,.res{font:400 14px var(--mono);font-variant-numeric:tabular-nums}
+.mdl{color:var(--soft);text-align:right}
+.row input{width:100%;font:500 16px var(--mono);padding:5px 7px;border:1px solid var(--part);border-radius:2px;background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}
+.row input:focus-visible,textarea:focus-visible,button:focus-visible,nav a:focus-visible{outline:2px solid var(--hot);outline-offset:1px}
+.res.off{color:var(--hot);font-weight:500}
+@media (max-width:520px){.row{grid-template-columns:34px minmax(0,1fr) 84px}.row.heading{display:none}.mdl{grid-column:2;text-align:left}.mdl::before{content:"Model "}.res{grid-column:3;grid-row:2}.row input{grid-column:3;grid-row:1}}
+.note{padding-top:12px;display:grid;gap:4px}
+.note label{font:600 13px var(--mono);color:var(--soft)}
+textarea{width:100%;min-height:60px;font:15px/1.35 var(--body);padding:7px;border:1px solid var(--part);border-radius:2px;background:var(--field);color:var(--ink)}
+#fallback{display:grid;gap:6px}
+button.act{justify-self:start;font:500 14px var(--mono);padding:6px 12px;border:1px solid var(--dim);background:none;color:var(--dim);border-radius:3px;cursor:pointer}
+@media (prefers-reduced-motion:no-preference){.row{transition:background .15s}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Bedroom Box Calipers</h1>
+  <p>Find the letter on the drawing. Measure that line. Type the number in mm. The page saves each number. Press Enter to go to the next box.</p>
+  <p>Start with the rows marked <span class="tag fit" style="margin:0">Fit</span>. Rows marked <span class="tag" style="margin:0">Guess</span> were never measured. Leave a box empty if you cannot reach that line.</p>
+  <div class="stat"><span id="count">0 typed</span><span id="fitcount"></span><span id="status" role="status" aria-live="polite">Loading saved numbers</span></div>
+  <div id="fallback" hidden>
+    <button class="act" id="copy" type="button">Copy all numbers</button>
+    <textarea id="copied" hidden readonly aria-label="All numbers as text"></textarea>
+  </div>
+</header>
+<nav id="nav" aria-label="Parts"></nav>
+<main id="parts" class="wrap"></main>
+</div>
+
+<script>
+/*DATA-START*/
+const R=(x0,y0,x1,y1,c='b')=>({t:'r',x0,y0,x1,y1,c});
+const C=(x,y,r,c='h')=>({t:'c',x,y,r,c});
+const P=(pts,c='w')=>({t:'p',pts,c});
+const T=(x,y,s)=>({t:'t',x,y,s});
+const D=(k,x0,y0,x1,y1,dx=0,dy=0,s=0)=>({k,x0,y0,x1,y1,dx,dy,s});
+
+const oledBoard=[R(0,0,27.6,28),C(2.05,2.25,1),C(25.55,2.25,1),C(2.05,25.75,1),C(25.55,25.75,1)];
+const hoodBack=[R(0,0,2,63.2,'w'),R(44,0,46,63.2,'w'),R(2,61.2,44,63.2,'w'),R(2,23.7,44,25.2,'w'),
+  R(3.99,54.5,5.19,61.2,'w'),R(3.99,54.5,6.49,55.7,'w'),R(38.81,54.5,40.01,61.2,'w'),R(37.51,54.5,40.01,55.7,'w'),
+  R(2,49.22,8,53.7,'w'),R(38,49.22,44,53.7,'w'),R(3.05,25.2,8.1,26.2,'w'),R(36.5,25.2,42.39,26.2,'w'),
+  R(42.54,26.2,44,48.72,'w'),R(2,26.3,2.9,28.1,'w'),R(2,46.82,2.9,48.62,'w')];
+const pins=[[10.55,27.95],[10.55,51.45],[34.05,27.95],[34.05,51.45]];
+
+const PARTS=[
+{id:'oled',name:'OLED screen',sub:'The screen board, with its pins on the top edge.',
+ views:[
+  {t:'Glass side, pins at the top: board and holes',shapes:[...oledBoard],dims:[
+    D('A',0,0,27.6,0,0,-6),D('B',27.6,0,27.6,28,6,0),
+    D('E',1.05,25.75,26.55,25.75,0,8),D('F',1.05,1.25,1.05,26.75,-6,0),
+    D('D',1.05,14,3.05,14,0,0,0),
+    D('G',0,2.25,1.05,2.25,0,-14,-3),D('H',25.55,0,25.55,1.25,15,0,0)]},
+  {t:'Glass side: glass, dark area, pin header',shapes:[R(0,0,27.6,28),R(.45,5.44,27.15,24.7,'c'),R(1.95,10.2,25.65,23.2,'s'),R(8.72,25.46,18.88,28,'c')],dims:[
+    D('I',.45,5.44,27.15,5.44,0,-11),D('J',27.15,5.44,27.15,24.7,6,0),
+    D('K',23,24.7,23,28,0,0),D('L',0,8,.45,8,-5,0,0),
+    D('M',1.95,10.2,25.65,10.2,0,-5),D('N',1.95,10.2,1.95,23.2,4,0),D('O',12,23.2,12,28,-6,0),
+    D('R',8.72,28,18.88,28,0,5),D('S',0,27,8.72,27,0,8,0),D('T',20,26,20,28,3,0)]},
+  {t:'From the side: glass left, pins right',shapes:[R(0,0,1.6,28),R(-1.8,5.44,0,24.7,'c'),R(1.6,25.46,16.1,28,'c'),R(-1.2,25.46,0,28,'s'),R(1.6,10,3.1,18,'s')],dims:[
+    D('C',0,0,1.6,0,0,-5),D('P',-1.8,5.44,1.6,5.44,0,-12),D('Q',1.6,28,16.1,28,0,5),
+    D('U',-1.2,28,0,28,0,5,-5),D('V',1.6,10,3.1,10,0,-6,6)]}],
+ m:[['A','Long side across',27.6,'F'],['B','Side from pins to far edge',28,'F'],['C','Board thickness',1.6,'FG'],['D','Hole diameter',2,'F'],
+    ['E','Holes across, far edge to far edge',25.5,'F'],['F','Holes up and down, far edge to far edge',25.5,'F'],
+    ['G','Left edge to nearest hole edge',1.05,'F'],['H','Bottom edge to nearest hole edge',1.25,'F'],
+    ['I','Glass width',26.7,'FG'],['J','Glass height',19.26,'FG'],['K','Top edge to glass',3.3,'FG'],['L','Left edge to glass',.45,'G'],
+    ['M','Dark area width',23.7,''],['N','Dark area height',13,''],['O','Top edge to dark area',4.8,''],
+    ['P','Board and glass, whole thickness',3.4,'FG'],['Q','Back of board to end of plug body',14.5,'F'],
+    ['R','Pin header plastic, long side',10.16,'G'],['S','Left edge to header plastic',8.72,'FG'],['T','Top edge to header plastic',0,'G'],
+    ['U','Solder and pin tips on the glass side, tallest (room 2.1)',null,'F'],['V','Tallest part or solder on the back of the board',null,'F']]},
+
+{id:'button',name:'Button board',sub:'The board with switches A and B.',
+ views:[
+  {t:'Switch side, front edge at the bottom',shapes:[R(0,0,33.02,10.16),R(5.89,.81,11.89,6.81,'c'),R(21.13,.81,27.13,6.81,'c'),C(8.89,3.81,1.75),C(24.13,3.81,1.75)],dims:[
+    D('A',0,0,33.02,0,0,-12),D('B',33.02,0,33.02,10.16,6,0),
+    D('E',7.14,3.81,25.88,3.81,0,10),
+    D('D',23.13,3.81,25.88,3.81,0,14,5),
+    D('F',0,3.81,7.14,3.81,0,0),D('G',8.89,0,8.89,2.06,-1,0,0),
+    D('H',5.89,.81,11.89,.81,0,-6),D('I',11.89,.81,11.89,6.81,4,0)]},
+  {t:'Solder side: keep the edges free for the rails',shapes:[R(0,0,33.02,10.16),R(2.54,.3,30.48,9.86,'s'),R(22.86,7.62,30.48,10.16,'c')],dims:[
+    D('N',0,5,2.54,5,0,0),D('O',30.48,5,33.02,5,0,0),D('P',15,0,15,.3,-16,0),
+    D('Q',0,8.9,22.86,8.9,0,0),D('R',22.86,10.16,30.48,10.16,0,5),D('T',29,10.16,29,10.16,12,0)]},
+  {t:'From the side: switches on top',shapes:[R(0,0,33.02,1.6),R(5.89,1.6,11.89,5.4,'c'),R(21.13,1.6,27.13,5.4,'c'),R(7.14,5.4,10.64,6.4,'c'),R(22.38,5.4,25.88,6.4,'c'),R(2.54,-1.5,30.48,0,'s'),R(22.86,-21.5,30.48,0,'c')],dims:[
+    D('C',0,0,0,1.6,-5,0),D('J',11.89,1.6,11.89,5.4,5,0),D('K',27.13,1.6,27.13,6.4,0,0,0),
+    D('M',2.54,-1.5,2.54,0,-9,0),D('L',33.02,-1.5,33.02,6.4,6,0),D('S',22.86,-21.5,22.86,1.6,-5,0),D('U',12,-1.5,12,0,0,0,-5)]}],
+ m:[['A','Long side',33.02,'F'],['B','Short side',10.16,'F'],['C','Thickness',1.6,'F'],['D','Round button, diameter',3.5,'FG'],
+    ['E','Button to button, far edge to far edge',18.74,'F'],['F','Left edge to left button',7.14,'F'],['G','Front edge to button',2.06,'F'],
+    ['H','Switch body, along the long side',6,'G'],['I','Switch body, along the short side',6,'FG'],
+    ['J','Board top to switch body top',3.8,'FG'],['K','Board top to button top',4.8,'F'],['L','Solder bottom to button top, whole height',7.9,'F'],
+    ['M','Solder height under the board',1.5,'F'],['N','Left edge to first solder',2.54,'F'],['O','Right edge to last solder',2.54,'F'],['P','Front edge to solder',.3,''],
+    ['Q','Left edge to header plastic',22.86,'F'],['R','Header plastic, long side',7.62,''],['S','Board top to end of the plug body',21.5,'F'],['T','Back edge to header plastic',0,''],['U','Tallest wire under the board',1.5,'F']]},
+
+{id:'carrier',name:'XIAO carrier',sub:'The board that stands up, with the XIAO, sockets and header.',
+ views:[
+  {t:'XIAO side, USB-C at the left',shapes:[R(0,0,39.34,22.52),R(-1,2.36,20,20.16,'s'),R(-1.5,6.76,5.85,15.76,'c'),R(33.63,2.37,38.71,20.15,'c'),R(20,-1.5,26,0,'s')],dims:[
+    D('V',26,-1.5,26,0,5,0),D('A',0,0,39.34,0,0,-12),D('B',39.34,0,39.34,22.52,6,0),
+    D('E',-1,18,0,18,0,10),D('D',-1.5,11,0,11,-5,0,-5),
+    D('F',4,6.76,4,15.76,0,0),D('H',16,2.36,16,20.16,0,0),D('I',-1,20.16,20,20.16,0,4),
+    D('J',10,0,10,2.36,0,0),D('K',4.5,0,4.5,6.76,0,0,-1.5),
+    D('P',38.71,16,39.34,16,0,0,4),D('Q',33.63,20.15,38.71,20.15,0,5),D('R',36,0,36,2.37,0,-6),D('S',33.63,2.37,33.63,20.15,-3,0)]},
+  {t:'From the left end: XIAO to the left, solder to the right',shapes:[R(0,0,1.6,22.52),R(-12.9,2.36,-11.9,20.16),R(-16.2,6.76,-12.9,15.76,'c'),R(-15,2.36,-12.9,6,'s'),R(1.6,1.5,5.2,20.5,'s'),R(-21.5,2.37,0,20.15,'s'),R(-2.5,13,0,17,'s')],dims:[
+    D('U',-2.5,17,0,17,0,0,-5),D('C',0,0,1.6,0,0,-5),D('G',-16.2,11,-12.9,11,0,0,0),
+    D('L',-11.9,2.36,0,2.36,0,-11),D('M',-16.2,6.76,0,6.76,0,-17),D('N',-15,4,0,4,0,0),
+    D('O',1.6,20.5,5.2,20.5,0,5),D('T',-21.5,20.15,0,20.15,0,8)]}],
+ m:[['A','Long side',39.34,'F'],['B','Short side',22.52,'F'],['C','Thickness',1.6,'F'],
+    ['D','USB-C metal, past the left edge',1.5,'F'],['E','XIAO board, past the left edge',1,'F'],
+    ['F','USB-C metal, long side',9,'F'],['G','USB-C metal, short side',3.3,'F'],['H','XIAO board width',17.8,'F'],['I','XIAO board length',21,''],
+    ['J','Bottom edge to XIAO board',2.36,'F'],['K','Bottom edge to USB-C metal',6.76,'F'],
+    ['L','Carrier front to XIAO board back',11.9,'F'],['M','Carrier front to USB-C top',16.2,'F'],['N','Carrier front to tallest XIAO part',15,''],
+    ['O','Solder and wires, behind the carrier',3.6,'F'],['P','Right edge to header plastic',.63,'F'],['Q','Header plastic, two columns',5.08,''],
+    ['R','Bottom edge to header plastic',2.37,''],['S','Header plastic length',17.78,''],['T','Carrier front to end of the plug body',21.5,'F'],
+    ['U','Tallest wire or solder on the XIAO side',null,'F'],['V','Any wire or solder past a long edge',0,'F']]},
+
+{id:'sensor',name:'Sensor board',sub:'The board with the SCD41 and BME280 under it. The model has it 37.1 wide. You filed it to 36.8.',
+ views:[
+  {t:'From the top, front edge at the bottom. Modules are under the board',shapes:[R(3.36,-2.22,16.66,19.48,'c'),R(20.5,1.9,35.5,13.7,'c'),R(0,0,37.1,20.5,'s')],dims:[
+    D('A',0,0,37.1,0,0,-11),D('B',37.1,0,37.1,20.5,6,0),
+    D('D',10,-2.22,10,0,0,0,0),D('E',0,6,3.36,6,0,0),D('F',3.36,19.48,16.66,19.48,0,7),D('G',3.36,-2.22,3.36,19.48,-9,0),
+    D('H',35.5,7,37.1,7,0,0,3.5),D('I',28,0,28,1.9,0,0),D('J',20.5,13.7,35.5,13.7,0,3),D('K',20.5,1.9,20.5,13.7,-1.5,0),
+    D('V',0,17,.95,17,0,0,-4),D('W',36.15,17,37.1,17,0,0,3.5)]},
+  {t:'From the front: solder on top, sensors down',shapes:[R(0,0,37.1,1.6),R(1,1.6,36.1,4.6,'s'),R(3.36,-4.1,16.66,-2.5,'c'),R(6.36,-10.6,16.46,-4.1,'c'),R(20.5,-4.1,35.5,-2.5,'c'),R(26.7,-5.1,29.2,-4.1,'c'),R(5,-2.5,15.16,0,'s'),R(20.23,-2.5,35.47,0,'s'),R(16,-1.2,19.5,0,'s'),R(33,-5.6,34,-4.1,'c')],dims:[
+    D('T',19.2,-1.2,19.2,0,0,0,-6),D('U',34,-5.6,34,-4.1,2,0),D('C',0,0,0,1.6,-5,0),D('L',17.5,-2.5,17.5,0,0,0),D('M',6.36,-10.6,6.36,0,-11,0),D('N',29.2,-5.1,29.2,0,9,0),
+    D('O',1,1.6,1,4.6,-10,0),D('P',37.1,-10.6,37.1,4.6,6,0)]},
+  {t:'The cable and its plug',shapes:[R(0,0,10.16,2.54,'c'),R(10.16,.6,30,1.94,'s')],dims:[
+    D('Q',0,0,10.16,0,0,-5),D('R',0,0,0,2.54,-5,0),D('S',20,.6,20,1.94,0,0)]}],
+ m:[['A','Long side, as filed',37.1,'F'],['B','Short side',20.5,'F'],['C','Thickness',1.6,'F'],
+    ['D','SCD41, past the front edge',2.22,'F'],['E','Left edge to SCD41',3.36,'F'],['F','SCD41 width',13.3,''],['G','SCD41 length',21.7,''],
+    ['H','BME280 to right edge',1.6,'F'],['I','Front edge to BME280',1.9,''],['J','BME280 width',15,''],['K','BME280 length',11.8,''],
+    ['L','Board underside to module board',2.5,'F'],['M','Board underside to SCD41 sensor face',10.6,'F'],['N','Board underside to BME280 sensor face',5.1,''],
+    ['O','Solder and wires on top',3,'F'],['P','Whole stack, SCD41 sensor face to top of wires',15.2,'F'],
+    ['Q','Sensor plug, long side',10.16,'F'],['R','Sensor plug, short side',2.54,'F'],['S','Cable, flat, across the wires',null,''],
+    ['T','Tallest solder or wire under the board (room 2.5)',null,'F'],['U','Pin tips under the module boards',null,''],
+    ['V','Under the board: free strip at the left edge',.95,'F'],['W','Under the board: free strip at the right edge',.95,'F']]},
+
+{id:'hood',name:'Printed hood',sub:'Look into the open back. The USB-C wall is on your right.',
+ views:[
+  {t:'From the open back: walls and button rails',mirror:true,shapes:[...hoodBack,T(1,-2,'USB side')],dims:[
+    D('A',0,0,46,0,0,-9),D('B',46,0,46,63.2,8,0),D('C',2,8,44,8),D('D',44,14,46,14,0,0,-4),
+    D('E',5.19,58.2,38.81,58.2),D('F',6.49,54.5,37.51,54.5,0,-3),D('G',6,55.7,6,61.2),D('H',37.8,54.5,37.8,55.7,-5,0),
+    D('I',23,25.2,23,61.2)]},
+  {t:'From the open back: XIAO carrier place and OLED pins',mirror:true,shapes:[...hoodBack,...pins.map(p=>C(p[0],p[1],1.05,'c')),R(0,32.86,1.7,42.06,'h')],dims:[
+    D('J',2.9,30,42.54,30),D('K',2,44,42.54,44),D('L',6,26.2,6,49.22),D('M',7,25.2,7,26.2,0,0,-3),
+    D('N',33,51.45,35.1,51.45,0,0,-10),D('O',9.5,51.45,35.1,51.45,0,14),D('P',34.05,26.9,34.05,52.5,-5,0),D('Q',9.25,27.95,11.85,27.95,0,-5),
+    D('R',1.7,32.86,1.7,42.06,-7,0),D('T',.8,25.2,.8,32.86,-7,0),D('U',0,37.46,1.7,37.46,0,0,13)]},
+  {t:'Cut in the middle, front at the left',shapes:[R(0,0,33.05,63.2,'g'),R(0,21,2,63.2,'w'),R(0,61.2,33.05,63.2,'w'),R(2,23.7,29.4,25.2,'w'),R(2,54.5,29.4,55.7,'w'),R(2,54.5,3.44,61.2,'w'),R(14.05,55.7,15.85,56.1,'c'),R(22.25,25.2,23.45,27.7,'w'),R(23.45,25.2,29.4,26.2,'w'),R(2,50.15,4.1,52.75,'w'),R(2,50.5,6.5,52.4,'c'),R(21.35,49.22,29.65,53.7,'w'),R(7.45,32.86,10.95,42.06,'h')],dims:[
+    D('V',2,46,33.05,46),D('W',0,30,2,30,0,0,-4),D('X',2,29,23.45,29),D('Y',23.45,33,33.05,33),
+    D('Z',2,59.5,3.44,59.5,0,0,4),D('AA',2,57.6,14.05,57.6),D('AB',2,51.45,6.5,51.45,0,0,6),D('AC',2,50.15,4.1,50.15,0,-4),
+    D('AK',12,32.86,12,42.06,2,0),D('AL',7.45,42.06,10.95,42.06,0,4)]},
+  {t:'The top: button tongues seen from under, and the window from the front',shapes:[R(2,2,44,31,'w'),R(11.88,2.75,16.88,9.75),R(27.12,2.75,32.12,9.75),R(12.33,9.75,16.43,31,'h'),R(27.57,9.75,31.67,31,'h'),R(10.45,-22,34.15,-9,'h')],dims:[
+    D('AD',12.33,20,16.43,20),D('AE',27.57,31,31.67,31,0,4),D('AF',32.12,6,32.12,6,6,0),D('AG',11.88,9.75,16.88,9.75,0,0),D('AH',16.88,2.75,16.88,9.75,3,0),
+    D('AI',10.45,-22,34.15,-22,0,-5),D('AJ',34.15,-22,34.15,-9,5,0)]}],
+ m:[['A','Outside width',46,'F'],['B','Outside height',63.2,'F'],['C','Inside width at the back',42,'F'],['D','Side wall thickness',2,''],
+    ['E','Between the two rail walls',33.62,'F'],['F','Between the two rail lips',31.02,'F'],['G','Rail lip top to underside of the top',5.5,'F'],['H','Rail lip thickness',1.2,'F'],
+    ['I','Warm floor top to underside of the top',36,'F'],
+    ['J','USB wall tab to right stop',39.64,'F'],['K','USB wall to right stop',40.54,'F'],['L','Carrier seat to the block above it',23.02,'F'],['M','Warm floor to seat top',1,''],
+    ['N','OLED pin diameter',2.1,'F'],['O','OLED pins across, far edge to far edge',25.6,'F'],['P','OLED pins up and down, far edge to far edge',25.6,'F'],['Q','OLED pin shoulder diameter',2.6,''],
+    ['R','USB-C groove, height',9.2,'F'],['T','Warm floor to USB-C groove',7.66,'F'],['U','USB wall thickness at the groove',1.7,'F'],
+    ['V','Front wall inside to back edge',31.05,'F'],['W','Front wall thickness',2,''],['X','Front wall inside to carrier rib back',21.45,'F'],['Y','Back edge to carrier rib back',9.6,'F'],
+    ['Z','Button board front stop',1.44,''],['AA','Front wall inside to the back ridge',12.05,'F'],['AB','OLED pin length from the wall',4.5,'F'],['AC','OLED pin shoulder height',2.1,'F'],
+    ['AD','Button groove width',4.1,'F'],['AE','Other button groove width',4.1,'F'],['AF','Tongue thickness',.8,'F'],['AG','Tongue width',5,''],['AH','Tongue length',7,''],
+    ['AI','Window width',23.7,''],['AJ','Window height',13,''],['AK','USB-C hole outside, long side',9.2,'F'],['AL','USB-C hole outside, short side',3.5,'F']]},
+
+{id:'tray',name:'Printed tray',sub:'The floor, the back wall and the sensor room.',
+ views:[
+  {t:'From the top, front at the bottom',shapes:[R(2.25,0,43.75,33.05,'w'),R(2.3,0,43.7,2,'c'),R(4.2,2,41.8,29.65,'h'),R(3,2,4.2,29.65,'c'),R(41.8,2,43,29.65,'c'),R(4.2,2,5.4,25.32,'w'),R(40.6,2,41.8,25.32,'w'),R(4.2,2,5.4,4.82,'c'),R(40.6,2,41.8,4.82,'c'),R(2.25,29.65,43.75,33.05,'c'),P([[19.3,33.05],[26.7,33.05],[28.7,30.85],[17.3,30.85]],'h')],dims:[
+    D('A',2.25,0,43.75,0,0,-7),D('B',43.75,0,43.75,33.05,8,0),D('E',4.2,20,41.8,20),D('F',5.4,12,40.6,12),D('G',15,2,15,29.65),
+    D('H',40.6,8,41.8,8,0,0,-5),D('I',40.6,2,40.6,4.82,-4,0),D('J',30,4.82,30,29.65),D('N',8,29.65,8,33.05),
+    D('O',19.3,33.05,26.7,33.05,0,6),D('P',17.3,30.85,28.7,30.85,0,-4),D('Q',28.7,30.85,28.7,33.05,6,0)]},
+  {t:'Cut across the sensor room, from the front',shapes:[R(2.25,0,43.75,60.95,'g'),R(2.25,0,43.75,2,'w'),R(3,2,4.2,19.2,'w'),R(41.8,2,43,19.2,'w'),R(4.2,12.6,5.4,14.1,'w'),R(40.6,12.6,41.8,14.1,'w')],dims:[
+    D('D',10,0,10,2,0,0,-3),D('K',23,2,23,14.1,0,0),D('L',42.4,2,42.4,19.2,-7,0),D('M',2.3,0,2.3,20.7,-6,0),D('C',43.75,0,43.75,60.95,6,0)]},
+  {t:'The back wall, from the back',shapes:[R(2.25,0,43.75,60.95,'w'),R(19.3,0,26.7,39.2,'h'),C(5,51.46,1.1),C(41,51.46,1.1)],dims:[
+    D('R',23,0,23,39.2),D('S',3.9,51.46,6.1,51.46,0,-4),D('Z',3.9,51.46,42.1,51.46,0,6)]}],
+ m:[['A','Floor width',41.5,'F'],['B','Depth, front to back',33.05,'F'],['C','Back wall height',60.95,'F'],['D','Floor thickness',2,''],
+    ['E','Sensor room, between the side walls',37.6,'F'],['F','Between the two ledges',35.2,'F'],['G','Sensor room, front wall to back wall',27.65,'F'],
+    ['H','Ledge width',1.2,''],['I','Front stop length',2.82,'F'],['J','Front stop to back wall',24.83,'F'],
+    ['K','Floor top to ledge top',12.1,'F'],['L','Floor top to side wall top',17.2,''],['M','Front wall height',20.7,''],['N','Back wall thickness',3.4,''],
+    ['O','Rail slot, narrow part at the back face',7.4,'F'],['P','Rail slot, wide part inside',11.4,'F'],['Q','Rail slot depth',2.2,'F'],['R','Rail slot height',39.2,'F'],
+    ['S','Screw hole diameter',2.2,''],['Z','Screw holes, far edge to far edge',38.2,'']]},
+
+{id:'roof',name:'Printed roof',sub:'The small plate over the sensor room.',
+ views:[
+  {t:'From the top, front at the bottom',shapes:[R(0,0,40,27.25,'w'),R(32.8,.8,37.8,13.8,'h'),R(1.4,23.87,2.6,26.45,'c'),R(37.4,23.87,38.6,26.45,'c')],dims:[
+    D('A',0,0,40,0,0,-6),D('B',40,0,40,27.25,6,0),D('D',32.8,13.8,37.8,13.8,0,4),D('E',32.8,.8,32.8,13.8,-4,0),D('F',1.4,23.87,38.6,23.87,0,-4)]},
+  {t:'From the front, lips down',shapes:[R(0,0,40,1.5,'w'),R(1.4,-2,2.6,0,'c'),R(37.4,-2,38.6,0,'c')],dims:[
+    D('C',0,0,0,1.5,-5,0),D('G',2.6,-2,2.6,0,5,0)]}],
+ m:[['A','Width',40,'F'],['B','Depth',27.25,'F'],['C','Thickness',1.5,'F'],['D','Notch, short side',5,''],['E','Notch, long side',13,'F'],['F','Lip to lip, outside edges',37.2,'F'],['G','Lip height',2,'']]},
+
+{id:'plate',name:'Printed plate',sub:'The plate that hangs on the pegboard.',
+ views:[
+  {t:'Rail side',shapes:[R(0,0,48.4,44,'w'),R(18.7,2.5,29.7,41.5,'c'),R(20.7,2.5,27.7,41.5,'g'),R(2,30,6.4,42,'g'),R(42,30,46.4,42,'g')],dims:[
+    D('A',0,0,48.4,0,0,-6),D('B',48.4,0,48.4,44,6,0),D('E',18.7,41.5,29.7,41.5,0,6),D('D',20.7,20,27.7,20),D('G',29.7,2.5,29.7,41.5,6,0),
+    D('H',2,42,46.4,42,0,9),D('I',2,30,6.4,30,0,-4),D('J',6.4,30,6.4,42,3,0)]},
+  {t:'From the side: rail left, hook right',shapes:[R(0,0,3,44,'w'),R(-2,2.5,0,41.5,'c'),P([[3,30],[8.6,30],[8.6,24],[11.6,24],[11.6,33.4],[3,42]],'w')],dims:[
+    D('C',0,0,3,0,0,-5),D('F',-2,2.5,0,2.5,0,-4),D('K',3,30,8.6,30,0,-3),D('L',8.6,24,11.6,24,0,-3),D('M',11.6,24,11.6,30,4,0)]}],
+ m:[['A','Width',48.4,''],['B','Height',44,''],['C','Thickness',3,''],['D','Rail, narrow part at the plate',7,'F'],['E','Rail, wide part',11,'F'],['F','Rail depth',2,'F'],['G','Rail length',39,'F'],
+    ['H','Hooks, far edge to far edge',44.4,''],['I','Hook neck width',4.4,''],['J','Hook neck height',12,''],['K','Hook neck length',5.6,''],['L','Hook tip thickness',3,''],['M','Hook tip drop',6,'']]},
+];
+/*DATA-END*/
+
+const NS='http://www.w3.org/2000/svg';
+const $=s=>document.querySelector(s);
+const el=(n,a={},...c)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);c.forEach(x=>e.append(x));return e};
+const key=(p,k)=>`${p}-${k}`;
+const values={};const pending={};
+let db=null;
+
+function drawView(part,v){
+  const xs=[],ys=[];
+  for(const s of v.shapes){
+    if(s.t==='r'){xs.push(s.x0,s.x1);ys.push(s.y0,s.y1)}
+    if(s.t==='c'){xs.push(s.x-s.r,s.x+s.r);ys.push(s.y-s.r,s.y+s.r)}
+    if(s.t==='p')s.pts.forEach(q=>{xs.push(q[0]);ys.push(q[1])});
+    if(s.t==='t'){xs.push(s.x);ys.push(s.y)}
+  }
+  for(const d of v.dims){xs.push(d.x0+d.dx,d.x1+d.dx,(d.x0+d.x1)/2+d.dx+(d.y0===d.y1?d.s:0));ys.push(d.y0+d.dy,d.y1+d.dy,(d.y0+d.y1)/2+d.dy+(d.x0===d.x1?d.s:0))}
+  const pad=4,x0=Math.min(...xs)-pad,x1=Math.max(...xs)+pad,y0=Math.min(...ys)-pad,y1=Math.max(...ys)+pad;
+  const S=Math.min(13,520/(x1-x0));
+  const W=(x1-x0)*S,H=(y1-y0)*S;
+  const X=x=>v.mirror?(x1-(x-x0)-x0)*S:(x-x0)*S;
+  const Y=y=>(y1-y)*S;
+  const svg=el('svg',{viewBox:`0 0 ${W.toFixed(1)} ${H.toFixed(1)}`,role:'img','aria-label':v.t});
+  for(const s of v.shapes){
+    if(s.t==='r'){const a=Math.min(X(s.x0),X(s.x1)),b=Math.min(Y(s.y0),Y(s.y1));svg.append(el('rect',{x:a,y:b,width:Math.abs(X(s.x1)-X(s.x0)),height:Math.abs(Y(s.y1)-Y(s.y0)),class:'s-'+(s.c==='s'?'g':s.c)}))}
+    if(s.t==='c')svg.append(el('circle',{cx:X(s.x),cy:Y(s.y),r:s.r*S,class:'s-'+s.c}));
+    if(s.t==='p')svg.append(el('polygon',{points:s.pts.map(q=>`${X(q[0])},${Y(q[1])}`).join(' '),class:'s-'+s.c}));
+    if(s.t==='t'){const t=el('text',{x:X(s.x),y:Y(s.y),class:'lab','text-anchor':'middle'});t.textContent=s.s;svg.append(t)}
+  }
+  for(const d of v.dims){
+    const id=key(part.id,d.k);
+    const g=el('g',{class:'dim','data-k':id});
+    const ax=X(d.x0),ay=Y(d.y0),bx=X(d.x1),by=Y(d.y1);
+    const ox=X(d.x0+d.dx)-ax,oy=Y(d.y0+d.dy)-ay;
+    const a2=[ax+ox,ay+oy],b2=[bx+ox,by+oy];
+    if(d.dx||d.dy){g.append(el('line',{x1:ax,y1:ay,x2:a2[0],y2:a2[1],class:'ext'}));g.append(el('line',{x1:bx,y1:by,x2:b2[0],y2:b2[1],class:'ext'}))}
+    g.append(el('line',{x1:a2[0],y1:a2[1],x2:b2[0],y2:b2[1]}));
+    const len=Math.hypot(b2[0]-a2[0],b2[1]-a2[1]);
+    if(len>0.5){
+      const ux=(b2[0]-a2[0])/len,uy=(b2[1]-a2[1])/len,inv=len<22?-1:1,h=6,w=2.6;
+      const tip=(p,dir)=>{const bx2=p[0]-dir*ux*h*inv,by2=p[1]-dir*uy*h*inv;return `M${p[0]},${p[1]}L${bx2-uy*w},${by2+ux*w}L${bx2+uy*w},${by2-ux*w}Z`};
+      g.append(el('path',{d:tip(a2,-1)+tip(b2,1)}));
+    }
+    const horiz=d.y0===d.y1;
+    const mx=(a2[0]+b2[0])/2+(horiz?(v.mirror?-1:1)*d.s*S:0),my=(a2[1]+b2[1])/2+(!horiz?-d.s*S:0);
+    const r=d.k.length>1?12.5:10.5;
+    g.append(el('circle',{cx:mx,cy:my,r}));
+    const t=el('text',{x:mx,y:my});t.textContent=d.k;g.append(t);
+    g.addEventListener('click',()=>$('#m-'+id)?.focus());
+    svg.append(g);
+  }
+  return svg;
+}
+
+function buildPage(){
+  const main=$('#parts'),nav=$('#nav');
+  for(const p of PARTS){
+    const a=document.createElement('a');a.href='#'+p.id;a.id='nv-'+p.id;a.innerHTML=`${p.name.replace('Printed ','')} <b></b>`;nav.append(a);
+    const s=document.createElement('section');s.id=p.id;
+    const h=document.createElement('div');h.className='head';h.innerHTML=`<h2></h2><span></span>`;h.querySelector('h2').textContent=p.name;h.querySelector('span').textContent=p.sub;s.append(h);
+    const vs=document.createElement('div');vs.className='views';
+    for(const v of p.views){const f=document.createElement('figure');const c=document.createElement('figcaption');c.textContent=v.t;f.append(c,drawView(p,v));vs.append(f)}
+    s.append(vs);
+    const l=document.createElement('div');l.className='list';
+    l.innerHTML='<div class="row heading"><span></span><span>Measure</span><span style="text-align:right">Model</span><span>Yours</span><span>Difference</span></div>';
+    for(const [k,label,model,fl] of p.m){
+      const id=key(p.id,k);
+      const r=document.createElement('div');r.className='row';r.id='r-'+id;
+      const b=document.createElement('button');b.type='button';b.className='ltr';b.textContent=k;b.tabIndex=-1;b.addEventListener('click',()=>$('#m-'+id).focus());
+      const t=document.createElement('label');t.className='lbl';t.htmlFor='m-'+id;t.textContent=label;
+      if(fl.includes('F')){const x=document.createElement('span');x.className='tag fit';x.textContent='Fit';t.append(x)}
+      if(fl.includes('G')){const x=document.createElement('span');x.className='tag';x.textContent='Guess';t.append(x)}
+      const m=document.createElement('span');m.className='mdl';m.textContent=model==null?'none':model.toFixed(2).replace(/0$/,'');
+      const i=document.createElement('input');i.id='m-'+id;i.inputMode='decimal';i.autocomplete='off';i.placeholder='mm';i.setAttribute('aria-label',label+' in mm');
+      const o=document.createElement('span');o.className='res';o.id='o-'+id;
+      i.addEventListener('focus',()=>mark(id,true));
+      i.addEventListener('blur',()=>{mark(id,false);commit(p,k,label,model,i)});
+      i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const all=[...document.querySelectorAll('.row input')];const n=all[all.indexOf(i)+1];(n||i).focus()}});
+      r.append(b,t,m,i,o);l.append(r);
+    }
+    const n=document.createElement('div');n.className='note';
+    const lab=document.createElement('label');lab.htmlFor='n-'+p.id;lab.textContent='What stops this part? Where does it hit?';
+    const ta=document.createElement('textarea');ta.id='n-'+p.id;ta.addEventListener('blur',()=>saveNote(p.id,ta));
+    n.append(lab,ta);l.append(n);
+    s.append(l);main.append(s);
+  }
+}
+
+function mark(id,on){
+  document.querySelectorAll(`.dim[data-k="${id}"]`).forEach(g=>g.classList.toggle('on',on));
+  $('#r-'+id).classList.toggle('on',on);
+}
+function parse(s){const t=s.trim().replace(',','.');if(!t)return null;const n=Number(t);return Number.isFinite(n)?n:NaN}
+function show(p,k,model){
+  const id=key(p,k),v=values[id],o=$('#o-'+id),row=$('#r-'+id);
+  row.classList.toggle('has',v!=null);
+  document.querySelectorAll(`.dim[data-k="${id}"]`).forEach(g=>g.classList.toggle('done',v!=null));
+  o.classList.remove('off');
+  if(v==null){o.textContent='';return}
+  if(model==null){o.textContent='✓ typed';return}
+  const d=v-model;
+  if(Math.abs(d)<=0.15){o.textContent='● '+(d>=0?'+':'−')+Math.abs(d).toFixed(2)}
+  else{o.classList.add('off');o.textContent=(d>0?'▲ +':'▼ −')+Math.abs(d).toFixed(2)}
+}
+function refresh(){
+  let total=0,fit=0,fitT=0,tt=0;
+  for(const p of PARTS){
+    let n=0;
+    for(const [k,,model,fl] of p.m){tt++;const has=values[key(p.id,k)]!=null;if(has){n++;total++}if(fl.includes('F')){fitT++;if(has)fit++}show(p.id,k,model)}
+    const a=$('#nv-'+p.id);a.querySelector('b').textContent=`${n}/${p.m.length}`;a.classList.toggle('full',n===p.m.length);
+  }
+  $('#count').textContent=`${total} of ${tt} typed`;$('#fitcount').textContent=`${fit} of ${fitT} Fit rows`;
+}
+function status(t,bad){const s=$('#status');s.textContent=t;s.classList.toggle('bad',!!bad)}
+
+async function write(id,fn){
+  const prev=pending[id]||Promise.resolve();
+  const run=prev.catch(()=>{}).then(fn);pending[id]=run;
+  try{await run;status('Saved')}catch(e){status('Not saved. Check the connection, then change the number again.',true)}
+}
+function commit(p,k,label,model,i){
+  const id=key(p.id,k),v=parse(i.value),o=$('#o-'+id);
+  if(Number.isNaN(v)){o.classList.add('off');o.textContent='Type a number';return}
+  if((values[id]??null)===v)return;
+  if(v==null)delete values[id];else values[id]=v;
+  refresh();
+  if(!db)return;
+  status('Saving');
+  const ref=db.collection('measures').doc(id);
+  write(id,()=>v==null?ref.delete():ref.set({part:p.id,letter:k,label,model,value:v,at:new Date().toISOString()}));
+}
+function saveNote(pid,ta){
+  if(!db||ta.dataset.saved===ta.value)return;
+  ta.dataset.saved=ta.value;status('Saving');
+  const ref=db.collection('notes').doc(pid),text=ta.value.trim();
+  write('note-'+pid,()=>text?ref.set({text,at:new Date().toISOString()}):ref.delete());
+}
+function textDump(){
+  const out=[];for(const p of PARTS){for(const [k,label,model] of p.m){const v=values[key(p.id,k)];if(v!=null)out.push(`${p.id} ${k} ${label}: ${v} (model ${model})`)}const t=$('#n-'+p.id).value.trim();if(t)out.push(`${p.id} note: ${t}`)}
+  return out.join('\n');
+}
+$('#copy').addEventListener('click',async()=>{
+  const txt=textDump(),ta=$('#copied');
+  try{await navigator.clipboard.writeText(txt);status('Copied. Paste the numbers in the chat.')}
+  catch(e){ta.hidden=false;ta.value=txt;ta.select();status('Select this text and copy it.')}
+});
+
+buildPage();refresh();
+(async()=>{
+  try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+  if(!db){$('#fallback').hidden=false;status('Saving is off here. Use Copy all numbers when you finish.',true);return}
+  let ok=false;
+  const timer=setTimeout(()=>{if(!ok)status('Cannot reach the saved numbers yet.',true)},10000);
+  db.collection('measures').limit(1000).onSnapshot(s=>{
+    if(!s.metadata.fromCache){ok=true;clearTimeout(timer);if($('#status').textContent.startsWith('Loading')||$('#status').textContent.startsWith('Cannot'))status('Ready')}
+    for(const k in values)delete values[k];
+    s.docs.forEach(d=>{const b=d.data();if(typeof b.value==='number')values[d.id]=b.value});
+    document.querySelectorAll('.row input').forEach(i=>{if(i===document.activeElement)return;const id=i.id.slice(2);const v=values[id];i.value=v==null?'':String(v)});
+    refresh();
+  },e=>{clearTimeout(timer);status('Saved numbers stopped loading. Reload the page.',true)});
+  db.collection('notes').onSnapshot(s=>{
+    s.docs.forEach(d=>{const ta=$('#n-'+d.id);if(ta&&ta!==document.activeElement){ta.value=d.data().text||'';ta.dataset.saved=ta.value}});
+  },()=>{});
+})();
+</script>

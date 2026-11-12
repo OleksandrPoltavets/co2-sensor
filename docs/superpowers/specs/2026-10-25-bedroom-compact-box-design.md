@@ -154,6 +154,8 @@ air →│upright │   sensor room, sealed from the warm part
 
 **Size targets:** about 44 × 30 × 62. Stop and ask the user if the layout needs W > 50, D > 35 or
 H > 68 (feet, foot and rail included).
+2026-11-11: the user raised the H limit to 70, for a sensor room roof 3 mm higher (6 mm of wires
+over the sensor board). The refit box is 47 × 33.05 × 69.25 on its feet (+0.5 tongue dots).
 
 ## SKÅDIS plate (decided with the user, 2026-10-25; unchanged)
 
