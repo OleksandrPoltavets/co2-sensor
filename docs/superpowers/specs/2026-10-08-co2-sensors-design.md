@@ -353,6 +353,12 @@ Each box has two chambers:
   `docs/superpowers/specs/2026-10-24-office-compact-box-design.md`; 3D view:
   https://claude.ai/artifact/NbzGTAN3hBdn9ZF7ApxRb2 (`docs/co2-compact-3d.html`).
 - Bedroom: small cube, OLED on the front, USB-C hole at the back.
+- Bedroom, stacked variant (2026-10-25, `enclosure/bedroom-compact.scad`, built 2026-11-12):
+  47 × 33.05 × 69.25 mm, a hood over a tray and a roof, the sensors in a cool room under the warm
+  XIAO, hangs on SKÅDIS by a back plate. Design:
+  `docs/superpowers/specs/2026-10-25-bedroom-compact-box-design.md`; build steps on the build page
+  https://claude.ai/artifact/PC1vqmrSqZ9rMpnnJoGG9L (`docs/co2-build-3d.html`). Checks:
+  `build/check/bedroom-suite.sh`.
 - Two parts per box (body + removable back lid), printable without supports, PLA or PETG, light
   colour.
 - Every part is held, nothing lies loose (office, revised 2026-10-13):

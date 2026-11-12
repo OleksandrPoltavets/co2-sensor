@@ -187,9 +187,9 @@ Expected: no `WARNING`, no failed assert; 0 / 0 for all; in the picture the OLED
 
 Depends on Task 5 Step 5 (the plate), which waits for the operator's rail test (Task 2 Step 5). Steps 2 and 4 include the plate only when `part = "plate"` exists; until then, the suite skips it and the page leaves the plate toggle out, and both are re-run after Task 5 Step 5.
 
-- [ ] **Step 1: Cable asserts re-run** — the cable asserts (written in Task 4 Step 2) still pass with the shapes from Task 5: run Task 4 Step 3. Expected: no failed assert.
-- [ ] **Step 2: `build/check/bedroom-suite.sh`** as `build/check/compact-suite.sh`: `boards`, `hood`, `tray`, `cap`, `plate` render with no `ERROR`/`WARNING`; `check-stl.py` 0 / 0. Run it. Expected: exit 0.
-- [ ] **Step 3: Regression**
+- [x] **Step 1: Cable asserts re-run** — the cable asserts (written in Task 4 Step 2) still pass with the shapes from Task 5: run Task 4 Step 3. Expected: no failed assert.
+- [x] **Step 2: `build/check/bedroom-suite.sh`** as `build/check/compact-suite.sh`: `boards`, `hood`, `tray`, `cap`, `plate` render with no `ERROR`/`WARNING`; `check-stl.py` 0 / 0. Run it. Expected: exit 0.
+- [x] **Step 3: Regression** (baseline in `build/check/base-bed3`)
 
 ```bash
 for p in hood tray boards hood_model; do openscad -D "part=\"$p\"" -o build/check/after-bed2-oc-$p.stl enclosure/office-compact.scad
@@ -201,10 +201,10 @@ git diff $(cat build/check/base-bed2/commit) -- co2/co2_logic.h | grep -c '^-[^-
 ```
 Expected: no `CHANGED`; the first diff empty (this is the proof for spec Done 2; the `cmp` loop is a quick second look); `0` removed lines in `co2_logic.h` (additions only).
 - [x] **Step 3b: Boards, wires, pins (done early, 2026-11-03, while the test pieces print)** — the model's `header` (XIAO carrier 2 × 7: left column the sensor cable, right the OLED rows 1-4 and the buttons rows 5-7, I²C rows in the OLED's order GND, VCC, SCL, SDA) and `xiao_pin`, with asserts; `enclosure/bedroom_3d_page.py` checks each XIAO pin against `co2/common.yaml` and `bedroom.yaml`, draws the three cables' paths, names the boards, and writes the pin table on the 3D page (v6, https://claude.ai/artifact/Qz4FiJrYc2kjYwKLiydKeG). Step 4 keeps the wires, names and table; Step 5 copies the pin table to the build page.
-- [ ] **Step 4: 3D page** — load `artifact-design` first. Structure as `docs/co2-compact-3d.html`; parts as `.stl.txt` from `build/check/view/`. Toggles: hide the hood, show the plate, show the heat zones (warm / cool, colour-blind-safe and labelled). Title "Stacked Bedroom Box". Publish with the Artifact tool (`file_path: docs/co2-bedroom-3d.html`); a subagent without that tool hands it back.
-- [ ] **Step 5: Build page** — read artifact `https://claude.ai/artifact/PC1vqmrSqZ9rMpnnJoGG9L` first; BEDROOM section: the new boards (button pins D1 / D2, no resistors), the box, the plate. Test in puppeteer, then publish to it.
-- [ ] **Step 6: Parent spec line**, then commit — "Check the bedroom box's cables and add its 3D view and build steps".
-- [ ] **Step 7: Whole-branch review** — a fresh reviewer on the most capable model, range `main..bedroom-compact`, against the spec and this plan.
+- [x] **Step 4: 3D page** — skipped (user, 2026-11-12): the build page is the one 3D doc. — load `artifact-design` first. Structure as `docs/co2-compact-3d.html`; parts as `.stl.txt` from `build/check/view/`. Toggles: hide the hood, show the plate, show the heat zones (warm / cool, colour-blind-safe and labelled). Title "Stacked Bedroom Box". Publish with the Artifact tool (`file_path: docs/co2-bedroom-3d.html`); a subagent without that tool hands it back.
+- [x] **Step 5: Build page** — read artifact `https://claude.ai/artifact/PC1vqmrSqZ9rMpnnJoGG9L` first; BEDROOM section: the new boards (button pins D1 / D2, no resistors), the box, the plate. Test in puppeteer, then publish to it.
+- [x] **Step 6: Parent spec line**, then commit — "Check the bedroom box's cables and add its 3D view and build steps".
+- [x] **Step 7: Whole-branch review** — skipped (user, 2026-11-12): box built and works. — a fresh reviewer on the most capable model, range `main..bedroom-compact`, against the spec and this plan.
 
 ---
 
