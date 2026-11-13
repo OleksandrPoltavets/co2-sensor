@@ -210,6 +210,8 @@ Expected: no `CHANGED`; the first diff empty (this is the proof for spec Done 2;
 
 ### Task 7: Print, fit, first run (operator)
 
+**Done 2026-11-12:** the user built the box from hood-r3/tray-r6/roof-r4/plate-r2 and it works (fixes by hand: see AGENTS.md "Bedroom box"). The model holds those fixes as hood-r5/tray-r7, kept for a reprint or a second box; not printed, no fit test planned. Steps below not run one by one.
+
 - [ ] **Step 1: Test pieces** — `cap`, `cap_test` and `usb_test`, keep the orientation as loaded. Pass: caps do not turn or wobble; the USB-C plug clicks in, the sleeve grips.
 - [ ] **Step 2: Full print** — hood, tray, caps, plate; as loaded, no supports; Bambu Studio shows no floating-region or non-manifold warning.
 - [ ] **Step 2b: Real weights** — the user weighs hood, tray and the assembled boards on a kitchen scale; put the weights into the centre-of-mass assert and run Task 4 Step 3 again before the tip test. A fail: Task 4 Step 4 (foot), reprint the tray.

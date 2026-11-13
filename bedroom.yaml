@@ -10,12 +10,15 @@ substitutions:
   name: co2-bedroom
   friendly_name: CO2 bedroom
   # The box air at each sensor is this much warmer than the room (°C), and the humidity
-  # offsets (%) after that: 0 until the soak beside the two TIMMERFLOTTE (spec, "Heat
-  # corrections"; AGENTS.md, "Box heat").
-  bme_heat: "0"
-  scd_heat: "0"
-  bme_rh_offset: "0"
-  scd_rh_offset: "0"
+  # offsets (%) after that. From the night 2026-11-13 00:00-08:00 beside the office box and
+  # a SONOFF SNZB-02, which agree within 0.15 °C (AGENTS.md, "Bedroom box heat").
+  # scd_heat is below 0: in low-power mode the SCD41 heats itself less than ESPHome's
+  # default 4 °C, even with the box heat added.
+  bme_heat: "0.5"
+  scd_heat: "-2.45"
+  # vs the office box's humidity (tuned to two TIMMERFLOTTE); the SONOFF reads ~10 % high.
+  bme_rh_offset: "3.9"
+  scd_rh_offset: "-1.6"
 
 packages:
   common: !include co2/common.yaml
@@ -51,8 +54,8 @@ sensor:
     # less. A 31 s poll always finds a new reading; a 30 s poll drifts into "Data not ready".
     measurement_mode: low_power_periodic
     update_interval: 31s
-    # ESPHome's default 4 °C (the SCD41's own heat in periodic mode) plus the box heat. The
-    # soak finds the real total either way.
+    # ESPHome's default 4 °C (the SCD41's own heat in periodic mode) plus scd_heat: 1.55 °C
+    # in total, from the soak.
     temperature_offset: ${4 + scd_heat | float}
     humidity:
       filters:
