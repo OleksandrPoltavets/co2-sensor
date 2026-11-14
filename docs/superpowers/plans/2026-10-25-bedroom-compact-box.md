@@ -226,8 +226,8 @@ Expected: no `CHANGED`; the first diff empty (this is the proof for spec Done 2;
 
 **Files:** Modify `bedroom.yaml` (the four substitutions), `AGENTS.md` (a "Bedroom box heat" row). Create `.superpowers/handoff/tools/temp-compare-bedroom.sh` (a copy of `temp-compare.sh` with `sensor.co2_office_` changed to `sensor.co2_bedroom_`; the office keeps using the original).
 
-- [ ] **Step 1: Soak** — the box on the SKÅDIS, the two TIMMERFLOTTE beside it out of the sun, at least two nights and one day, offsets `0`. The user runs `! sh .superpowers/handoff/tools/temp-compare-bedroom.sh 48` (it holds the HA token, so only the user runs it).
-- [ ] **Step 2: Raw heat** — from the steady night hours vs the TIMMERFLOTTE mean: BME280 and SCD41 temperature and humidity errors. Record them in AGENTS.md.
-- [ ] **Step 3: Set the offsets** so night and day errors are equal and opposite; humidity offsets from the night after `room_humidity`. Compile, flash over the relay, commit "Set the bedroom box's heat offsets from the soak".
-- [ ] **Step 4: Check** — one more night and day: both sensors within ±0.2 °C of the reference mean. Record in AGENTS.md.
-- [ ] **Step 5: One more try (user's rule)** — if the raw heat is not clearly lower than the office's (BME280 about 1.85 °C, SCD41 about 2.3 °C) or Step 4 misses: change the sensor room, vents or thermal break once (Tasks 4–5, red assert first), the user reprints, repeat Steps 1–4. After that, keep the best offsets and record the numbers.
+- [x] **Step 1: Soak** — the box on the SKÅDIS, the two TIMMERFLOTTE beside it out of the sun, at least two nights and one day, offsets `0`. The user runs `! sh .superpowers/handoff/tools/temp-compare-bedroom.sh 48` (it holds the HA token, so only the user runs it).
+- [x] **Step 2: Raw heat** — from the steady night hours vs the TIMMERFLOTTE mean: BME280 and SCD41 temperature and humidity errors. Record them in AGENTS.md.
+- [x] **Step 3: Set the offsets** so night and day errors are equal and opposite; humidity offsets from the night after `room_humidity`. Compile, flash over the relay, commit "Set the bedroom box's heat offsets from the soak".
+- [x] **Step 4: Check** — one more night and day: both sensors within ±0.2 °C of the reference mean. Record in AGENTS.md.
+- [x] **Step 5: One more try (user's rule)** (not needed, 2026-11-14: the raw heat is lower than the office's and Step 4 passed; numbers in AGENTS.md "Bedroom box heat") — if the raw heat is not clearly lower than the office's (BME280 about 1.85 °C, SCD41 about 2.3 °C) or Step 4 misses: change the sensor room, vents or thermal break once (Tasks 4–5, red assert first), the user reprints, repeat Steps 1–4. After that, keep the best offsets and record the numbers.
