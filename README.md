@@ -27,6 +27,7 @@ Two home-built CO2 room sensors (office and bedroom) on ESPHome, reporting to Ho
    wifi_password: "..."
    digi_wifi_ssid: "..."
    digi_wifi_password: "..."
+   ap_password: "..."          # fallback hotspot, 8+ characters
    co2_office_api_key: "..."   # openssl rand -base64 32
    co2_bedroom_api_key: "..."  # openssl rand -base64 32
    ```
